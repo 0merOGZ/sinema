@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Sinema Bilet</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="hlogo"><img id="hlogo" alt=""></div>
+  <div class="htt"><div class="ttl" id="appname">SİNEMA BİLET</div><div class="sub" id="branch"></div></div>
+  <div class="hclock"><div class="clock" id="clock">--:--</div><div class="day" id="dayname"></div></div>
+  <nav id="nav" aria-label="Ana menü">
+    <button data-tab="satis" class="on"><i class="ic" data-ic="ticket"></i>Satış</button><button data-tab="skayit"><i class="ic" data-ic="list"></i>Satış Kayıt</button>
+    <span class="sep"></span>
+    <button data-tab="dolustur"><i class="ic" data-ic="mail"></i>Davetiye</button><button data-tab="dkullan"><i class="ic" data-ic="check"></i>Kullan</button><button data-tab="dkayit"><i class="ic" data-ic="archive"></i>Dav. Kayıt</button>
+    <span class="sep"></span>
+    <button id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="navmore"><i class="ic" data-ic="more"></i><span id="moreLbl">Diğer</span></button>
+    <div class="navmore" id="navmore">
+      <button data-tab="gorev"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-tab="anons"><i class="ic" data-ic="sound"></i>Anons</button><button data-tab="rapor"><i class="ic" data-ic="chart"></i>Rapor</button><button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button>
+      <span class="sep"></span><button id="aboutBtn" title="Hakkında"><i class="ic" data-ic="info"></i>Hakkında</button>
+    </div>
+  </nav>
+</header>
+
+<!-- ================= SATIŞ ================= -->
+<section class="tab on" id="satis">
+  <div class="colL">
+    <div class="card"><div class="lbl">Salon</div><div class="salons" id="salons"></div></div>
+    <div class="card"><div class="lbl"><span>Seans</span><a id="othertime">Başka saat…</a></div><div class="times" id="times"></div>
+      <div class="seansfilm" id="seansfilm"></div></div>
+    <div class="card"><div class="lbl"><span>Tarife</span><span id="dayauto" class="nlab"></span></div><div class="dayb" id="dayb"></div></div>
+    <div class="card notes"><div class="lbl"><span class="lic"><i class="ic" data-ic="note"></i>Not</span><span class="small" id="nsaved"></span></div>
+      <div class="seg" id="nseg"><button data-n="G" class="on">Bugün</button><button data-n="H">Bu hafta</button></div>
+      <textarea id="note" placeholder="Günün notu…" aria-label="Not"></textarea></div>
+  </div>
+  <div class="colM">
+    <div class="modes">
+      <button data-m="sel" class="on"><i class="ic" data-ic="pointer"></i>Koltuk seç</button><button data-m="occ"><i class="ic" data-ic="slash"></i>Dolu işaretle</button>
+      <span class="sp"></span><button id="zoomOut" title="Uzaklaştır" aria-label="Uzaklaştır"><i class="ic" data-ic="minus"></i></button><button id="zoomIn" title="Yakınlaştır" aria-label="Yakınlaştır"><i class="ic" data-ic="plus"></i></button><button id="clearSel">Seçimi temizle</button>
+      <span class="msep"></span><button id="clearOcc" class="danger" title="Bu seansın tüm dolu işaretlerini siler"><i class="ic" data-ic="reset"></i>Seansı sıfırla</button>
+    </div>
+    <div class="mapwrap" id="mapwrap"><div class="stitle" id="stitle"></div><div class="sinfo" id="sinfo"></div><div class="mapscroll" id="mapscroll"><div id="mapbox" role="grid" aria-label="Koltuk haritası"></div></div>
+      <div class="legend"><span><i class="lg-sel"></i>Seçili</span><span><i class="lg-occ"></i>Dolu</span><span><i class="lg-blk"></i>Kapalı</span><span><i class="lg-vip"></i>VIP</span><span><i class="lg-dis"></i>Engelli</span></div></div>
+  </div>
+  <div class="colR">
+    <div class="card"><div class="lbl">Bilet</div><div id="counters"></div><div class="allt" id="allt"></div></div>
+    <div class="card">
+      <div class="lbl">Koltuklar</div><div class="seatsel" id="seatsel">—</div>
+      <div class="swarn" id="swarn" role="status"></div>
+      <div class="tot"><span>TUTAR</span><b id="total">₺0,00</b></div>
+    </div>
+    <div class="card pcard"><div class="lbl"><span>Yazdırma</span><a class="pdlg">Yazıcı seçerek…</a></div><div class="seg pmseg"></div></div>
+    <div class="chk on" id="markocc" role="checkbox" aria-checked="true" tabindex="0"><div class="bx"><i class="ic" data-ic="tick"></i></div>Yazdırınca koltukları dolu yap</div>
+    <button class="bigp" id="print" disabled><i class="ic" data-ic="printer"></i>Fiş yazdır</button>
+    <div class="row2"><button class="btn" id="preview"><i class="ic" data-ic="eye"></i>Önizle</button><button class="btn" id="reprint" title="Son fişi tekrar yazdır"><i class="ic" data-ic="repeat"></i>Son fiş</button><button class="btn" id="newsale"><i class="ic" data-ic="plus"></i>Yeni</button></div>
+  </div>
+</section>
+
+<!-- ================= SATIŞ KAYIT ================= -->
+<section class="tab pad" id="skayit">
+  <div class="row2 wrap" id="kper"></div>
+  <div class="stat" id="kstat"></div>
+  <div id="kdays"></div>
+  <div class="row2" style="max-width:900px"><button class="btn" data-export><i class="ic" data-ic="download"></i>Masaüstüne Excel kaydet</button><button class="btn danger" id="delper"><i class="ic" data-ic="trash"></i>Bu dönemi kalıcı sil</button></div>
+  <div class="tw"><table><thead><tr><th>Tarih</th><th>Saat</th><th>Salon</th><th>Seans</th><th>Film</th><th>Koltuklar</th><th>Biletler</th><th>Tarife</th><th>Tutar</th><th></th></tr></thead><tbody id="ktb"></tbody></table></div>
+</section>
+
+<!-- ================= DAVETİYE OLUŞTUR ================= -->
+<section class="tab pad" id="dolustur">
+  <div class="grid2">
+    <div class="card f">
+      <h2>Yeni davetiye bilet</h2>
+      <div class="frow3">
+        <div><label>Kişi sayısı *</label><div class="pers"><button id="pm1" aria-label="Azalt">−</button><b id="f_persons">1</b><button id="pp1" aria-label="Artır">+</button></div></div>
+        <div><label for="f_name">Kim adına *</label><input id="f_name" placeholder="Ad Soyad"></div>
+        <div><label for="f_phone">Telefon <small>(isteğe bağlı)</small></label><input id="f_phone" placeholder="05xx xxx xx xx"></div>
+      </div>
+      <div class="kvkk" id="kvkknote"></div>
+      <div class="frow">
+        <div><label>Son kullanım tarihi</label><input id="f_expires" type="date">
+          <div class="chips" id="expchips"><button data-d="7">1 hafta</button><button data-d="14">2 hafta</button><button data-d="m1">1 ay</button><button data-d="m3">3 ay</button><button data-d="m6">6 ay</button><button data-d="0">Süresiz</button></div></div>
+        <div><label for="f_by">Veren personel <small>(isteğe bağlı)</small></label><input id="f_by" placeholder="Ad"></div>
+      </div>
+      <label for="f_reason">Neden veriliyor <small>(isteğe bağlı)</small></label>
+      <input id="f_reason" placeholder="Örn. Teknik arıza – seans iptali">
+      <div class="chips" id="reasonchips"><button>Teknik arıza – seans iptali</button><button>Görüntü / ses sorunu</button><button>Koltuk arızası</button><button>Müşteri şikâyeti</button><button>Hediye / jest</button><button>Kampanya</button></div>
+      <label>Kullanım kısıtı <small>(isteğe bağlı — seçilmezse her gün / her salon)</small></label>
+      <div class="chips tog" id="f_days"></div>
+      <div class="chips tog" id="f_halls" style="margin-top:6px"></div>
+      <label for="f_note">Ek not <small>(isteğe bağlı, bilete basılmaz)</small></label>
+      <textarea id="f_note" placeholder="Salon, seans, açıklama…"></textarea>
+      <div class="actions"><button class="btn red big1" id="b_create">Davetiye oluştur</button><button class="btn" id="b_clear">Temizle</button></div>
+      <div class="hint">Kod 7 haneli ve tek kullanımlıktır. Karışabilecek karakterler (0/O, 1/I, 8/B, 5/S, 2/Z) kullanılmaz. Fişe barkod basılır; USB barkod okuyucuyla okutulabilir.</div>
+    </div>
+    <div>
+      <div class="preview" id="pv"><div class="small c">Bilet oluşturulunca önizleme burada görünür.</div></div>
+      <div class="card pcard" style="margin-top:10px"><div class="lbl"><span>Yazdırma</span><a class="pdlg">Yazıcı seçerek…</a></div><div class="seg pmseg"></div></div>
+      <div class="actions c"><button class="btn dark" id="b_print" disabled><i class="ic" data-ic="printer"></i>Fiş yazdır</button><button class="btn" id="b_copy" disabled>Kodu kopyala</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DAVETİYE KULLAN ================= -->
+<section class="tab pad" id="dkullan">
+  <div class="grid2">
+    <div class="card f">
+      <h2>Davetiye kullan</h2>
+      <label for="u_code">Bilet kodu <small>(yazın ya da barkodu okutun)</small></label>
+      <div class="codein"><input id="u_code" maxlength="12" placeholder="ABC4DEF" autocomplete="off"><button class="btn dark" id="b_check">Sorgula</button></div>
+      <details class="find"><summary>Kod yok mu? İsim veya telefonla ara</summary><div class="row2" style="margin-top:8px"><input id="u_find" placeholder="Ad Soyad veya telefon" aria-label="İsim veya telefon"></div><div id="u_found"></div></details>
+      <div class="frow" style="margin-top:4px"><div><label for="u_by">Kullanan personel <small>(isteğe bağlı)</small></label><input id="u_by"></div><div></div></div>
+      <div class="result" id="res" role="status"></div>
+    </div>
+    <div>
+      <div class="preview" id="upv"><div class="small c">Kod sorgulanınca bilet burada görünür.</div></div>
+      <div class="card pcard" style="margin-top:10px"><div class="lbl"><span>Yazdırma</span><a class="pdlg">Yazıcı seçerek…</a></div><div class="seg pmseg"></div></div>
+      <div class="actions c"><button class="btn" id="b_uprint" disabled><i class="ic" data-ic="printer"></i>Kullanım fişi yazdır</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DAVETİYE KAYIT ================= -->
+<section class="tab pad" id="dkayit">
+  <div class="stat" id="dstats"></div>
+  <div class="bar"><input id="q" placeholder="Ara: kod, isim, neden, telefon…" aria-label="Davetiye ara"><button class="btn" data-export><i class="ic" data-ic="download"></i>Masaüstüne Excel kaydet</button><span class="small" id="dcnt"></span></div>
+  <div class="tw"><table><thead><tr><th>Bilet No</th><th>Kod</th><th>Kim adına</th><th>Kişi</th><th>Son kullanım</th><th>Neden / kısıt</th><th>Oluşturma</th><th>Durum</th><th></th></tr></thead><tbody id="dtb"></tbody></table></div>
+</section>
+
+<!-- ================= GÖREV LİSTESİ ================= -->
+<section class="tab pad" id="gorev">
+  <div class="subnav" id="gnav"><button data-g="liste" class="on"><i class="ic" data-ic="calendar"></i>Görev listesi</button><button data-g="tanim"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-g="personel"><i class="ic" data-ic="users"></i>Personel</button><button data-g="seans"><i class="ic" data-ic="film"></i>Seans görev listesi (A4)</button></div>
+  <div id="gbody"></div>
+</section>
+
+<!-- ================= ANONS ================= -->
+<section class="tab pad" id="anons">
+  <div class="anonhead card"><div><b style="font-size:18px">Film başlıyor anonsu</b><div class="small">Seans saatlerinde ilgili salonun ses dosyası lobide bir kez çalar. Program açık kaldıkça çalışır.</div></div>
+    <div class="anr"><span class="small">Sıradaki:</span> <b id="an_next">—</b></div>
+    <label class="small" style="display:flex;align-items:center;gap:8px">Ses <input type="range" id="an_vol" min="0" max="1" step="0.05" style="width:120px"></label>
+    <div class="small">Seanstan <select id="an_off" aria-label="Anons zamanı"></select></div>
+    <button class="btn" id="an_master">ANONS KAPALI</button></div>
+  <div class="angrid" id="angrid"></div>
+  <div class="card"><div class="lbl">Bugünün anons kaydı</div><div id="anlog" class="anlog"></div></div>
+</section>
+
+<!-- ================= RAPOR ================= -->
+<section class="tab pad" id="rapor">
+  <div class="mnav"><button class="btn" id="mprev" aria-label="Önceki ay">◀</button><b id="mname"></b><button class="btn" id="mnext" aria-label="Sonraki ay">▶</button><span style="flex:1"></span><button class="btn" id="mexp"><i class="ic" data-ic="download"></i>Bu ayı masaüstüne Excel kaydet</button></div>
+  <div class="stat" id="mstat"></div>
+  <div class="rgrid">
+    <div class="card"><h3>Salonlara göre</h3><table id="msalon"></table></div>
+    <div class="card"><h3>Tarifelere göre</h3><table id="mday"></table></div>
+    <div class="card"><h3>Filmlere göre</h3><table id="mfilm"></table></div>
+    <div class="card"><h3>Davetiyeler</h3><div class="stat" id="minv" style="margin-bottom:10px"></div><table id="mreason"></table></div>
+  </div>
+  <div class="card"><h3>Günlere göre</h3><table id="mdays"></table></div>
+</section>
+
+<!-- ================= AYARLAR ================= -->
+<section class="tab pad" id="ayar">
+  <div class="subnav" id="anav">
+    <button data-a="genel" class="on">Genel</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="film">Film & Seans</button><button data-a="salon">Salonlar</button>
+    <button data-a="fis">Fiş & Mola</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="gecmis">İşlem geçmişi</button>
+  </div>
+  <div id="abody"></div>
+</section>
+
+<div class="modal" id="mq"><div class="box" style="width:780px"><div class="mh"><b id="mq_t">Seans saati seç</b><button class="btn" id="mqx">Kapat</button></div><div class="qgrid" id="qg"></div></div></div>
+<div class="modal" id="mp"><div class="box" style="background:#e9e9e6"><div class="small" style="margin-bottom:8px">Gerçek boyuta yakın önizleme</div><div id="pvbox" class="pvbox"></div><div class="row2" style="margin-top:12px"><button class="btn" id="mpx">Kapat</button></div></div></div>
+<div class="modal" id="mc"><div class="box" style="width:540px" role="dialog" aria-modal="true"><div id="mc_t" class="mct"></div><div id="mc_extra"></div><div class="row2" style="margin-top:16px"><button class="btn red" id="mc_y">Evet</button><button class="btn" id="mc_n">Vazgeç</button></div></div></div>
+<div class="modal" id="mg"><div class="box" id="mg_box" style="width:720px" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="anplayer"></audio>
+<script src="defaults.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/core.js"></script>
+<script src="js/fis.js"></script>
+<script src="js/satis.js"></script>
+<script src="js/kayit.js"></script>
+<script src="js/davetiye.js"></script>
+<script src="js/ayarlar.js"></script>
+<script src="js/gorev.js"></script>
+<script src="js/anons.js"></script>
+<script src="js/hakkinda.js"></script>
+<script src="js/boot.js"></script>
+</body></html>

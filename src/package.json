@@ -1,0 +1,9 @@
+{
+ "name": "sinema-bilet",
+ "productName": "Sinema Bilet",
+ "version": "4.0.0",
+ "main": "main.js",
+ "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
+ "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
+ "license": "PolyForm-Noncommercial-1.0.0"
+}

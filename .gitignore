@@ -1,0 +1,22 @@
+node_modules/
+dist/
+dev-data/
+
+# Sinemaya özel şablon, logo ve belgeler (yalnızca yerelde; paketlemede kullanılır)
+ozel/
+
+# Derlenmiş dağıtım zip'i (GitHub'ın 100 MB dosya sınırını aşar; Releases'a yüklenir)
+release/
+*.zip
+
+# Kılavuz ekran görüntüleri (npm run kilavuz her seferinde yeniden üretir)
+docs/kilavuz/img/
+
+# Uygulamanın çalışırken ürettiği veri ve yedekler
+Data/
+Yedek/
+
+npm-debug.log*
+.DS_Store
+Thumbs.db
+docs/kilavuz/.kilavuz_build.html

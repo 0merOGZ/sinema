@@ -1,0 +1,21 @@
+{
+  "name": "sinema-bilet-workspace",
+  "private": true,
+  "version": "4.0.0",
+  "description": "Sinema Bilet — taşınabilir (USB) sinema koltuk fişi, davetiye, görev listesi ve anons uygulaması (Electron)",
+  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "homepage": "https://github.com/0merOGZ/sinema",
+  "scripts": {
+    "start": "electron src",
+    "check": "node scripts/kontrol.js",
+    "test": "node scripts/kontrol.js && node --test \"test/*.test.js\"",
+    "build": "node scripts/paketle.js",
+    "build:zip": "node scripts/paketle.js --zip",
+    "kilavuz": "electron scripts/kilavuz.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "33.0.0"
+  }
+}

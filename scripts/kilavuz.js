@@ -1,0 +1,147 @@
+// Kullanım kılavuzu üretici:  npm run kilavuz
+// 1) Uygulamayı geçici bir veri klasörüyle açar, örnek (uydurma) verilerle doldurur,
+// 2) her ekranın görüntüsünü docs/kilavuz/img/ içine alır,
+// 3) docs/kilavuz/kilavuz.html şablonunu bu görüntülerle A4 PDF'e çevirir → docs/KULLANIM_KILAVUZU.pdf
+// Ekranlardan biri hata verirse betik hata koduyla biter (uçtan uca duman testi olarak da kullanılır).
+const path = require("path"), fs = require("fs"), os = require("os");
+const { app, BrowserWindow } = require("electron");
+
+const ROOT = path.join(__dirname, "..");
+const KDIR = path.join(ROOT, "docs", "kilavuz"), IMG = path.join(KDIR, "img");
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "sinema-kilavuz-"));
+process.env.MSB_BASE = TMP; process.env.MSB_TEST = "1";
+// Bu bilgisayardaki gerçek eski sürüm (v2) kayıtları AppData'dan okunmasın: kılavuzda yalnızca uydurma veri olur
+app.setPath("appData", path.join(TMP, "appdata"));
+fs.rmSync(IMG, { recursive: true, force: true }); fs.mkdirSync(IMG, { recursive: true });
+
+let mainWin = null;
+app.on("browser-window-created", (_e, w) => { if (!mainWin) mainWin = w; });
+require(path.join(ROOT, "src", "main.js"));
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const js = code => mainWin.webContents.executeJavaScript(code);
+const errors = [];
+
+async function shot(name, { el, pad = 12 } = {}) {
+  await sleep(350);
+  await js(`clearTimeout(toast.h); document.getElementById("toast").style.display = "none"`);   // önceki adımın bildirimi görüntüye girmesin
+  let rect;
+  if (el) {
+    rect = await js(`(() => { const e = document.querySelector(${JSON.stringify(el)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.max(0, Math.floor(r.x - ${pad})), y: Math.max(0, Math.floor(r.y - ${pad})), width: Math.ceil(r.width + ${pad * 2}), height: Math.ceil(r.height + ${pad * 2}) }; })()`);
+    if (!rect) throw new Error(`${name}: ${el} bulunamadı`);
+  }
+  const img = await mainWin.webContents.capturePage(rect);
+  fs.writeFileSync(path.join(IMG, name + ".png"), img.toPNG());
+  console.log("görüntü:", name);
+}
+async function step(name, code, opt) {
+  try { if (code) await js(code); await shot(name, opt); }
+  catch (e) { errors.push(`${name}: ${e.message}`); console.error("HATA", name, e.message); }
+}
+
+/* örnek veriler (gerçek kişi / film adı içermez) */
+const SEED = `(async () => {
+  closeModal();
+  const s = ST(); s.setupDone = true;
+  s.films = [{ id: "f1", name: "Gece Yolcuları", dur: 128, age: "13+" }, { id: "f2", name: "Kayıp Ada", dur: 105, age: "7+" }, { id: "f3", name: "Mavi Rüzgâr", dur: 96, age: "Genel" },
+    { id: "f4", name: "Zaman Kapısı", dur: 141, age: "15+" }, { id: "f5", name: "Küçük Kahraman", dur: 88, age: "Genel" }];
+  s.halls.forEach((h, i) => seansList(h.id).forEach((x, j) => { x.film = s.films[(i + j) % s.films.length].id; x.lang = j % 3 === 2 ? "Altyazılı" : "TR Dublaj"; }));
+  s.anons.master = true; s.halls.forEach(h => anSalon(h.id).fileName = "salon" + h.no + "_film_basliyor.mp3");
+  const t = today(), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  for (let d = 24; d >= 0; d--) { const day = addDays(t, -d), n = d === 0 ? 9 : rnd(4, 9);
+    for (let k = 0; k < n; k++) { const h = s.halls[rnd(0, s.halls.length - 1)], sl = seansList(h.id), x = sl[rnd(0, sl.length - 1)], f = filmById(x.film);
+      const cells = hallRows(h).flatMap(r => r.cells.filter(Boolean)), st = rnd(0, cells.length - 4), q = rnd(1, 4), seats = cells.slice(st, st + q).map(c => c.id);
+      const tar = s.dayTariff[dow(day)], counts = { tam: Math.max(1, q - rnd(0, 1)) }; if (q - counts.tam > 0) counts.ogr = q - counts.tam;
+      const unit = { ...tariffById(tar).prices }, total = Object.entries(counts).reduce((a, [k2, v]) => a + v * unit[k2], 0);
+      SALES().push({ id: uid("s"), at: new Date(day + "T" + x.t + ":00").toISOString(), bday: day, okey: day + "|" + h.id + "|" + x.t, hallId: h.id, hallName: h.name, time: x.t, film: filmLabel(f),
+        seats, counts, unit, dav: 0, davCode: "", tariff: tariffById(tar).name, total, ...(rnd(0, 30) === 0 ? { refundedAt: new Date(day + "T23:00:00").toISOString(), refundReason: "Müşteri vazgeçti" } : {}) });
+      if (day === t) { const o = OCC()[day + "|" + h.id + "|" + x.t] || []; OCC()[day + "|" + h.id + "|" + x.t] = [...new Set([...o, ...seats])]; } } }
+  const mk = (name, persons, reason, opt = {}) => { D.invites.seq++; const tk = { no: "DV-" + String(D.invites.seq).padStart(5, "0"), code: newCode(), name, phone: opt.phone || "", persons, remaining: persons,
+    expires: opt.exp ?? addMonths(t, 1), reason, note: "", issuedBy: "Gişe", createdAt: new Date(addDays(t, -(opt.ago || 3)) + "T15:00:00").toISOString(), uses: [], limit: { days: [], halls: [] }, cancelledAt: null, cancelReason: "" };
+    if (opt.used) { tk.uses.push({ at: new Date(addDays(t, -1) + "T19:40:00").toISOString(), by: "Gişe", n: opt.used, hall: "Salon 2", time: "18:45", seats: ["E5", "E6"].slice(0, opt.used) }); tk.remaining -= opt.used; }
+    if (opt.cancel) { tk.cancelledAt = new Date(addDays(t, -2) + "T12:00:00").toISOString(); tk.cancelReason = "Yanlış oluşturuldu"; }
+    D.invites.tickets.push(tk); return tk; };
+  mk("Deniz Yılmaz", 2, "Teknik arıza – seans iptali", { used: 2, ago: 6 }); mk("Ece Kaya", 3, "Görüntü / ses sorunu", { used: 1, ago: 5 });
+  mk("Mert Demir", 2, "Koltuk arızası", { exp: addDays(t, -2), ago: 40 }); mk("Selin Ak", 1, "Hediye / jest", { cancel: true, ago: 4 });
+  mk("Can Öztürk", 4, "Müşteri şikâyeti", { phone: "0500 000 00 00", ago: 1 }); window.__inv = mk("Ayla Şahin", 2, "Teknik arıza – seans iptali", { ago: 0 });
+  D.notes["G:" + t] = "Salon 3 klima servisi 14:00'te gelecek.\\nGişe 2 rulo kâğıdı azaldı.";
+  normTasks(); const T = TK();
+  T.staff = [["Ali", "Full-time"], ["Ayşe", "Full-time"], ["Burak", "Full-time"], ["Derya", "Part-time"], ["Emre", "Part-time"], ["Gül", "Part-time"]].map(([n, g], i) => ({ id: "p" + i, name: n, group: g, active: true }));
+  T.tasks = [{ id: "g1", name: "Vizyon değişimi", desc: "Afişler ve vizyon panosu", people: 1, freq: { type: "days", days: [4] }, pool: { staff: [], groups: ["Full-time"] } },
+    { id: "g2", name: "Lobi temizliği", desc: "", people: 2, freq: { type: "daily" }, pool: { staff: [], groups: ["Part-time"] } },
+    { id: "g3", name: "Kasa sayımı", desc: "Gün sonu", people: 1, freq: { type: "weekly", n: 3 }, pool: { staff: [], groups: ["Full-time"] } },
+    { id: "g4", name: "Projeksiyon bakımı", desc: "Lens ve filtre", people: 1, freq: { type: "biweekly", day: 1, anchor: mondayOf(t) }, pool: { staff: ["p0", "p1"], groups: [] } },
+    { id: "g5", name: "Stok sayımı", desc: "Büfe deposu", people: 2, freq: { type: "monthly", dom: "L" }, pool: { staff: [], groups: ["Full-time", "Part-time"] } }];
+  T.leaves = [{ id: "v1", staff: "p4", from: addDays(t, 2), to: addDays(t, 4) }];
+  generate(mondayOf(t), "14");
+  logAct("ayar", "Örnek veriler yüklendi (kılavuz)");
+  await save("settings", true); await save("sales", true); await save("invites", true); await save("tasks", true); await save("notes", true);
+  refreshBrand(); S.hall = s.halls[0].id; S.time = nextTime(); resetCounts(); drawAll(); drawNote();
+  return true; })()`;
+
+app.whenReady().then(async () => {
+  for (let i = 0; i < 100 && !mainWin; i++) await sleep(100);
+  if (!mainWin) throw new Error("ana pencere açılmadı");
+  await new Promise(r => mainWin.webContents.isLoading() ? mainWin.webContents.once("did-finish-load", r) : r());
+  for (let i = 0; i < 100; i++) { if (await js("typeof D !== 'undefined' && !!D && !!D.settings")) break; await sleep(100); }
+  await sleep(600);
+  const size = async (w, h) => { if (mainWin.isMaximized()) mainWin.unmaximize(); if (mainWin.isFullScreen()) mainWin.setFullScreen(false); mainWin.setContentSize(w, h); await sleep(500); };
+  await size(1440, 900);
+
+  await step("kurulum", ``);                                   // ilk açılış: kurulum sihirbazı
+  await js(SEED);
+  await step("satis", `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`);
+  await step("fis_koltuk", `showPreview(seatReceipt(curReceipt()))`, { el: "#pvbox", pad: 4 });
+  await js(`$("#mp").classList.remove("on")`);
+  await step("satis_davetiye", `toSeat(window.__inv, 2); S.sel = new Set(["F7", "F8"]); fixCounts(); drawAll();`, { el: "#satis .colR > .card:nth-child(2)", pad: 6 });
+  await js(`$("#newsale").click()`);
+  await step("skayit", `go("skayit"); KP = "week"; drawRec();`);
+  await step("dolustur", `go("dolustur"); $("#f_name").value = "Örnek Müşteri"; setPers(2); $("#f_reason").value = "Teknik arıza – seans iptali"; $("#b_create").click();`);
+  await step("fis_davetiye", ``, { el: "#pv .dv", pad: 4 });
+  await step("dkullan", `go("dkullan"); $("#u_code").value = window.__inv.code; check();`);
+  await step("dkayit", `go("dkayit")`);
+  await step("gorev_liste", `go("gorev"); GTAB = "liste"; drawGorev();`);
+  await step("gorev_tanim", `GTAB = "tanim"; drawGorev(); taskModal(TK().tasks.find(t => t.id === "g4"));`);
+  await js(`closeModal()`);
+  await step("gorev_personel", `GTAB = "personel"; drawGorev();`);
+  await step("gorev_seans", `GTAB = "seans"; drawGorev();`);
+  await step("anons", `go("anons"); anLog("Anons otomasyonu AÇILDI"); anLog("▶ Salon 1 anonsu çalındı (11:00)"); drawAnons();`);
+  await step("rapor", `go("rapor")`);
+  for (const a of ["genel", "fiyat", "film", "salon", "fis", "yazdir", "yedek", "gecmis"]) {
+    await step("ayar_" + a, `go("ayar"); ATAB = "${a}"; drawSet();${a === "salon" ? ` AHALL = ST().halls[0].id; AT.salon();` : ""}`);
+  }
+  await step("hakkinda", `showAbout()`);
+  await js(`closeModal()`);
+  await size(1280, 800);
+  await step("menu_dar", `go("satis"); $("#moreBtn").click();`);
+  await js(`closeMore()`);
+
+  // yeniden açılışta veri kaybı olmadığını doğrula (kapanış akışı + diskten okuma)
+  const counts = await js(`({ s: SALES().length, i: D.invites.tickets.length })`);
+  const disk = JSON.parse(fs.readFileSync(path.join(TMP, "Data", "sales.json"), "utf8"));
+  if (disk.sales.length !== counts.s) errors.push(`kayıt diske yazılmamış: ${disk.sales.length} / ${counts.s}`);
+
+  // PDF
+  const pkg = require(path.join(ROOT, "src", "package.json"));
+  const today = new Date().toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+  const html = fs.readFileSync(path.join(KDIR, "kilavuz.html"), "utf8").replace(/\{\{SURUM\}\}/g, pkg.version).replace(/\{\{TARIH\}\}/g, today);
+  const build = path.join(KDIR, ".kilavuz_build.html"); fs.writeFileSync(build, html);
+  const pw = new BrowserWindow({ show: false, width: 1000, height: 1400, webPreferences: { sandbox: true } });
+  await pw.loadFile(build); await sleep(800);
+  const missing = await pw.webContents.executeJavaScript(`[...document.images].filter(i => !i.naturalWidth).map(i => i.getAttribute("src"))`);
+  if (missing.length) errors.push("kılavuzda eksik görüntü: " + missing.join(", "));
+  // içindekiler sayfa numaraları + sayfadan taşan içerik denetimi
+  const over = await pw.webContents.executeJavaScript(`(() => { const pages = [...document.querySelectorAll(".page")];
+    document.querySelectorAll(".toc a[data-to]").forEach(a => { a.querySelector(".p").textContent = pages.indexOf(document.getElementById(a.dataset.to)) + 1; });
+    return pages.map((p, i) => { const f = p.querySelector(".pf"), last = [...p.children].filter(c => c !== f).pop();
+      return last && f && last.getBoundingClientRect().bottom > f.getBoundingClientRect().top - 2 ? (p.id || "sayfa " + (i + 1)) : null; }).filter(Boolean); })()`);
+  if (over.length) errors.push("sayfadan taşan içerik: " + over.join(", "));
+  const pdf = await pw.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { marginType: "none" } });
+  fs.writeFileSync(path.join(ROOT, "docs", "KULLANIM_KILAVUZU.pdf"), pdf); fs.unlinkSync(build); pw.destroy();
+  console.log("PDF:", path.join(ROOT, "docs", "KULLANIM_KILAVUZU.pdf"), Math.round(pdf.length / 1024), "KB");
+
+  // kapanış akışı: pencere kapanınca uygulama da kapanır; sonucu önce yaz
+  if (errors.length) console.error("\n" + errors.length + " hata:\n" + errors.join("\n")); else console.log("Tamam.");
+  app.on("will-quit", () => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} if (errors.length) app.exit(1); });
+  mainWin.close();
+}).catch(e => { console.error(e); app.exit(1); });
