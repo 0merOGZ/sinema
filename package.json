@@ -12,6 +12,7 @@
     "test": "node scripts/kontrol.js && node --test \"test/*.test.js\"",
     "build": "node scripts/paketle.js",
     "build:zip": "node scripts/paketle.js --zip",
+    "build:genel": "node scripts/paketle.js --zip --genel",
     "kilavuz": "electron scripts/kilavuz.js"
   },
   "devDependencies": {

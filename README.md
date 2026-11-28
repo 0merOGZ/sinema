@@ -87,7 +87,7 @@ Veri klasörünü değiştirmek için `MSB_BASE` ortam değişkeni kullanılabil
 ```powershell
 npm run build              # dist/Sinema Bilet/  (exe + boş Data\ ve Yedek\ + kılavuz + lisans)
 npm run build:zip          # ayrıca release/ altına zip
-npm run build:zip -- --genel   # ozel/ olsa bile genel şablonla
+npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 ```
 
 ## Sürüm yayınlama

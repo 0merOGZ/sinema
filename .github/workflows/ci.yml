@@ -34,7 +34,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run build:zip -- --genel
+      - run: npm run build:genel
       - uses: softprops/action-gh-release@v2
         with:
           files: release/*.zip

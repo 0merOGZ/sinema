@@ -1,7 +1,7 @@
 // Windows x64 dağıtım klasörünü (ve istenirse zip'ini) üretir.
 // Kullanım:  npm run build              → dist/Sinema Bilet/
 //            npm run build:zip          → ayrıca release/Sinema_Bilet_v<sürüm>_Windows.zip
-//            ... -- --genel             → ozel/ klasörü olsa bile genel (nötr) şablonla paketle
+//            npm run build:genel        → ozel/ klasörü olsa bile genel (nötr) şablonla paketle + zip
 //
 // ozel/ klasörü (git'e eklenmez): sinemaya özel dosyalar paketin içine, src'dekilerin yerine konur.
 //   ozel/defaults.js  → salon planları, fiyatlar, marka (ilk kurulum şablonu)
