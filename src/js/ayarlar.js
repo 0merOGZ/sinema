@@ -46,6 +46,9 @@ AT.fiyat = () => {
      <div class="hint">İlk tür (${esc(T[0] ? T[0].name : "")}) seçilen koltuk sayısına göre otomatik dolar. "Davetiye" her zaman 0 TL'dir ve ayrıca bulunur.</div>`)
   + box("Tarifeler ve fiyatlar", `${`<table class="ed"><thead><tr><th>Tarife adı</th><th>Kısa</th>${T.map(t => `<th>${esc(t.name)} ₺</th>`).join("")}<th></th></tr></thead><tbody>${TR.map(r => `<tr><td><input data-tn="${r.id}" value="${esc(r.name)}"></td><td><input data-ts="${r.id}" value="${esc(r.short || "")}" style="width:70px"></td>${T.map(t => `<td><input class="num" type="number" min="0" step="5" data-pr="${r.id}|${t.id}" value="${(r.prices || {})[t.id] ?? 0}"></td>`).join("")}<td>${TR.length > 1 ? `<button class="btn sm danger" data-tx="${r.id}">Sil</button>` : ""}</td></tr>`).join("")}</tbody></table>`}
      <div class="row2" style="margin-top:8px;max-width:300px"><button class="btn" id="tr_add">＋ Tarife ekle</button></div>`)
+  + box("Koltuk tipleri ve ek ücret", `<table class="ed stbl" style="max-width:760px"><thead><tr><th>Koltuk tipi</th><th>Adı (fişte ve ekranda)</th><th>Ek ücret ₺ / koltuk</th></tr></thead><tbody>${Object.entries(ST().seatTypes).map(([k, v]) => `<tr><td>${ic(k === "pair" ? "pair" : k === "bed" ? "bed" : k === "vip" ? "star" : "access")} <span class="small">${{ vip: "VIP", bed: "Yataklı", pair: "Çift (ikili, birleşik)", dis: "Engelli" }[k]}</span></td><td><input data-stn="${k}" value="${esc(v.name)}"></td><td><input class="num" type="number" step="5" data-ste="${k}" value="${+v.extra || 0}"></td></tr>`).join("")}</tbody></table>
+     <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="st_tk" ${ST().seatTypeOnTicket !== false ? "checked" : ""}> Fişte koltuk tipini yaz (ör. "Çift koltuk: J1-J2 · Yataklı: I5")</label></div>
+     <div class="hint">Ek ücret, bilet fiyatına koltuk başına eklenir ve tutarda ayrı satır olarak görünür (ör. yataklı +₺100). Çift koltuğun iki yarısı birlikte satılır; ek ücret her iki koltuğa uygulanır. Bir koltuk hem yataklı hem çift ise iki fark toplanır. Davetiyeyle girenler farksız koltuklara sayılır; fark ücretli biletlerden alınır. Hangi koltuğun ne olduğu Ayarlar → Salonlar'da işaretlenir.</div>`)
   + box("Hangi gün hangi tarife?", `<div class="sgrid" style="grid-template-columns:repeat(7,minmax(110px,1fr))">${WEEK.map(d => `<div><div class="small" style="font-weight:700;margin-bottom:4px">${DAYS[d]}</div><select data-dt="${d}">${TR.map(r => `<option value="${r.id}" ${ST().dayTariff[d] === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></div>`).join("")}</div>
      <div class="hint">Örn. halk günü Çarşamba, hafta sonu Cuma–Cumartesi–Pazar. Satış ekranında gerektiğinde elle başka tarife seçilebilir.</div>`)
   + box("İleri tarihli fiyat değişikliği", `<div class="inl" style="margin-bottom:8px"><span>Geçerlilik başlangıcı</span><input type="date" id="pc_from" style="max-width:180px;flex:none" value="${addDays(today(), 1)}"></div>${ptable(TR, "pc")}
@@ -66,6 +69,9 @@ AT.fiyat = () => {
     const tars = TR.map(r => ({ id: r.id, prices: {} })); $$("[data-pc]").forEach(e => { const [r, t] = e.dataset.pc.split("|"); tars.find(x => x.id === r).prices[t] = Math.max(0, +e.value || 0); });
     ST().priceChanges = ST().priceChanges.filter(p => p.from !== from); ST().priceChanges.push({ from, tariffs: tars }); saveST(); logAct("fiyat", `Fiyat değişikliği planlandı: ${dd(from)}`); toast(`${dd(from)} için planlandı`); AT.fiyat(); };
   bind("[data-pcx]", "onclick", e => { ST().priceChanges.splice(+e.dataset.pcx, 1); saveST(); AT.fiyat(); });
+  bind("[data-stn]", "onchange", e => { const t = ST().seatTypes[e.dataset.stn]; t.name = e.value.trim() || SEAT_TYPE_DEF[e.dataset.stn].name; saveST(); logAct("fiyat", `Koltuk tipi adı: ${t.name}`); });
+  bind("[data-ste]", "onchange", e => { const t = ST().seatTypes[e.dataset.ste]; t.extra = +e.value || 0; chg(`Koltuk tipi ek ücreti: ${t.name} ${money(t.extra)}`); });
+  $("#st_tk").onchange = e => { ST().seatTypeOnTicket = e.target.checked; saveST(); };
 };
 
 /* ---------- Film & Seans ---------- */
@@ -162,33 +168,54 @@ AT.salon = () => {
     saveST(); logAct("salon", "Örnek salonlar eklendi"); AT.salon(); }, { yes: "Ekle", cls: "dark" });
   if (h) drawHallEditor(h);
 };
-function hallClean(h) { const ids = new Set(); hallRows(h).forEach(r => r.cells.forEach(c => c && ids.add(c.id))); for (const k of ["blocked", "vip", "dis"]) h[k] = (h[k] || []).filter(x => ids.has(x)); h.gaps = (h.gaps || []).filter(g => h.rows.some(r => r.r === g)); }
+function hallClean(h) { const ids = new Set(); hallRows(h).forEach(r => r.cells.forEach(c => c && ids.add(c.id))); for (const k of ["blocked", "vip", "dis", "bed"]) h[k] = (h[k] || []).filter(x => ids.has(x)); h.gaps = (h.gaps || []).filter(g => h.rows.some(r => r.r === g));
+  h.pairs = (h.pairs || []).filter(p => p.length === 2 && ids.has(p[0]) && ids.has(p[1])); }
+/** çift koltuk aracı: koltuğu sağındaki komşusuyla birleştirir; çiftteyse ayırır. true = değişti */
+function togglePair(h, rows, ri, ci) {
+  const c = rows[ri].cells[ci]; if (!c) return "Önce burayı koltuk yapın";
+  const P = h.pairs = h.pairs || [], i = P.findIndex(p => p.includes(c.id)); if (i >= 0) { P.splice(i, 1); return true; }
+  const nb = rows[ri].cells[ci + 1]; if (!nb) return "Çift koltuk için sağındaki hücre de koltuk olmalı (koridor olmamalı)";
+  if (P.some(p => p.includes(nb.id))) return `${nb.id} başka bir çift koltukta`;
+  P.push([c.id, nb.id]); return true;
+}
+/** sıradaki tüm koltukları soldan ikişer ikişer çift yapar (ya da hepsi çiftse çözer) */
+function pairRow(h, rows, ri) {
+  const P = h.pairs = h.pairs || [], cells = rows[ri].cells, ids = cells.filter(Boolean).map(c => c.id);
+  if (ids.length && ids.every(id => P.some(p => p.includes(id)))) { h.pairs = P.filter(p => !ids.includes(p[0])); return; }
+  h.pairs = P.filter(p => !ids.includes(p[0]) && !ids.includes(p[1]));
+  for (let ci = 0; ci < cells.length - 1; ci++) if (cells[ci] && cells[ci + 1]) { h.pairs.push([cells[ci].id, cells[ci + 1].id]); ci++; }
+}
 function rowNames(n, scheme) { const out = []; for (let i = 0; i < n; i++) out.push(scheme === "num" ? String(i + 1) : i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(65 + Math.floor(i / 26) - 1) + String.fromCharCode(65 + i % 26)); return out; }
 const schemeOf = h => h.rows.length && /^\d+$/.test(h.rows[h.rows.length - 1].r) ? "num" : "abc";
 function drawHallEditor(h) {
-  const rows = hallRows(h), blk = new Set(h.blocked || []), vip = new Set(h.vip || []), dis = new Set(h.dis || []);
+  const rows = hallRows(h), blk = new Set(h.blocked || []), vip = new Set(h.vip || []), dis = new Set(h.dis || []), bed = new Set(h.bed || []), meta = seatMeta(h);
   const cs = Math.round(Math.max(16, Math.min(34, 760 / (h.width + 2))) * EH.zoom);
   let g = `<div class="egrid" style="grid-template-columns:repeat(${h.width + 2},${cs}px);grid-auto-rows:${cs}px">`;
   rows.forEach((r, ri) => {
-    g += `<div class="rl" data-r="${ri}" title="Sıra adını değiştir">${esc(r.r)}</div>`;
-    r.cells.forEach((c, ci) => { const cls = !c ? "empty" : blk.has(c.id) ? "blk" : vip.has(c.id) ? "vip" : dis.has(c.id) ? "dis" : ""; g += `<div class="ec ${cls}" data-p="${ri}|${ci}">${c ? (blk.has(c.id) ? "×" : dis.has(c.id) ? "♿" : c.n) : ""}</div>`; });
+    const ciOf = {}; r.cells.forEach((c, ci) => { if (c) ciOf[c.id] = ci; });
+    g += `<div class="rl" data-r="${ri}" title="${EH.tool === "pair" || EH.tool === "bed" ? "Bütün sırayı değiştir" : "Sıra adını değiştir"}">${esc(r.r)}</div>`;
+    r.cells.forEach((c, ci) => { const p = c && meta.pair[c.id];
+      const cls = !c ? "empty" : [blk.has(c.id) ? "blk" : vip.has(c.id) ? "vip" : dis.has(c.id) ? "dis" : bed.has(c.id) ? "bed" : "", p ? (ciOf[c.id] < ciOf[p] ? "pl" : "pr") : ""].join(" ");
+      g += `<div class="ec ${cls}" data-p="${ri}|${ci}">${c ? (blk.has(c.id) ? "×" : dis.has(c.id) ? "♿" : c.n) : ""}</div>`; });
     g += `<div class="rl" data-r="${ri}">${esc(r.r)}</div>`;
     if (r.gapAfter) g += `<div class="gp"></div>`;
   });
   g += `</div><div class="perde" style="width:${(h.width + 2) * (cs + 3)}px;margin:10px auto 0">PERDE</div><div class="mside" style="width:${(h.width + 2) * (cs + 3)}px;margin:4px auto 0;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>`;
-  const tools = [["seat", "Koltuk / boşluk"], ["blk", "✕ Kapalı"], ["dis", "♿ Engelli"], ["vip", "★ VIP"], ["gap", "Sıra arası boşluk"]];
+  const T = seatTypes(), tools = [["seat", "Koltuk / boşluk"], ["blk", "✕ Kapalı"], ["dis", `♿ ${T.dis.name}`], ["vip", `★ ${T.vip.name}`], ["bed", `${ic("bed")} ${T.bed.name}`], ["pair", `${ic("pair")} ${T.pair.name}`], ["gap", "Sıra arası boşluk"]];
+  const np = (h.pairs || []).length, nb = (h.bed || []).length;
   $("#hed").innerHTML = `<div class="sbox" style="max-width:none">
    <div class="sgrid fl" style="grid-template-columns:2fr 1fr 1.3fr 1.3fr"><div><label>Salon adı</label><input id="he_n" value="${esc(h.name)}"></div><div><label>Salon no</label><input id="he_no" type="number" min="1" value="${h.no || ""}"></div>
     <div><label>1 numaralı koltuk</label><select id="he_dir"><option value="LTR" ${h.dir === "LTR" ? "selected" : ""}>Solda (perdeye bakarken)</option><option value="RTL" ${h.dir === "RTL" ? "selected" : ""}>Sağda (perdeye bakarken)</option></select></div>
     <div><label>Merdiven</label><select id="he_st"><option value="L" ${h.stairs === "L" ? "selected" : ""}>Sol taraf</option><option value="R" ${h.stairs === "R" ? "selected" : ""}>Sağ taraf</option><option value="B" ${h.stairs === "B" ? "selected" : ""}>Her iki taraf</option></select></div></div>
-   <div class="inl" style="margin:12px 0 8px"><b>${hallSeatCount(h)} satışa açık koltuk</b><span class="small">· ${h.rows.length} sıra · genişlik ${h.width}</span><span style="flex:1"></span>
+   <div class="inl" style="margin:12px 0 8px"><b>${hallSeatCount(h)} satışa açık koltuk</b><span class="small">· ${h.rows.length} sıra · genişlik ${h.width}${nb ? ` · ${nb} ${esc(T.bed.name.toLocaleLowerCase("tr-TR"))}` : ""}${np ? ` · ${np} ${esc(T.pair.name.toLocaleLowerCase("tr-TR"))}` : ""}</span><span style="flex:1"></span>
     <button class="btn sm" id="ez_o">－</button><button class="btn sm" id="ez_i">＋</button></div>
    <div class="tools">${tools.map(([k, l]) => `<button data-t="${k}" class="${EH.tool === k ? "on" : ""}">${l}</button>`).join("")}</div>
    <div class="tools"><button data-sz="rowTop">＋ Arka sıra</button><button data-sz="rowBot">＋ Ön sıra</button><button data-sz="delTop">− Arka sıra</button><button data-sz="delBot">− Ön sıra</button>
     <button data-sz="colL">＋ Sol sütun</button><button data-sz="colR">＋ Sağ sütun</button><button data-sz="delL">− Sol sütun</button><button data-sz="delR">− Sağ sütun</button>
     <button data-sz="ren">Sıraları yeniden adlandır</button></div>
    <div class="escroll">${g}</div>
-   <div class="hint">Araç seçip hücrelere dokunun. "Koltuk / boşluk" hücreyi koltuk ya da koridor yapar (numaralar kendiliğinden yeniden dizilir). Sıra adına dokunarak adını değiştirebilirsiniz. "Sıra arası boşluk" aracında bir sıraya dokunmak, o sıranın önüne geniş boşluk koyar/kaldırır.</div>
+   <div class="hint">Araç seçip hücrelere dokunun. "Koltuk / boşluk" hücreyi koltuk ya da koridor yapar (numaralar kendiliğinden yeniden dizilir). Sıra adına dokunarak adını değiştirebilirsiniz. "Sıra arası boşluk" aracında bir sıraya dokunmak, o sıranın önüne geniş boşluk koyar/kaldırır.<br>
+     <b>${esc(T.bed.name)}</b>: koltuğa dokunun (sıra adına dokunursanız bütün sıra). <b>${esc(T.pair.name)}</b>: koltuğa dokunun, sağındaki koltukla birleşir; çiftteki koltuğa tekrar dokunmak ayırır; sıra adına dokunmak bütün sırayı ikişer ikişer çift yapar. Ek ücretler: Ayarlar → Fiyat & Tarife → Koltuk tipleri.</div>
    <div class="row2" style="margin-top:12px;max-width:520px"><button class="btn" id="he_dup">Kopyasını oluştur</button><button class="btn danger" id="he_del">Salonu sil</button></div></div>`;
   const ch = () => { hallClean(h); saveST(); drawHallEditor(h); };
   $("#he_n").onchange = e => { h.name = e.target.value.trim() || h.name; saveST(); AT.salon(); };
@@ -201,11 +228,15 @@ function drawHallEditor(h) {
     const [ri, ci] = e.dataset.p.split("|").map(Number), row = h.rows[ri], c = rows[ri].cells[ci];
     if (EH.tool === "gap") { togGap(h, row.r); return ch(); }
     if (EH.tool === "seat") { const a = row.cells.split(""); a[ci] = a[ci] === "1" ? "0" : "1"; row.cells = a.join(""); return ch(); }
+    if (EH.tool === "pair") { const r = togglePair(h, rows, ri, ci); if (r !== true) return toast(r); return ch(); }
     if (!c) return toast("Önce burayı koltuk yapın");
-    const k = EH.tool === "blk" ? "blocked" : EH.tool, arr = h[k] = h[k] || []; const i = arr.indexOf(c.id); if (i >= 0) arr.splice(i, 1); else { arr.push(c.id); for (const o of ["blocked", "vip", "dis"]) if (o !== k) h[o] = (h[o] || []).filter(x => x !== c.id); }
+    const k = EH.tool === "blk" ? "blocked" : EH.tool, arr = h[k] = h[k] || []; const i = arr.indexOf(c.id); if (i >= 0) arr.splice(i, 1); else { arr.push(c.id); for (const o of ["blocked", "vip", "dis", "bed"]) if (o !== k) h[o] = (h[o] || []).filter(x => x !== c.id); }
     ch();
   });
-  bind("#hed .egrid .rl", "onclick", e => { const row = h.rows[+e.dataset.r]; if (EH.tool === "gap") { togGap(h, row.r); return ch(); }
+  bind("#hed .egrid .rl", "onclick", e => { const ri = +e.dataset.r, row = h.rows[ri]; if (EH.tool === "gap") { togGap(h, row.r); return ch(); }
+    if (EH.tool === "pair") { pairRow(h, rows, ri); return ch(); }
+    if (EH.tool === "bed") { const ids = rows[ri].cells.filter(Boolean).map(c => c.id), all = ids.every(id => (h.bed || []).includes(id));
+      h.bed = (h.bed || []).filter(x => !ids.includes(x)); if (!all) { h.bed.push(...ids); for (const o of ["vip", "dis"]) h[o] = (h[o] || []).filter(x => !ids.includes(x)); } return ch(); }
     askText("Sıra adı:", row.r, v => { if (!v) return; if (h.rows.some(r => r !== row && r.r === v)) return toast("Bu adla başka sıra var"); const old = row.r; row.r = v; renameRowIds(h, { [old]: v }); ch(); }); });
   bind("#hed [data-sz]", "onclick", e => {
     const k = e.dataset.sz, sc = schemeOf(h), names = new Set(h.rows.map(r => r.r));

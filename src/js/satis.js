@@ -64,12 +64,15 @@ function drawMap() {
   const cs = Math.max(13, Math.round(Math.max(13, fit) * S.zoom));
   let html = `<div class="map" style="grid-template-columns:repeat(${W},${cs}px);grid-auto-rows:${cs}px;font-size:${Math.round(cs * 0.38)}px">`;
   const focusId = document.activeElement && document.activeElement.classList.contains("seat") ? document.activeElement.dataset.id : null;
+  const meta = seatMeta(h), T = seatTypes(), ciOf = {}; rows.forEach(r => r.cells.forEach((c, ci) => { if (c) ciOf[c.id] = ci; }));
   rows.forEach((r, ri) => {
     html += `<div class="rl" aria-hidden="true">${esc(r.r)}</div>`;
     r.cells.forEach((c, ci) => { if (!c) { html += "<div></div>"; return; }
       const k = blk.has(c.id) ? "blk" : S.sel.has(c.id) ? "sel" : occ.has(c.id) ? "occ" : "", st = k === "blk" ? "kapalı" : k === "sel" ? "seçili" : k === "occ" ? "dolu" : "boş";
-      const extra = (vip.has(c.id) ? ", VIP" : "") + (dis.has(c.id) ? ", engelli koltuğu" : "");
-      html += `<button type="button" class="seat ${k} ${vip.has(c.id) ? "vip" : ""} ${dis.has(c.id) ? "dis" : ""}" data-id="${c.id}" data-r="${ri}" data-c="${ci}" tabindex="-1" aria-label="Koltuk ${c.id}, ${st}${extra}" aria-pressed="${k === "sel"}"${k === "blk" ? ' aria-disabled="true"' : ""} title="${c.id}${extra}">${c.n}</button>`; });
+      const tn = seatTypeName(c.id, meta, T), ex = seatExtra(c.id, meta, T), p = meta.pair[c.id];
+      const extra = (tn ? ", " + tn : "") + (p ? ` (${p} ile birlikte)` : "") + (ex ? `, +${money(ex)}` : "");
+      const cls = [k, meta.tag[c.id] || "", p ? (ciOf[c.id] < ciOf[p] ? "pl" : "pr") : ""].join(" ");
+      html += `<button type="button" class="seat ${cls}" data-id="${c.id}" data-r="${ri}" data-c="${ci}" tabindex="-1" aria-label="Koltuk ${c.id}, ${st}${extra}" aria-pressed="${k === "sel"}"${k === "blk" ? ' aria-disabled="true"' : ""} title="${c.id}${extra}">${c.n}</button>`; });
     html += `<div class="rl" aria-hidden="true">${esc(r.r)}</div>`;
     if (r.gapAfter) html += `<div class="gaprow" style="height:${Math.round(cs * 0.45)}px"></div>`;
   });
@@ -95,9 +98,16 @@ $("#mapbox").addEventListener("keydown", e => {
 function tapSeat(id) {
   const h = H(); if ((h.blocked || []).includes(id)) return toast(`${id} kapalı koltuk (Ayarlar → Salonlar)`);
   const k = okey(), occ = occSet(S.hall, S.time);
-  if (S.mode === "occ") { if (occ.has(id)) occ.delete(id); else { occ.add(id); S.sel.delete(id); } if (occ.size) OCC()[k] = [...occ]; else delete OCC()[k]; save("sales", true); drawAll(); return; }
+  const grp = seatGroup(h, id), blkd = grp.filter(x => (h.blocked || []).includes(x));   // çift koltuk: iki yarısı birlikte
+  if (S.mode === "occ") { const on = !occ.has(id); grp.forEach(x => { if (blkd.includes(x)) return; if (on) { occ.add(x); S.sel.delete(x); } else occ.delete(x); });
+    if (occ.size) OCC()[k] = [...occ]; else delete OCC()[k]; save("sales", true); drawAll(); return; }
   if (occ.has(id)) return toast(`${id} dolu. Boşaltmak için "Dolu işaretle" modunu kullanın.`);
-  S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); fixCounts(); drawMap(); drawRight();
+  if (S.sel.has(id)) grp.forEach(x => S.sel.delete(x));
+  else { const busy = grp.filter(x => x !== id && (occ.has(x) || blkd.includes(x)));
+    if (busy.length) toast(`Çift koltuğun diğer yarısı (${busy.join(" ")}) dolu ya da kapalı; yalnızca ${id} seçildi`);
+    grp.filter(x => !busy.includes(x)).forEach(x => S.sel.add(x));
+    if (grp.length > 1 && !busy.length) toast(`${seatTypes().pair.name}: ${grp.join(" + ")} birlikte seçildi`, 1800); }
+  fixCounts(); drawMap(); drawRight();
 }
 $$(".modes [data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; $$(".modes [data-m]").forEach(x => x.classList.toggle("on", x === b)); if (S.mode === "occ") toast("Dolu işaretle: koltuğa dokununca dolu/boş olur"); });
 $("#zoomIn").onclick = () => { S.zoom = Math.min(2.2, S.zoom + 0.15); drawMap(); };
@@ -112,8 +122,12 @@ const pendTicket = () => S.davPend && D.invites.tickets.find(x => x.code === S.d
 /** tek dokunuş: seçili koltukların (davetiye dışındakiler) hepsi bu türden */
 function allType(id) { types().forEach(t => S.counts[t.id] = 0); S.counts[id] = Math.max(0, S.sel.size - S.dav); S.firstManual = id !== types()[0].id; drawRight(); }
 function fixCounts() { const f = types()[0]; if (!f || S.firstManual) return; const others = types().slice(1).reduce((a, t) => a + (S.counts[t.id] || 0), 0); S.counts[f.id] = Math.max(0, S.sel.size - others - S.dav); }
-const total = () => types().reduce((a, t) => a + (S.counts[t.id] || 0) * priceOf(curTariff(), t.id), 0);
-const nSel = () => types().reduce((a, t) => a + (S.counts[t.id] || 0), 0) + S.dav;
+const ticketSum = () => types().reduce((a, t) => a + (S.counts[t.id] || 0) * priceOf(curTariff(), t.id), 0);
+const paidN = () => types().reduce((a, t) => a + (S.counts[t.id] || 0), 0);
+/** koltuk tipi farkları (yataklı, çift, VIP…): ücretli bilet sayısı kadar, en pahalı koltuklardan */
+const curExtras = () => H() ? seatExtras(H(), [...S.sel], paidN()) : { total: 0, lines: [] };
+const total = () => ticketSum() + curExtras().total;
+const nSel = () => paidN() + S.dav;
 function drawCounters() {
   $("#counters").innerHTML = types().map(t => `<div class="cnt"><div class="nm">${esc(t.name)}<small id="p_${t.id}"></small></div><button data-c="${t.id}" data-d="-1">−</button><div class="v" id="v_${t.id}">0</div><button data-c="${t.id}" data-d="1">+</button></div>`).join("")
     + `<div class="cnt dav"><div class="nm">Davetiye<small id="p_dav">₺0,00</small></div><button data-c="dav" data-d="-1">−</button><div class="v" id="v_dav">0</div><button data-c="dav" data-d="1">+</button></div>`;
@@ -131,7 +145,9 @@ function drawRight() {
   if (!$("#v_dav") || types().some(t => !$("#v_" + t.id))) drawCounters();
   types().forEach(t => { $("#v_" + t.id).textContent = S.counts[t.id] || 0; $("#p_" + t.id).textContent = money(priceOf(curTariff(), t.id)); });
   $("#v_dav").textContent = S.dav; $("#p_dav").textContent = S.davCode ? `₺0,00 · ${S.davCode}` : "₺0,00";
-  const h = H(); $("#seatsel").textContent = S.sel.size && h ? seatSort(h, S.sel).join(" · ") : "—"; $("#total").textContent = money(total());
+  const h = H(), ex = curExtras(), tt = S.sel.size && h ? seatTypeText(h, [...S.sel]) : "";
+  $("#seatsel").innerHTML = S.sel.size && h ? esc(seatSort(h, S.sel).join(" · ")) + (tt ? `<small>${esc(tt)}</small>` : "") : "—"; $("#total").textContent = money(total());
+  $("#extras").innerHTML = ex.total ? ex.lines.map(l => `<div><span>${esc(l.name)} farkı ×${l.n}</span><b>+${money(l.unit * l.n)}</b></div>`).join("") : "";
   const n = nSel(), w = $("#swarn"), show = (icon, txt, cls = "") => { w.innerHTML = ic(icon) + `<span>${esc(txt)}</span>`; w.className = "swarn show " + cls; };
   if (S.sel.size && n !== S.sel.size) show("warn", `Dikkat: ${S.sel.size} koltuk seçili, ${n} bilet girildi.`);
   else if (S.davPend && S.dav) show("mail", `Davetiye ${S.davCode} · ${S.dav} kişi${S.sel.size ? "" : ": koltukları seçin"}. Hak, fiş basılınca düşülür; "Yeni" derseniz davetiye kullanılmamış kalır.`, "dv");
@@ -147,9 +163,9 @@ $("#newsale").onclick = () => { const had = S.davPend && S.dav; S.sel.clear(); r
 /* ---------- fiş ---------- */
 function curReceipt() {
   const f = curFilm();
-  return { hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode), totalText: money(total()), date: today() };
+  return { hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: today() };
 }
-function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName }; return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode), totalText: money(s.total), date: s.bday }; }
+function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName }; return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode, s.extras), totalText: money(s.total), date: s.bday }; }
 const printReceipt = o => printDoc("seat", seatExcel(o), printDocHTML(seatReceipt(o)));
 $("#preview").onclick = () => { if (!S.time) return toast("Seans seçin"); showPreview(seatReceipt(curReceipt())); };
 $("#reprint").onclick = async () => { const s = [...SALES()].reverse().find(x => !x.refundedAt); if (!s) return toast("Kayıtlı fiş yok"); if (await printReceipt(saleReceipt(s))) logAct("tekrar baskı", `${s.hallName} ${s.time} ${s.seats.join(" ")}`); };
@@ -169,7 +185,7 @@ async function doPrint() {
   const tid = curTariff(), unit = {}; types().forEach(t => unit[t.id] = priceOf(tid, t.id));
   const counts = {}; types().forEach(t => { if (S.counts[t.id]) counts[t.id] = S.counts[t.id]; });
   const sale = { id: uid("s"), at: new Date().toISOString(), bday: today(), okey: okey(), hallId: h.id, hallName: h.name, time: S.time, film: o.film, seats: seatSort(h, S.sel),
-    counts, unit, dav: S.dav, davCode: S.davCode, tariff: tariffById(tid).name, total: total() };
+    counts, unit, dav: S.dav, davCode: S.davCode, tariff: tariffById(tid).name, total: total(), ...(() => { const ex = curExtras(); return ex.total ? { extras: ex.lines, extra: ex.total } : {}; })() };
   SALES().push(sale);
   if (S.markOcc) { const oc = occSet(S.hall, S.time); S.sel.forEach(x => oc.add(x)); OCC()[okey()] = [...oc]; }
   if (S.davPend && S.dav) {                 // davetiye hakkı ancak fiş basılınca düşülür

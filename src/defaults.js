@@ -7,8 +7,11 @@
   const block = (names, cells) => names.map(n => row(n, cells));
   window.DEF = {
     halls: [
+      // örnek: en arka sıra (J) çift koltuk, I sırası yataklı
       { id: "h1", no: 1, name: "Salon 1", width: 17, dir: "LTR", stairs: "L",
         rows: block(["J", "I", "H", "G", "F", "E", "D", "C", "B", "A"], "11111111011111111"), gaps: ["E"], blocked: [], vip: ["H8", "H9"], dis: ["A1", "A2"],
+        bed: ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11", "I12", "I13", "I14", "I15", "I16"],
+        pairs: [["J1", "J2"], ["J3", "J4"], ["J5", "J6"], ["J7", "J8"], ["J9", "J10"], ["J11", "J12"], ["J13", "J14"], ["J15", "J16"]],
         times: ["11:00", "13:30", "16:00", "18:30", "21:00"] },
       { id: "h2", no: 2, name: "Salon 2", width: 14, dir: "RTL", stairs: "R",
         rows: block(["H", "G", "F", "E", "D", "C", "B", "A"], "11111111111111"), gaps: [], blocked: [], vip: [], dis: ["A1"],
@@ -30,6 +33,7 @@
       { id: "HS", name: "Hafta sonu", short: "HS", prices: { tam: 230, ogr: 200, ind: 180 } },
       { id: "HG", name: "Halk günü", short: "HG", prices: { tam: 150, ogr: 150, ind: 150 } }],
     dayTariff: { 0: "HS", 1: "HI", 2: "HI", 3: "HG", 4: "HI", 5: "HS", 6: "HS" },
+    seatTypes: { vip: { name: "VIP", extra: 0 }, bed: { name: "Yataklı", extra: 60 }, pair: { name: "Çift koltuk", extra: 20 }, dis: { name: "Engelli", extra: 0 } },
     mola: { on: true, min: 10, show: true, noMolaAfter: "21:00" },
     ticket: { width: 7, font: 100, logo: false, topPad: 2, botPad: 4 },
     print: { method: "app", printer: "", silent: true },

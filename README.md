@@ -33,7 +33,8 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Satış | Dokunmatik koltuk seçimi, seans butonlarında doluluk yüzdesi, tarifeler (hafta içi / hafta sonu / halk günü), "Hepsi: Tam / Öğrenci / İndirim" tek dokunuşu, iade kaydı, son fişi tekrar basma, not kutusu |
 | Erişilebilirlik | Koltuk haritası klavyeyle (yön tuşları) ve ekran okuyucuyla kullanılabilir; durumlar renk + desen + simgeyle ayrılır; dar ekranda "Diğer" menüsü |
 | Fiş | 5, 7 veya 9 cm; "Doğrudan" (sessiz) ya da "Excel üzerinden" yazdırma; mola notu; yazıcı nokta aralığına oturtulmuş Code128 barkod |
-| Salonlar | Salon sihirbazı (sıra, merdiven, boşluk, perde) ve ızgara düzenleyici (kapalı, engelli, VIP koltuk) |
+| Salonlar | Salon sihirbazı (sıra, merdiven, boşluk, perde) ve ızgara düzenleyici (kapalı, engelli, VIP, yataklı, çift koltuk) |
+| Koltuk tipleri | Yataklı ve çift (ikili, birleşik) koltuk: haritada ve fişte farklı şekil, çift koltuk birlikte seçilir; tipe göre koltuk başı ek ücret, fişte ve kayıtta ayrı satır |
 | Davetiye | Kod ve barkod, 1–6 ay geçerlilik, kısmi kullanım, gün ve salon kısıtı, isim veya telefonla arama; hak koltuk fişi basılınca düşer |
 | Görevler | Personel ve grup, adil rotasyon, izin günleri; her gün / belirli günler / haftada N kez / 2 haftada 1 / ayda 1; A4 ve Excel çıktısı |
 | Anons | Her salona ses dosyası; seans saatlerinde otomatik çalar, yeniden açılışta tekrar çalmaz |
@@ -109,9 +110,6 @@ git push origin v4.1.0
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
 
-## Planlanan
-
-- Salon düzenleyicide **ikili (birleşik / çift) koltuk** ve **yataklı koltuk** tipleri: haritada ve fişte farklı şekil, tek dokunuşla iki koltuk birden seçme.
 
 ## Lisans
 
@@ -119,7 +117,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
-- **v4.1.0:** İlk açılışta eski sürüm klasörünü bulup önizlemeyle kayıtları alma, sıfırdan başlama seçeneği; kayıtları başka konuma kaydetme / başka konumdan alma; rapor panosu, doluluk, karşılaştırma ve hazır raporlar (Günlük kapanış, Aylık özet, Davetiye kullanımı); Satış Kayıt'ta bilet türü adetleri; 2 aylık görev listesi; internetten ya da USB'den güncelleme ve sürüme dönme; üç tema (Sade, Klasik, Gece); Hakkında'da sürüm geçmişi.
+- **v4.1.0:** İlk açılışta eski sürüm klasörünü bulup önizlemeyle kayıtları alma, sıfırdan başlama seçeneği; kayıtları başka konuma kaydetme / başka konumdan alma; rapor panosu, doluluk, karşılaştırma ve hazır raporlar (Günlük kapanış, Aylık özet, Davetiye kullanımı); Satış Kayıt'ta bilet türü adetleri; 2 aylık görev listesi; internetten ya da USB'den güncelleme ve sürüme dönme; üç tema (Sade, Klasik, Gece); yataklı ve çift koltuk tipleri (şekil, birlikte satış, ek ücret); Hakkında'da sürüm geçmişi.
 - **v4.0.0:** Genel ad (Sinema Bilet) ve şablon/özel ayrımı; dar ekranda "Diğer" menüsü, tek ikon ailesi, büyütülmüş yardımcı yazılar, klavye ve ekran okuyucuyla koltuk haritası; davetiye hakkı fiş basılınca düşer; sıra adı değişikliği hataları, ay sonu taşması, kapanışta kayıt kaybı riski, anons tekrar çalma düzeltildi; 2 haftada 1 / ayda 1 görevler; KVKK telefon silme; yedekler en fazla 10 dakikada bir; güncelleme kontrolü; birim testleri, CI ve ekran görüntülü kılavuz üretici; lisans.
 - **v3.0.0:** Taşınabilir yapı, tarife yönetimi, salon sihirbazı, görev listesi, anons sekmesi, ilk kurulum sihirbazı, Hakkında penceresi, PDF kılavuz.
 - **v2:** Koltuk Fişi ve Davetiye Bilet uygulamaları birleştirildi; aylık rapor ve otomatik yedek eklendi.

@@ -36,12 +36,14 @@ const ICONS = {
   reset: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4.5v4h4"/>',
   tick: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   update: '<path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  bed: '<path d="M3 18.5V7M3 14h18v4.5M21 14v-1.5a3 3 0 0 0-3-3h-7.5V14"/><circle cx="6.8" cy="11.2" r="1.8"/>',
+  pair: '<rect x="2.5" y="8" width="19" height="9" rx="2.5"/><path d="M12 8v9M4.5 17v2M19.5 17v2"/>',
   shield: '<path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/>',
 };
 /* "Klasik" tema: v2/v3'teki emoji ikonları */
 const EMOJI = { ticket: "🎟", list: "📋", mail: "➕", check: "✔", archive: "🗂", tasks: "🧹", sound: "🔊", chart: "📊", settings: "⚙", info: "ⓘ", more: "⋯", down: "▾",
   printer: "🖨", eye: "👁", repeat: "↻", plus: "＋", minus: "－", download: "⬇", trash: "🗑", note: "📝", pointer: "👆", slash: "／", calendar: "📅", users: "👥",
-  film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡" };
+  film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡", bed: "🛏", pair: "🛋" };
 let ICONSET = "svg";
 const icInner = (name, cls = "") => ICONSET === "emoji" && EMOJI[name] ? `<span class="emo ${cls}" aria-hidden="true">${EMOJI[name]}</span>`
   : `<svg class="svgi ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;
@@ -54,3 +56,4 @@ const icURI = name => `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg x
 hydrateIcons();
 document.documentElement.style.setProperty("--ic-star", icURI("star"));
 document.documentElement.style.setProperty("--ic-access", icURI("access"));
+document.documentElement.style.setProperty("--ic-bed", icURI("bed"));

@@ -90,7 +90,9 @@ function parseSid(id) {
 }
 /** sıra adları değişince kapalı / VIP / engelli işaretlerini yeni adlara taşır. map: {eskiAd: yeniAd} */
 function renameRowIds(h, map) {
-  for (const k of ["blocked", "vip", "dis"]) h[k] = (h[k] || []).map(id => { const p = parseSid(id); return p && map[p.r] !== undefined ? sid(map[p.r], p.n) : id; });
+  const mv = id => { const p = parseSid(id); return p && map[p.r] !== undefined ? sid(map[p.r], p.n) : id; };
+  for (const k of ["blocked", "vip", "dis", "bed"]) h[k] = (h[k] || []).map(mv);
+  h.pairs = (h.pairs || []).map(p => p.map(mv));
   h.gaps = (h.gaps || []).map(g => map[g] !== undefined ? map[g] : g);
 }
 /** salonun ekrandaki satırları: [{r, cells:[{n,id}|null], gapAfter}] — numaralar yöne göre sırayla verilir */
@@ -102,6 +104,37 @@ function hallRows(h) {
     return { r: row.r, cells: out, gapAfter: (h.gaps || []).includes(row.r) };
   });
 }
+/* ---------- koltuk tipleri: VIP / yataklı / engelli (tek etiket) + çift (ikili, birleşik) koltuk ---------- */
+const SEAT_TAGS = ["vip", "bed", "dis"];
+const SEAT_TYPE_DEF = { vip: { name: "VIP", extra: 0 }, bed: { name: "Yataklı", extra: 0 }, pair: { name: "Çift koltuk", extra: 0 }, dis: { name: "Engelli", extra: 0 } };
+function seatMeta(h) {
+  const tag = {}, pair = {};
+  for (const k of SEAT_TAGS) (h[k] || []).forEach(id => tag[id] = k);
+  (h.pairs || []).forEach(([a, b]) => { pair[a] = b; pair[b] = a; });
+  return { tag, pair };
+}
+const seatTypes = () => ({ ...SEAT_TYPE_DEF, ...((typeof D !== "undefined" && D && D.settings && D.settings.seatTypes) || {}) });
+/** koltuğun ek ücreti: etiketi (VIP / yataklı / engelli) + çift koltuk farkı */
+function seatExtra(id, meta, T = seatTypes()) { let e = 0; const t = meta.tag[id]; if (t && T[t]) e += +T[t].extra || 0; if (meta.pair[id] && T.pair) e += +T.pair.extra || 0; return e; }
+function seatTypeName(id, meta, T = seatTypes()) { const p = []; if (meta.tag[id] && T[meta.tag[id]]) p.push(T[meta.tag[id]].name); if (meta.pair[id]) p.push(T.pair.name); return p.join(" + "); }
+/** koltuk farkları. paid: ücretli bilet sayısı — davetiyeyle girenler farksız koltuklara düşer, fark en pahalı koltuklardan alınır */
+function seatExtras(h, ids, paid) {
+  const meta = seatMeta(h), T = seatTypes();
+  const list = ids.map(id => ({ id, e: seatExtra(id, meta, T), n: seatTypeName(id, meta, T) })).filter(x => x.e > 0).sort((a, b) => b.e - a.e).slice(0, Math.max(0, paid));
+  const g = {}; for (const x of list) { const k = x.n + "|" + x.e; (g[k] = g[k] || { name: x.n, unit: x.e, n: 0 }).n++; }
+  const lines = Object.values(g); return { total: lines.reduce((a, l) => a + l.n * l.unit, 0), lines };
+}
+/** bir koltuğa dokununca seçilecek koltuklar: çift koltukta ikisi birlikte */
+function seatGroup(h, id) { const p = seatMeta(h).pair[id]; return p ? [id, p] : [id]; }
+/** fişteki koltuk tipi satırı: "Çift koltuk: J1-J2 · Yataklı: I3" */
+function seatTypeText(h, ids) {
+  const meta = seatMeta(h), T = seatTypes(), g = {}, done = new Set();
+  for (const id of seatSort(h, ids)) { if (done.has(id)) continue; const p = meta.pair[id], t = meta.tag[id];
+    if (p && ids.includes(p)) { done.add(p); (g[T.pair.name] = g[T.pair.name] || []).push(`${id}-${p}`); } else if (p) (g[T.pair.name] = g[T.pair.name] || []).push(id);
+    if (t && t !== "dis") (g[T[t].name] = g[T[t].name] || []).push(p && ids.includes(p) && meta.tag[p] === t ? `${id}-${p}` : id); }
+  return Object.entries(g).map(([k, v]) => `${k}: ${v.join(" ")}`).join(" · ");
+}
+const extrasText = ex => (ex || []).map(l => `${l.name} ×${l.n} +${money(l.unit * l.n)}`).join(" · ");
 const hallSeatCount = h => h.rows.reduce((a, r) => a + r.cells.split("").filter(c => c === "1").length, 0) - (h.blocked || []).length;
 function seatSort(h, ids) { const order = {}; hallRows(h).forEach((r, ri) => r.cells.forEach(c => { if (c) order[c.id] = ri * 1000 + c.n; })); return [...ids].sort((a, b) => (order[a] ?? 1e9) - (order[b] ?? 1e9)); }
 const stairsText = h => h.stairs === "B" ? "Merdivenler her iki taraftadır" : `${h.stairs === "L" ? "← " : ""}Merdiven 1 numaralı koltuk tarafıdır${h.stairs === "R" ? " →" : ""}`;
@@ -164,7 +197,7 @@ function defaultSettings() {
     v: 4, brand: clone(DEF.brand), ticketTypes: clone(DEF.ticketTypes), tariffs: clone(DEF.tariffs), dayTariff: clone(DEF.dayTariff),
     priceChanges: [], priceHistory: [], films: [], halls: clone(DEF.halls), schedule: {}, mola: clone(DEF.mola), ticket: clone(DEF.ticket),
     print: clone(DEF.print), backup2: "", businessDayHour: 4, anons: { master: false, volume: 1, offset: 0, salons: {}, playedDay: "", played: [] }, setupDone: false,
-    privacy: { phoneDays: 90 }, ui: { theme: "sade" },
+    privacy: { phoneDays: 90 }, ui: { theme: "sade" }, seatTypes: clone(DEF.seatTypes || SEAT_TYPE_DEF), seatTypeOnTicket: true,
   };
 }
 function fillSchedule(s) { for (const h of s.halls) if (!s.schedule[h.id]) s.schedule[h.id] = (h.times || []).map(t => ({ t, film: "", lang: "" })); for (const h of s.halls) delete h.times; }
@@ -190,6 +223,7 @@ function normSettings() {
   const d = defaultSettings();
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy", "ui"]) s[k] = { ...d[k], ...s[k] };
+  for (const k of Object.keys(SEAT_TYPE_DEF)) s.seatTypes[k] = { ...SEAT_TYPE_DEF[k], ...(s.seatTypes[k] || {}) };
   fillSchedule(s);
   s.v = 4;
   D.settings = s;
@@ -223,8 +257,8 @@ function normInvites() {
 }
 const nTickets = s => Object.values(s.counts || {}).reduce((a, b) => a + b, 0) + (s.dav || 0);
 const liveSales = () => SALES().filter(s => !s.refundedAt);
-const countsText = (counts, dav, code) => [...ST().ticketTypes.map(t => [t.name, counts[t.id] || 0]), ...Object.keys(counts).filter(k => !ST().ticketTypes.some(t => t.id === k)).map(k => [k, counts[k]]), ["Davetiye", dav || 0]]
-  .filter(x => x[1]).map(x => `${x[0]}: ${x[1]}`).join(" · ") + (code ? ` (${code})` : "");
+const countsText = (counts, dav, code, extras) => [...ST().ticketTypes.map(t => [t.name, counts[t.id] || 0]), ...Object.keys(counts).filter(k => !ST().ticketTypes.some(t => t.id === k)).map(k => [k, counts[k]]), ["Davetiye", dav || 0]]
+  .filter(x => x[1]).map(x => `${x[0]}: ${x[1]}`).join(" · ") + (code ? ` (${code})` : "") + ((extras || []).length ? ` · ${extrasText(extras)}` : "");
 
 /* ---------- yazdırma yöntemi (her ekranda) ---------- */
 const pmethod = () => ST().print.method;
@@ -292,14 +326,14 @@ function exportDialog(pre = {}) {
 function salesSheets(rows) {
   rows = [...rows].sort((x, y) => x.at.localeCompare(y.at));
   const types = ST().ticketTypes;
-  const head = ["İş günü", "Tarih", "Saat", "Salon", "Seans", "Film", "Koltuklar", ...types.map(t => t.name), "Davetiye", "Davetiye kodu", "Tarife", "Tutar", "Durum"];
+  const head = ["İş günü", "Tarih", "Saat", "Salon", "Seans", "Film", "Koltuklar", ...types.map(t => t.name), "Davetiye", "Davetiye kodu", "Tarife", "Koltuk farkı", "Tutar", "Durum"];
   const sr = rows.map(s => { const d = new Date(s.at); return [dd(s.bday), d.toLocaleDateString("tr-TR"), d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.film || "", s.seats.join(" "),
-    ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, s.refundedAt ? 0 : s.total, s.refundedAt ? "İade " + dt(s.refundedAt) : ""]; });
+    ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, s.refundedAt ? 0 : s.extra || 0, s.refundedAt ? 0 : s.total, s.refundedAt ? "İade " + dt(s.refundedAt) : ""]; });
   const g = {}; rows.filter(s => !s.refundedAt).forEach(s => { const k = s.bday; (g[k] = g[k] || { n: 0, t: 0, m: 0, c: {}, d: 0 }); g[k].n++; g[k].t += nTickets(s); g[k].m += s.total; g[k].d += s.dav || 0;
     for (const [tk, v] of Object.entries(s.counts || {})) g[k].c[tk] = (g[k].c[tk] || 0) + v; });
   const sum = Object.keys(g).sort().map(k => [dd(k), DAYS[dow(k)], g[k].n, g[k].t, ...types.map(t => g[k].c[t.id] || 0), g[k].d, g[k].m]);
   sum.push(["TOPLAM", "", ...sum.length ? sum[0].slice(2).map((_, i) => sum.reduce((a, r) => a + r[i + 2], 0)) : [0, 0, ...types.map(() => 0), 0, 0]]);
-  return [{ name: "Satışlar", head, rows: sr, widths: [11, 11, 7, 10, 7, 28, 26, ...types.map(() => 8), 9, 12, 12, 11, 20] },
+  return [{ name: "Satışlar", head, rows: sr, widths: [11, 11, 7, 10, 7, 28, 26, ...types.map(() => 8), 9, 12, 12, 11, 11, 20] },
     { name: "Günlük özet", head: ["Gün", "Haftanın günü", "Fiş", "Bilet", ...types.map(t => t.name), "Davetiye", "Tutar"], rows: sum, widths: [12, 14, 8, 8, ...types.map(() => 9), 9, 14] }];
 }
 function invSheet(list) {

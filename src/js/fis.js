@@ -16,6 +16,10 @@ const RCSS = `.rc,.dv{--k:1;background:#fff;color:#000;font-family:Arial,Carlito
 .rc .mp .x{background:#000;color:#fff;border:1.2px solid #000;border-radius:35% 35% 15% 15%;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rc .mp .b{border:1.1px dashed #000;border-radius:35% 35% 15% 15%}
 .rc .mp .g{grid-column:1/-1}
+.rc .mp .bd{border-style:double;border-width:2.4px;border-radius:45% 45% 12% 12%}
+.rc .mp .pl{border-top-right-radius:0;border-bottom-right-radius:0;margin-right:-.35mm}
+.rc .mp .pr{border-top-left-radius:0;border-bottom-left-radius:0;border-left-style:dotted}
+.rc .tt{font-size:calc(var(--k)*7pt);font-weight:700;margin-top:.5mm;line-height:1.25}
 .rc .pd{margin-top:1.2mm;text-align:center;font-weight:900;letter-spacing:5pt;font-size:calc(var(--k)*8.4pt);padding-top:.6mm;border-top:2.4px solid #000;border-radius:50% 50% 0 0/100% 100% 0 0}
 .rc .sn{font-size:calc(var(--k)*7.2pt);font-weight:900;margin-top:.6mm}
 .rc .ks{margin-top:1.6mm;border:2px solid #000;border-radius:1.6mm;padding:.9mm 1.5mm;text-align:center}
@@ -74,9 +78,11 @@ function seatReceipt(o) {
   const cell = Math.max(1.6, Math.min(4.8 * k, (avail - h.width * 0.35) / h.width));
   const fsz = (cell * 1.55).toFixed(2), lfs = (Math.min(cell, 3.4) * 1.75).toFixed(1);
   let m = `<div class="mp" style="grid-template-columns:${lab}mm repeat(${h.width},${cell.toFixed(2)}mm) ${lab}mm;grid-auto-rows:${cell.toFixed(2)}mm;gap:.35mm;font-size:${fsz}pt">`;
+  const meta = seatMeta(h), ciOf = {}; rows.forEach(r => r.cells.forEach((c, ci) => { if (c) ciOf[c.id] = ci; }));
+  const shape = id => (meta.tag[id] === "bed" ? " bd" : "") + (meta.pair[id] ? (ciOf[id] < ciOf[meta.pair[id]] ? " pl" : " pr") : "");
   rows.forEach(r => {
     m += `<div style="font-size:${lfs}pt">${esc(r.r)}</div>`;
-    r.cells.forEach(c => { if (!c) { m += "<div></div>"; return; } m += blk.has(c.id) ? `<div class="b"></div>` : sel.has(c.id) ? `<div class="x">${c.n}</div>` : `<div class="c">${c.n}</div>`; });
+    r.cells.forEach(c => { if (!c) { m += "<div></div>"; return; } m += blk.has(c.id) ? `<div class="b"></div>` : sel.has(c.id) ? `<div class="x${shape(c.id)}">${c.n}</div>` : `<div class="c${shape(c.id)}">${c.n}</div>`; });
     m += `<div style="font-size:${lfs}pt">${esc(r.r)}</div>`;
     if (r.gapAfter) m += `<div class="g" style="height:${(cell * 0.7).toFixed(2)}mm"></div>`;
   });
@@ -91,7 +97,7 @@ ${o.film ? `<div class="fm">${esc(o.film)}</div>` : ""}${B.welcome ? `<div class
 ${o.ticketsText ? `<div class="tk">${esc(o.ticketsText)}</div>` : ""}
 ${m}<div class="pd" style="width:${mw}mm;margin-left:auto;margin-right:auto">PERDE</div>
 <div class="sn" style="width:${mw}mm;margin:0 auto;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>
-<div class="ks"><span>KOLTUKLARINIZ</span><b>${seatSort(h, o.seats).join(" · ")}</b></div>
+<div class="ks"><span>KOLTUKLARINIZ</span><b>${seatSort(h, o.seats).join(" · ")}</b>${ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? `<div class="tt">${esc(seatTypeText(h, o.seats))}</div>` : ""}</div>
 ${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${B.footer ? `<div class="ft">${esc(B.footer)}</div>` : ""}</div>`;
 }
 function seatExcel(o) {
@@ -103,7 +109,7 @@ function seatExcel(o) {
   });
   return { title: h.name.toLocaleUpperCase("tr-TR"), film: o.film || "", welcome: B.welcome || "",
     dateText: new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }),
-    time: o.time, totalText: o.totalText, ticketsText: o.ticketsText, seatsText: seatSort(h, o.seats).join(" · "),
+    time: o.time, totalText: o.totalText, ticketsText: o.ticketsText, seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),
     stairsText: stairsText(h), stairsSide: h.stairs, molaText: molaText(o.time).replace(/\n/g, " "), footer: B.footer || "", grid };
 }
 

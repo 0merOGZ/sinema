@@ -9,7 +9,8 @@ const SURUMLER = [
     "Hazır raporlar: Günlük kapanış, Aylık özet, Davetiye kullanımı (PDF, Excel, yazdır)",
     "Satış Kayıt'ta Tam / Öğrenci / İndirim / Davetiye adetleri; 2 aylık görev listesi",
     "Güncelleme: internetten indir ve kur (yalnızca internet gerekir) ya da USB paketiyle; önceki sürüme dönme",
-    "Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu)"] },
+    "Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu)",
+    "Koltuk tipleri: yataklı ve çift (ikili, birleşik) koltuk; haritada ve fişte ayrı şekil, koltuk başına ek ücret, çift koltuk birlikte satılır"] },
   { v: "v4.0", t: "Kullanım kolaylığı ve düzeltmeler", items: [
     "Genel ad (Sinema Bilet); her sinemaya uyarlanabilir şablon",
     "Dar ekranda \"Diğer\" menüsü, tek ikon ailesi, büyütülmüş yazılar; koltuk haritası klavye ve ekran okuyucuyla",

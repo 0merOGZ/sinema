@@ -36,6 +36,7 @@ const errors = [];
 async function shot(name, { el, pad = 12 } = {}) {
   await sleep(350);
   await js(`clearTimeout(toast.h); document.getElementById("toast").style.display = "none"`);   // önceki adımın bildirimi görüntüye girmesin
+  await sleep(150);
   let rect;
   if (el) {
     rect = await js(`(() => { const e = document.querySelector(${JSON.stringify(el)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: Math.max(0, Math.floor(r.x - ${pad})), y: Math.max(0, Math.floor(r.y - ${pad})), width: Math.ceil(r.width + ${pad * 2}), height: Math.ceil(r.height + ${pad * 2}) }; })()`);
@@ -114,6 +115,10 @@ app.whenReady().then(async () => {
   await step("satis", `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`);
   await step("fis_koltuk", `showPreview(seatReceipt(curReceipt()))`, { el: "#pvbox", pad: 4 });
   await js(`$("#mp").classList.remove("on")`);
+  // koltuk tipleri: yataklı (I sırası) ve çift koltuk (J sırası) — dokunma mantığıyla seçilir
+  await step("koltuk_tipleri", `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[2].t; delete OCC()[okey()]; S.sel.clear(); resetCounts(); tapSeat("I5"); tapSeat("J3"); drawAll();`);
+  await step("fis_koltuk_tipleri", `showPreview(seatReceipt(curReceipt()))`, { el: "#pvbox", pad: 4 });
+  await js(`$("#mp").classList.remove("on"); S.sel.clear(); resetCounts(); drawAll();`);
   await step("satis_davetiye", `toSeat(window.__inv, 2); S.sel = new Set(["F7", "F8"]); fixCounts(); drawAll();`, { el: "#satis .colR > .card:nth-child(2)", pad: 6 });
   await js(`$("#newsale").click()`);
   await step("skayit", `go("skayit"); KP = "week"; drawRec();`);
@@ -136,6 +141,9 @@ app.whenReady().then(async () => {
   for (const a of ["genel", "fiyat", "film", "salon", "fis", "yazdir", "yedek", "guncel", "gecmis"]) {
     await step("ayar_" + a, `go("ayar"); ATAB = "${a}"; ${a === "guncel" ? "D.meta.packaged = true; " : ""}drawSet();${a === "salon" ? ` AHALL = ST().halls[0].id; AT.salon();` : ""}`);
   }
+  await step("ayar_salon_tipleri", `go("ayar"); ATAB = "salon"; AHALL = ST().halls[0].id; EH.tool = "pair"; drawSet();`);
+  await js(`EH.tool = "seat"`);
+  await step("ayar_koltuk_tipleri", `go("ayar"); ATAB = "fiyat"; drawSet(); document.getElementById("st_tk").closest(".sbox").scrollIntoView();`, { el: ".sbox:has(#st_tk)", pad: 6 });
   await step("ayar_yedek_tasi", `(async () => { ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 400)); document.getElementById("dt_x").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#dt_x)", pad: 6 });
   // temalar: aynı satış ekranı üç görünümde
   const satisAyni = `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`;
