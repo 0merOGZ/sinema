@@ -37,5 +37,7 @@ jobs:
       - run: npm run build:genel
       - uses: softprops/action-gh-release@v2
         with:
-          files: release/*.zip
+          files: |
+            release/*.zip
+            release/*.sha256
           generate_release_notes: true

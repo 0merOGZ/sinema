@@ -2,7 +2,7 @@
 let KP = "today";
 const KPS = [["today", "Bugün"], ["yest", "Dün"], ["week", "Bu hafta"], ["lweek", "Geçen hafta"], ["m1", "Son 1 ay"], ["all", "Tümü"]];
 const recRows = () => { const [a, b] = periodRange(KP); return SALES().filter(s => s.bday >= a && s.bday <= b).sort((x, y) => y.at.localeCompare(x.at)); };
-function freeSeats(s) { const o = OCC()[s.okey]; if (!o) return; const rm = new Set(s.seats); OCC()[s.okey] = o.filter(x => !rm.has(x)); if (!OCC()[s.okey].length) delete OCC()[s.okey]; }
+function freeSeats(s) { const o = OCC()[s.okey]; if (!o) return; const rm = new Set(s.seats); OCC()[s.okey] = o.filter(x => !rm.has(x)); if (!OCC()[s.okey].length) dropOcc(s.okey); }
 function drawRec() {
   $("#kper").innerHTML = KPS.map(([k, l]) => `<button class="btn ${k === KP ? "dark" : ""}" data-p="${k}">${l}</button>`).join("");
   $$("#kper button").forEach(b => b.onclick = () => { KP = b.dataset.p; drawRec(); });
@@ -20,10 +20,24 @@ function drawRec() {
    <td>${esc(countsText(s.counts, s.dav, s.davCode, s.extras))}</td><td>${esc(s.tariff)}</td><td><b>${money(s.total)}</b>${s.refundedAt ? `<div class="small"><span class="pill p-iade">İADE</span> ${dt(s.refundedAt)}</div>` : ""}</td>
    <td style="white-space:nowrap">${s.refundedAt ? "" : `<a class="lnk" data-rp="${s.id}">Yazdır</a><a class="lnk" data-rf="${s.id}" style="color:#c8102e">İade</a>`}</td></tr>`).join("") || `<tr><td colspan="10" class="small" style="padding:20px;text-align:center">Kayıt yok</td></tr>`;
   $$("[data-rp]").forEach(a => a.onclick = async () => { const s = SALES().find(x => x.id === a.dataset.rp); if (await printReceipt(saleReceipt(s))) logAct("tekrar baskı", `${s.hallName} ${s.time} ${s.seats.join(" ")}`); });
-  $$("[data-rf]").forEach(a => a.onclick = () => { const s = SALES().find(x => x.id === a.dataset.rf);
-    confirmBox(`${s.hallName} · ${s.time} · ${s.seats.join(" ")} (${money(s.total)}) iade edilsin mi?\nKayıt silinmez, "İade" olarak işaretlenir ve koltuklar yeniden boşalır.`, why => {
-      s.refundedAt = new Date().toISOString(); s.refundReason = why || ""; freeSeats(s); save("sales", true); logAct("iade", `${s.hallName} ${s.time} ${s.seats.join(" ")} ${money(s.total)}${why ? " — " + why : ""}`); drawRec(); toast("İade kaydedildi");
-    }, { yes: "İade et", input: true, placeholder: "İade nedeni (isteğe bağlı)" }); });
+  $$("[data-rf]").forEach(a => a.onclick = () => refundDialog(SALES().find(x => x.id === a.dataset.rf)));
+}
+/** iade: neden zorunlu (hazır seçenek ya da yazılı) */
+const REFUND_REASONS = ["Müşteri vazgeçti", "Seans iptali", "Teknik sorun", "Yanlış satış (salon / seans / koltuk)", "Fiyat hatası"];
+function refundDialog(s) {
+  let why = "";
+  modal(`<div class="mh"><b>İade · ${esc(s.hallName)} ${s.time}</b><button class="btn sm" onclick="closeModal()">Vazgeç</button></div>
+    <div>${esc(s.seats.join(" "))} · ${esc(countsText(s.counts, s.dav, s.davCode, s.extras))} · <b>${money(s.total)}</b></div>
+    <div class="small" style="margin-top:6px">Kayıt silinmez, "İade" olarak işaretlenir; koltuklar yeniden boşalır ve tutar toplamlardan düşer.</div>
+    <label style="display:block;font-size:12px;font-weight:700;color:var(--mute);margin:14px 0 6px">İADE NEDENİ (zorunlu)</label>
+    <div class="chips tog" id="rf_c">${REFUND_REASONS.map(r => `<button data-r="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+    <input id="rf_t" style="margin-top:8px" placeholder="Başka bir neden ya da açıklama">
+    <div class="row2" style="margin-top:14px"><button class="btn red big1" id="rf_ok" disabled>İade et</button></div>`, 620);
+  const upd = () => { why = [($("#rf_c .on") || {}).dataset ? $("#rf_c .on").dataset.r : "", $("#rf_t").value.trim()].filter(Boolean).join(" — "); $("#rf_ok").disabled = !why; };
+  $$("#rf_c button").forEach(b => b.onclick = () => { $$("#rf_c button").forEach(x => x.classList.toggle("on", x === b && !b.classList.contains("on"))); upd(); });
+  $("#rf_t").oninput = upd;
+  $("#rf_ok").onclick = () => { if (!why) return; s.refundedAt = new Date().toISOString(); s.refundReason = why; freeSeats(s); save("sales", true);
+    logAct("iade", `${s.hallName} ${s.time} ${s.seats.join(" ")} ${money(s.total)} — ${why}`); closeModal(); drawRec(); toast("İade kaydedildi"); };
 }
 $("#delper").onclick = () => { const rows = recRows(); if (!rows.length) return toast("Bu dönemde kayıt yok");
   confirmBox(`${periodRange(KP)[2]}: ${rows.length} kaydın tamamı KALICI olarak silinsin mi?\nBu işlem geri alınamaz (yedeklerde kalır). Tek bir satışı geri almak için "İade" kullanın.`, () => {

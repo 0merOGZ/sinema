@@ -32,12 +32,16 @@ const side = (k, st) => st ? `<${k} style="${st}"><color rgb="FF000000"/></${k}>
 const B = (l, r, t, b) => `<border>${side("left", l)}${side("right", r)}${side("top", t)}${side("bottom", b)}<diagonal/></border>`;
 const BORDERS = [B(), B("thin", "thin", "thin", "thin"), B("medium", "medium", "medium", "medium"), B("dashed", "dashed", "dashed", "dashed"),
   B(null, null, "thick", null), B(null, null, null, "medium"), B(null, null, "dashed", null),
-  B("medium", null, "medium", "medium"), B(null, "medium", "medium", "medium"), B(null, null, "medium", "medium")];
+  B("medium", null, "medium", "medium"), B(null, "medium", "medium", "medium"), B(null, null, "medium", "medium"),
+  // koltuk tipleri: yataklı çift çizgi; çift koltuğun sol / sağ yarısı arası noktalı, altı kalın
+  B("double", "double", "double", "double"), B("thin", "dotted", "thin", "medium"), B("dotted", "thin", "thin", "medium")];
 // xf: [font, border, yatay hiza, kaydır, dolgu, küçült]
 const XF = {
   def: [0, 0, null], title: [1, 0, "center"], welcome: [2, 0, "center", 0, 0, 1],
   seansL: [4, 0, "left", 0, 0, 1], tutarR: [4, 0, "right", 0, 0, 1], film: [13, 0, "center", 0, 0, 1], filmW: [13, 0, "center", 1],
-  seat: [5, 1, "center", 0, 0, 1], sel: [10, 2, "center", 0, 2, 1], blk: [5, 3, "center", 0, 0, 1], rowl: [6, 0, "center", 0, 0, 1], perde: [6, 4, "center"],
+  seat: [5, 1, "center", 0, 0, 1], sel: [10, 2, "center", 0, 2, 1],
+  seatBd: [5, 10, "center", 0, 0, 1], seatPl: [5, 11, "center", 0, 0, 1], seatPr: [5, 12, "center", 0, 0, 1],
+  selBd: [10, 10, "center", 0, 2, 1], selPl: [10, 11, "center", 0, 2, 1], selPr: [10, 12, "center", 0, 2, 1], blk: [5, 3, "center", 0, 0, 1], rowl: [6, 0, "center", 0, 0, 1], perde: [6, 4, "center"],
   note: [7, 0, "center", 1], seatsv: [8, 0, "center", 0, 0, 1], date: [9, 0, "center", 0, 0, 1], line: [0, 5, null], dash: [0, 6, null],
   merdL: [12, 0, "left", 0, 0, 1], merdR: [12, 0, "right", 0, 0, 1], tk: [11, 0, "center", 0, 0, 1],
   // davetiye
@@ -119,7 +123,7 @@ function build(f) {
   b.full("", "line", 4);
   b.gap(4);
   for (const g of f.grid) { if (g.gap) { b.gap(8); continue; }
-    b.put(g.map(c => ({ v: c.v, s: c.t === "sel" ? "sel" : c.t === "seat" ? "seat" : c.t === "blk" ? "blk" : c.t === "lbl" ? "rowl" : "def" })), 17); }
+    b.put(g.map(c => ({ v: c.v, s: (c.t === "sel" || c.t === "seat") ? c.t + (c.k ? c.k[0].toUpperCase() + c.k.slice(1) : "") : c.t === "blk" ? "blk" : c.t === "lbl" ? "rowl" : "def" })), 17); }
   b.gap(3);
   { const r = b.row, cells = []; b.merges.push(`B${r + 1}:${col(N - 2)}${r + 1}`); for (let i = 0; i < N; i++) cells.push(i === 1 ? { v: "P   E   R   D   E", s: "perde" } : { s: i > 0 && i < N - 1 ? "perde" : "def" }); b.put(cells, 17); }
   if (f.stairsText) b.full(f.stairsText, f.stairsSide === "R" ? "merdR" : f.stairsSide === "B" ? "date" : "merdL", 16);

@@ -8,6 +8,7 @@ ozel/
 # Derlenmiş dağıtım zip'i (GitHub'ın 100 MB dosya sınırını aşar; Releases'a yüklenir)
 release/
 *.zip
+*.sha256
 
 # Kılavuz ekran görüntüleri (npm run kilavuz her seferinde yeniden üretir)
 docs/kilavuz/img/
@@ -20,3 +21,4 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 docs/kilavuz/.kilavuz_build.html
+docs/kilavuz/.envanter_build.html

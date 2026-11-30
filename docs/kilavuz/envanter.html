@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><title>Sinema Bilet v{{SURUM}} · Görsel Envanter V2</title>
+<style>
+@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0}
+body{font-family:"Segoe UI",Carlito,Arial,sans-serif;color:#141414;font-size:9.6pt;line-height:1.4;counter-reset:page}
+.page{width:210mm;height:297mm;padding:13mm 14mm 16mm;position:relative;overflow:hidden;break-after:page;counter-increment:page}
+.page:last-child{break-after:auto}
+.pf{position:absolute;left:14mm;right:14mm;bottom:8mm;display:flex;justify-content:space-between;font-size:8pt;color:#777;border-top:.3mm solid #ddd;padding-top:1.6mm}
+.pf .pn::after{content:counter(page)}
+.cover{background:#141414;color:#fff}.cover .in{position:absolute;inset:0;padding:30mm 18mm;display:flex;flex-direction:column}
+.cover h1{font-size:40pt;margin:4mm 0;line-height:1}.cover h1 span{color:#c8102e}.cover .tag{letter-spacing:1.2mm;color:#aaa}.cover .sub{font-size:13pt;color:#ddd}
+.cover table{margin-top:12mm;color:#ddd;font-size:10pt;border-collapse:collapse}.cover td{padding:1.2mm 4mm 1.2mm 0;vertical-align:top}.cover td b{color:#fff}
+.cover .bar{position:absolute;left:0;right:0;bottom:0;height:3mm;background:#c8102e}
+.ent{height:128mm;display:flex;flex-direction:column;margin-bottom:6mm}
+.ent .hd{display:flex;align-items:baseline;gap:3mm;border-bottom:.8mm solid #c8102e;padding-bottom:1.2mm;margin-bottom:2mm}
+.ent .hd b{font-size:15pt;color:#c8102e;min-width:14mm}.ent .hd span{font-size:13pt;font-weight:700}
+.ent .body{display:grid;grid-template-columns:118mm 1fr;gap:4mm;flex:1;min-height:0}
+.ent img{width:100%;max-height:112mm;object-fit:contain;object-position:top left;border:.3mm solid #d8d8d4;border-radius:1.5mm}
+.ent.tall .body{grid-template-columns:58mm 1fr}.ent.tall img{max-height:118mm}
+.ent dl{margin:0;display:grid;grid-template-columns:17mm 1fr;gap:1.4mm 2mm;font-size:9pt;align-content:start}
+.ent dt{font-weight:800;color:#6b6b6b;text-transform:uppercase;font-size:7.5pt;letter-spacing:.3mm;padding-top:.6mm}.ent dd{margin:0}
+.ent code{font-family:Consolas,monospace;font-size:8.2pt;background:#f2f2ef;border-radius:1mm;padding:0 .8mm;word-break:break-all}
+h2{font-size:15pt;margin:0 0 3mm;border-bottom:.8mm solid #c8102e;padding-bottom:1.2mm}
+table.t{width:100%;border-collapse:collapse;font-size:8.8pt}table.t th,table.t td{border:.3mm solid #d8d8d4;padding:1.2mm 1.8mm;text-align:left;vertical-align:top}table.t th{background:#f0f0ec;font-size:7.8pt;text-transform:uppercase}
+.icg{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
+.icg div{border:.3mm solid #ddd;border-radius:1.5mm;padding:1.6mm;display:flex;align-items:center;gap:2mm;font-size:8.4pt}
+.icg svg{width:7mm;height:7mm;flex:none}.icg .em{font-size:13pt;width:6mm;text-align:center}.icg code{font-size:7.6pt;color:#555}
+.sw{display:flex;gap:2mm;flex-wrap:wrap}.sw span{display:inline-flex;align-items:center;gap:1.5mm;border:.3mm solid #ddd;border-radius:1.5mm;padding:1mm 2mm;font-size:8.4pt}.sw i{display:inline-block;width:6mm;height:6mm;border-radius:1mm;border:.3mm solid #999}
+</style></head>
+<body>
+<div class="page cover"><div class="in">
+  <div class="tag">GÖRSEL ENVANTER V2</div>
+  <h1>SİNEMA <span>BİLET</span> v{{SURUM}}</h1>
+  <div class="sub">Bütün ekranlar, pencereler, çıktılar, temalar, ikonlar ve uyarılar — kodlarıyla</div>
+  <table>
+    <tr><td><b>A</b></td><td>Menüler</td></tr><tr><td><b>B</b></td><td>Ana ekran (Satış)</td></tr><tr><td><b>C</b></td><td>Paneller ve sekmeler</td></tr>
+    <tr><td><b>D</b></td><td>Diyaloglar ve pencereler</td></tr><tr><td><b>E</b></td><td>Çıktılar (fiş, davetiye, rapor)</td></tr><tr><td><b>T</b></td><td>Temalar</td></tr>
+    <tr><td><b>I</b></td><td>İkon sözlüğü</td></tr><tr><td><b>U</b></td><td>Uyarılar ve bildirimler (görüntüsüz)</td></tr>
+  </table>
+  <p style="margin-top:10mm;color:#bbb;font-size:9.5pt">Her öğe için: <b style="color:#fff">Ne</b> · <b style="color:#fff">Ne zaman</b> · <b style="color:#fff">İçinde</b> · <b style="color:#fff">Kaynak</b> (hangi dosya). Görüntüler 1440 × 900, uydurma örnek verilerle; V1 ile aynı dosya adları kullanıldığından önce / sonra karşılaştırması yapılabilir. Oluşturma: {{TARIH}}.</p>
+  <div style="margin-top:auto;color:#aaa;font-size:9pt">Geliştiren: Ömer Yasir Oğuz · omeryasiroguz.com</div>
+</div><div class="bar"></div></div>
+<div id="ents"></div>
+<script src="../../src/js/icons.js"></script>
+<script>
+const E = [
+ ["A01", "Üst menü", "satis", "Sekmeler arası geçiş; logo, uygulama adı, saat.", "Her zaman üstte.", "Satış · Satış Kayıt · Davetiye · Kullan · Dav. Kayıt · Görevler · Anons · Rapor · Ayarlar · Hakkında; seçili sekmenin altı çizili.", "src/index.html (header), js/boot.js (go)"],
+ ["A02", "Diğer menüsü (dar ekran)", "menu_dar", "İkincil sekmelerin açılır menüsü.", "Pencere 1450 px'ten darken; Diğer'e dokununca.", "Görevler, Anons, Rapor, Ayarlar, Hakkında; seçili ikincil sekmenin adı Diğer yerine yazılır.", "src/index.html (#navmore), js/boot.js, app.css"],
+ ["B01", "Satış ekranı", "satis", "Koltuk fişi satışı.", "Program açılınca; Satış sekmesi.", "Salon · seans (film, doluluk %) · tarife · not | koltuk haritası, lejant | bilet sayaçları, Hepsi / Adım, koltuklar, koltuk farkı, tutar, yazdırma, Fiş yazdır (F1), Önizle (F4), Son fiş (F5), Yeni (F2).", "js/satis.js, mantik/koltuk.js"],
+ ["B02", "Koltuk tipleri haritada", "koltuk_tipleri", "Yataklı ve çift koltuklu salon.", "Salonda yataklı / çift koltuk tanımlıysa.", "Yataklı: mor, yatak simgesi; çift: birleşik, yeşil alt kenar, birlikte seçilir; farklar tutarın üstünde ayrı satır.", "js/satis.js (drawMap, tapSeat), app.css"],
+ ["B03", "Bekleyen davetiye", "satis_davetiye", "Davetiyeyle koltuk fişi kesilirken sağ panel.", "Davetiye Kullan → Koltuk fişi kes.", "Davetiye kodu ve kişi; hak fiş basılınca düşer.", "js/davetiye.js (toSeat), js/satis.js"],
+ ["C01", "Satış Kayıt", "skayit", "Satış listesi, dönem özeti, iade.", "Satış Kayıt sekmesi.", "Dönem düğmeleri; fiş, bilet, Tam / Öğrenci / İndirim / Davetiye adetleri, tutar, iade; günlük tablo; Yazdır / İade (neden zorunlu).", "js/kayit.js"],
+ ["C02", "Davetiye oluştur", "dolustur", "Yeni davetiye formu ve fiş önizlemesi.", "Davetiye sekmesi.", "Kişi, ad, telefon (KVKK notu), süre, neden, kısıt, not; fiş önizlemesi.", "js/davetiye.js"],
+ ["C03", "Davetiye kullan", "dkullan", "Kod / barkod sorgulama ve kullanım.", "Kullan sekmesi.", "Kod kutusu, isimle arama, sonuç kutusu, kaç kişi, Koltuk fişi kes / Sadece kullan.", "js/davetiye.js"],
+ ["C04", "Davetiye kayıtları", "dkayit", "Bütün davetiyeler.", "Dav. Kayıt sekmesi.", "Durum sayaçları (filtre), arama, tablo: geçmiş, yazdır, iptal.", "js/davetiye.js (drawInv)"],
+ ["C05", "Görev listesi", "gorev_liste", "Adil sıralı görev dağıtımı.", "Görevler → Görev listesi.", "Başlangıç, 1 hafta / 2 hafta / 1 ay / 2 ay, liste tablosu, adalet özeti, A4 / Excel.", "js/gorev.js, mantik/gorev.js"],
+ ["C06", "Personel", "gorev_personel", "Personel, gruplar, izinler.", "Görevler → Personel.", "Gruplar, personel tablosu (aktif), izin günleri.", "js/gorev.js (gPersonel)"],
+ ["C07", "Seans görev listesi", "gorev_seans", "Haftalık B / T kontrol listesi (A4).", "Görevler → Seans görev listesi.", "Salon, seans, bitiş, film, günlere B / T kutuları, son kontrol.", "js/gorev.js (seansHTML)"],
+ ["C08", "Anons", "anons", "Film başlıyor anonsu.", "Anons sekmesi.", "Aç / kapat, ses, dk önce; salon kartları (ses seç, dene, saatler); günün kaydı.", "js/anons.js"],
+ ["C09", "Rapor panosu", "rapor_pano", "Ciro, doluluk ve en çok satanlar.", "Rapor → Pano.", "Bugün / Bu hafta / Bu ay; salon ve film filtresi; kartlar (değişimle); günlere göre ciro (boş gün kesik); bilet türleri ve koltuk farkı; filmler; seans saatleri (ort. bilet).", "js/rapor.js (drawPano, metrics)"],
+ ["C10", "Karşılaştırma", "rapor_karsilastirma", "Bu hafta / geçen hafta, bu ay / geçen ay.", "Panonun altında.", "Ciro, bilet, fiş, doluluk (puan), davetiye, iade; aynı gün sayısıyla.", "js/rapor.js"],
+ ["C11", "Aylık rapor", "rapor", "Ay ay dökümler.", "Rapor → Aylık rapor.", "Salon, tarife, film, gün tabloları; davetiye istatistikleri; Excel.", "js/kayit.js (drawReport)"],
+ ["C12", "Hazır raporlar", "rapor_hazir", "PDF / Excel / yazdır rapor şablonları.", "Rapor → Hazır raporlar.", "Günlük kapanış, Aylık özet, Davetiye kullanımı; tarih / ay seçimi; dört düğme.", "js/rapor.js (drawHazir)"],
+ ["C13", "Ayarlar — Genel", "ayar_genel", "Tema, marka, logo, gün değişimi.", "Ayarlar → Genel.", "Sade / Klasik / Gece, büyük koltuk; uygulama, sinema, şube adı; karşılama ve alt yazı; logo; iş günü saati.", "js/ayarlar.js (AT.genel)"],
+ ["C14", "Ayarlar — Fiyat & Tarife", "ayar_fiyat", "Bilet türleri, tarifeler, fiyatlar.", "Ayarlar → Fiyat & Tarife.", "Bilet türleri; tarife tablosu; koltuk tipleri ve ek ücret; günlere tarife; ileri tarihli fiyat; fiyat geçmişi.", "js/ayarlar.js (AT.fiyat)"],
+ ["C15", "Koltuk tipleri ve ek ücret", "ayar_koltuk_tipleri", "VIP, yataklı, çift, engelli adları ve farkları.", "Fiyat & Tarife içinde.", "Ad, koltuk başı ek ücret (eksi girilemez), fişte tip satırı seçeneği.", "js/ayarlar.js, mantik/koltuk.js"],
+ ["C16", "Ayarlar — Film & Seans", "ayar_film", "Filmler, vizyon yapıştırma, seans programı.", "Ayarlar → Film & Seans.", "Film tablosu; vizyon listesi kutusu ve çözümleme; salon salon seans tablosu.", "js/ayarlar.js (AT.film), mantik/vizyon.js"],
+ ["C17", "Ayarlar — Salonlar", "ayar_salon_tipleri", "Salon düzenleyici.", "Ayarlar → Salonlar.", "Salon listesi, sihirbaz; ad, no, yön, merdiven; araçlar: koltuk / boşluk, kapalı, engelli, VIP, yataklı, çift koltuk, sıra arası boşluk; sıra / sütun ekle-çıkar.", "js/ayarlar.js (drawHallEditor), mantik/koltuk.js"],
+ ["C18", "Ayarlar — Fiş & Mola", "ayar_fis", "Fiş boyutu, yazı, logo, mola.", "Ayarlar → Fiş & Mola.", "5 / 7 / 9 cm, yazı boyutu, logo, boşluklar; mola ayarları; canlı önizleme.", "js/ayarlar.js (AT.fis), js/fis.js"],
+ ["C19", "Ayarlar — Yazdırma", "ayar_yazdir", "Yazdırma yöntemi ve yazıcı.", "Ayarlar → Yazdırma.", "Excel / Doğrudan; yazıcı; sormadan yazdır; dolu işaret onayı; test fişi; test fişi paketi; Excel'de aç.", "js/ayarlar.js (AT.yazdir, testPack)"],
+ ["C20", "Ayarlar — Yedek & Veri", "ayar_yedek", "Kayıt yeri, yedek, taşıma, arşiv, hata günlüğü, KVKK.", "Ayarlar → Yedek & Veri.", "Klasörler, şimdi yedekle; ikinci yedek; kayıtları taşı; arşiv; hata günlüğü; KVKK süresi; Excel; geri yükle.", "js/ayarlar.js (AT.yedek), main.js"],
+ ["C21", "Kayıtları taşı", "ayar_yedek_tasi", "Başka konuma kaydet / başka konumdan al.", "Yedek & Veri içinde.", "İki düğme ve açıklama.", "js/veri.js, src/depo.js"],
+ ["C22", "Ayarlar — Güncelleme", "ayar_guncel", "USB / internet güncelleme, sürüme dönme.", "Ayarlar → Güncelleme.", "Sürüm; USB paketi; önceki sürümler; internetten indir ve kur.", "js/ayarlar.js (AT.guncel), src/guncelle.js, main.js"],
+ ["C23", "İşlem geçmişi", "ayar_gecmis", "Bütün değişikliklerin kaydı.", "Ayarlar → İşlem geçmişi.", "Arama, tarih / tür / açıklama tablosu.", "js/ayarlar.js (AT.gecmis)"],
+ ["D01", "İlk açılış: kayıtlarla nasıl başlanır?", "veri_secim", "Kayıt klasörü boşken seçim penceresi.", "İlk açılış (Data boş).", "Yandaki eski sürüm klasörü (Önerilen), v2, başka konum, sıfırdan başla.", "js/veri.js (startChooser), src/depo.js"],
+ ["D02", "Kayıt önizleme / veri sürümü", "veri_onizleme", "Alınacak kayıtların özeti.", "Bir kaynak seçilince.", "Biçim, sinema, satış, tarih aralığı, davetiye, salon, personel, not, anons, logo; v3 → v4 yükseltme notu.", "js/veri.js (previewData)"],
+ ["D03", "İlk kurulum sihirbazı", "kurulum", "Sinema adı, salonlar, yazdırma.", "Sıfırdan başla; Ayarlar → Genel'den de açılır.", "Ad, şube, uygulama adı, karşılama; örnek / boş salon; yazdırma yöntemi; örnek fiyat notu.", "js/ayarlar.js (setupWizard)"],
+ ["D04", "Görev tanımı", "gorev_tanim", "Görev ekle / düzenle.", "Görevler → Görevler → Düzenle.", "Ad, kişi sayısı, açıklama, sıklık (5 tür), sorumlular.", "js/gorev.js (taskModal)"],
+ ["D05", "Hakkında", "hakkinda", "Amaç, lisans, geliştirici, sürüm geçmişi.", "Hakkında düğmesi.", "Amaç, yapay zekâ, lisans, geliştiren, sürüm geçmişi (v1–v4.x), güncelleme kontrolü.", "js/hakkinda.js, js/surumler.js"],
+ ["D06", "Rapor önizleme", "rapor_gunluk", "Hazır raporun ekran önizlemesi.", "Hazır raporlar → Önizle.", "A4 rapor; kapatınca rapora dönülür.", "js/rapor.js"],
+ ["E01", "Koltuk fişi", "fis_koltuk", "Termal koltuk fişi (7 cm).", "Fiş yazdır / Önizle.", "Salon, film, tarih, seans, tutar, biletler, harita, perde, merdiven, koltuklar, mola, alt yazı.", "js/fis.js (seatReceipt), xlsx.js (Excel yolu)", "tall"],
+ ["E02", "Koltuk tipli fiş", "fis_koltuk_tipleri", "Yataklı / çift koltuklu fiş.", "Seçilen koltuklarda tip varsa.", "Çift koltuk birleşik, yataklı çift çerçeve; bilet satırında fark; koltuklar altında tip satırı.", "js/fis.js, xlsx.js", "tall"],
+ ["E03", "Davetiye fişi", "fis_davetiye", "Barkodlu davetiye.", "Davetiye oluştur → Fiş yazdır.", "Logo, şube, no, ad, tarihler, kişi hakkı, kod, Code128 barkod (sessiz bölge), kısıt, uyarı.", "js/fis.js (invHTML, barcodeSVG)", "tall"],
+ ["T01", "Klasik tema", "tema_klasik", "v2 / v3 görünümü.", "Ayarlar → Genel → Klasik.", "Kırmızı-siyah vurgular, emoji ikonlar.", "app.css (body.t-klasik), js/icons.js (EMOJI)"],
+ ["T02", "Gece tema", "tema_gece", "Koyu tema.", "Ayarlar → Genel → Gece.", "Koyu zemin, yüksek kontrast, mat yeşil Fiş yazdır.", "app.css (body.t-gece)"],
+];
+const U = [
+ ["U01", "Kapanış mesajı", "Program kapanırken", "Tüm kayıtlar kaydedildi ve yedeklendi; belleği güvenle çıkarın (Windows penceresi)."],
+ ["U02", "Tek gişe kilidi", "Kayıtlar başka bilgisayarda açıkken", "Yine de aç / Kapat (Windows penceresi)."],
+ ["U03", "SmartScreen", "İmzasız exe ilk açılış", "Ek bilgi → Yine de çalıştır (Windows)."],
+ ["U04", "Basmadan önce kontrol", "Fiş yazdır", "Koltuk ≠ bilet; davetiye salon kısıtı; koltuklar dolu işaretlenmeyecek / işaretlenecek."],
+ ["U05", "Çift koltuğun yarısı dolu", "Çift koltuğa dokunulunca", "Diğer yarısı dolu ya da kapalı; yalnızca biri seçildi."],
+ ["U06", "Davetiye sonuçları", "Kod sorgulanınca", "Geçersiz kod, daha önce kullanılmış, süresi dolmuş, iptal, bugün için geçerli değil."],
+ ["U07", "Bozuk kayıt onarıldı", "Açılışta bozuk dosya", "Hangi dosyanın hangi yedekten geri yüklendiği."],
+ ["U08", "Güncelleme hataları", "Güncelleme sırasında", "Paket değil, Electron farklı, paket bozuk (SHA-256), internet yok (USB'ye yönlendirme)."],
+ ["U09", "KVKK silme", "Gün değişiminde / Şimdi uygula", "N telefon numarası silindi (işlem geçmişine yazılır)."],
+ ["U10", "Yazılamıyor", "Salt okunur bellek", "Kayıtlar geçici konumda (kırmızı bant)."],
+];
+const host = document.getElementById("ents"); let html = "";
+for (let i = 0; i < E.length; i += 2) {
+  html += `<div class="page">` + E.slice(i, i + 2).map(([c, t, img, ne, nz, ic2, src, tall]) => `<div class="ent ${tall || ""}"><div class="hd"><b>${c}</b><span>${t}</span></div><div class="body"><img src="img/${img}.png" alt="">
+    <dl><dt>Ne</dt><dd>${ne}</dd><dt>Ne zaman</dt><dd>${nz}</dd><dt>İçinde</dt><dd>${ic2}</dd><dt>Kaynak</dt><dd><code>${src}</code></dd><dt>Görüntü</dt><dd><code>${img}.png</code></dd></dl></div></div>`).join("")
+    + `<div class="pf"><span>Sinema Bilet v{{SURUM}} · Görsel Envanter V2</span><span class="pn"></span></div></div>`;
+}
+const names = Object.keys(ICONS);
+html += `<div class="page"><h2>I — İkon sözlüğü</h2><p>Sade ve Gece temada çizgi ikonlar (SVG), Klasik temada emoji kullanılır. Kaynak: <code>src/js/icons.js</code>.</p><div class="icg">${names.map(n => `<div>${ic(n).replace(/class="icx"[^>]*>/, ">")}<span class="em">${EMOJI[n] || ""}</span><code>${n}</code></div>`).join("")}</div>
+  <h2 style="margin-top:6mm">Renkler</h2><div class="sw">${[["Mürekkep", "#141414"], ["Zemin", "#f4f4f2"], ["Kırmızı (vurgu)", "#c8102e"], ["Yeşil (yazdır)", "#1b8a3d"], ["Mavi (bağlantı)", "#1d4ed8"], ["Kehribar (uyarı)", "#b7791f"], ["VIP", "#a16207"], ["Yataklı", "#6d28d9"], ["Çift koltuk", "#0f766e"], ["Gece zemin", "#121417"]].map(([n, c]) => `<span><i style="background:${c}"></i>${n} <code>${c}</code></span>`).join("")}</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Görsel Envanter V2</span><span class="pn"></span></div></div>`;
+html += `<div class="page"><h2>U — Uyarılar ve bildirimler</h2><p>Windows'un kendi pencereleri ve kısa bildirimler görüntüsüz, metinle listelenir.</p><table class="t"><thead><tr><th style="width:14mm">Kod</th><th style="width:44mm">Uyarı</th><th style="width:44mm">Ne zaman</th><th>İçerik</th></tr></thead><tbody>${U.map(r => `<tr>${r.map((x, j) => `<td>${j === 0 ? `<b>${x}</b>` : x}</td>`).join("")}</tr>`).join("")}</tbody></table>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Görsel Envanter V2</span><span class="pn"></span></div></div>`;
+host.outerHTML = html;
+</script>
+</body></html>

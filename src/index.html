@@ -34,10 +34,10 @@
   <div class="colM">
     <div class="modes">
       <button data-m="sel" class="on"><i class="ic" data-ic="pointer"></i>Koltuk seç</button><button data-m="occ"><i class="ic" data-ic="slash"></i>Dolu işaretle</button>
-      <span class="sp"></span><button id="zoomOut" title="Uzaklaştır" aria-label="Uzaklaştır"><i class="ic" data-ic="minus"></i></button><button id="zoomIn" title="Yakınlaştır" aria-label="Yakınlaştır"><i class="ic" data-ic="plus"></i></button><button id="clearSel">Seçimi temizle</button>
+      <span class="sp"></span><button id="zoomOut" title="Uzaklaştır" aria-label="Uzaklaştır"><i class="ic" data-ic="minus"></i></button><button id="zoomIn" title="Yakınlaştır" aria-label="Yakınlaştır"><i class="ic" data-ic="plus"></i></button><button id="clearSel" title="Seçimi temizle (F3)">Seçimi temizle</button>
       <span class="msep"></span><button id="clearOcc" class="danger" title="Bu seansın tüm dolu işaretlerini siler"><i class="ic" data-ic="reset"></i>Seansı sıfırla</button>
     </div>
-    <div class="mapwrap" id="mapwrap"><div class="stitle" id="stitle"></div><div class="sinfo" id="sinfo"></div><div class="mapscroll" id="mapscroll"><div id="mapbox" role="grid" aria-label="Koltuk haritası"></div></div>
+    <div class="mapwrap" id="mapwrap"><div class="stitle" id="stitle"></div><div class="sinfo" id="sinfo"></div><div class="mapscroll" id="mapscroll"><div id="mapbox" role="group" aria-label="Koltuk haritası: yön tuşlarıyla gezin, Enter ya da Boşluk ile seçin"></div></div>
       <div class="legend"><span><i class="lg-sel"></i>Seçili</span><span><i class="lg-occ"></i>Dolu</span><span><i class="lg-blk"></i>Kapalı</span><span><i class="lg-vip"></i>VIP</span><span><i class="lg-bed"></i>Yataklı</span><span><i class="lg-pair"></i>Çift</span><span><i class="lg-dis"></i>Engelli</span></div></div>
   </div>
   <div class="colR">
@@ -50,8 +50,8 @@
     </div>
     <div class="card pcard"><div class="lbl"><span>Yazdırma</span><a class="pdlg">Yazıcı seçerek…</a></div><div class="seg pmseg"></div></div>
     <div class="chk on" id="markocc" role="checkbox" aria-checked="true" tabindex="0"><div class="bx"><i class="ic" data-ic="tick"></i></div>Yazdırınca koltukları dolu yap</div>
-    <button class="bigp" id="print" disabled><i class="ic" data-ic="printer"></i>Fiş yazdır</button>
-    <div class="row2"><button class="btn" id="preview"><i class="ic" data-ic="eye"></i>Önizle</button><button class="btn" id="reprint" title="Son fişi tekrar yazdır"><i class="ic" data-ic="repeat"></i>Son fiş</button><button class="btn" id="newsale"><i class="ic" data-ic="plus"></i>Yeni</button></div>
+    <button class="bigp" id="print" disabled title="F1"><i class="ic" data-ic="printer"></i>Fiş yazdır<span class="kb">F1</span></button>
+    <div class="row2"><button class="btn" id="preview" title="Önizle (F4)"><i class="ic" data-ic="eye"></i>Önizle</button><button class="btn" id="reprint" title="Son fişi tekrar yazdır (F5)"><i class="ic" data-ic="repeat"></i>Son fiş</button><button class="btn" id="newsale" title="Yeni satış (F2)"><i class="ic" data-ic="plus"></i>Yeni</button></div>
   </div>
 </section>
 
@@ -176,6 +176,10 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="anplayer"></audio>
 <script src="defaults.js"></script>
+<script src="mantik/tarih.js"></script>
+<script src="mantik/koltuk.js"></script>
+<script src="mantik/gorev.js"></script>
+<script src="mantik/vizyon.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/core.js"></script>
 <script src="js/fis.js"></script>

@@ -1,9 +1,8 @@
 /* ===== Çekirdek: yardımcılar, veri, ayar dönüşümü ===== */
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
-const pad = n => String(n).padStart(2, "0");
-const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
-const fromMin = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); };
+/* arayüzden bağımsız hesaplar src/mantik/ altında (Node testlerinde doğrudan require edilir) */
+const MT = MANTIK.tarih, MK = MANTIK.koltuk, MG = MANTIK.gorev, MV = MANTIK.vizyon;
+const { pad, ymd, toMin, fromMin, normT, isoWeek, addDays, addMonths, dow, monthDays, mondayOf, weeksBetween } = MT;
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const money = v => "₺" + (+v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -14,16 +13,7 @@ const uid = p => (p || "") + Date.now().toString(36) + Math.random().toString(36
 const clone = o => JSON.parse(JSON.stringify(o));
 const DAYS = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
 const DSH = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
-const WEEK = [1, 2, 3, 4, 5, 6, 0];                   // Pazartesi başlangıçlı hafta
-const normT = s => { const m = String(s).trim().replace(".", ":").match(/^(\d{1,2}):?(\d{2})$/); if (!m) return null; const h = +m[1], mi = +m[2]; if (h > 23 || mi > 59) return null; return pad(h) + ":" + pad(mi); };
-function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn); const y = t.getUTCFullYear(); return `${y}-H${pad(Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7))}`; }
-const addDays = (s, n) => { const d = new Date(s + "T12:00"); d.setDate(d.getDate() + n); return ymd(d); };
-/** ay ekleme: ayın 29–31'i kısa aya taşmaz, ayın son gününe sabitlenir (31 Ocak + 1 ay = 28/29 Şubat) */
-function addMonths(s, n) {
-  const [y, m, d] = s.split("-").map(Number), t = new Date(y, m - 1 + n, 1, 12);
-  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); t.setDate(Math.min(d, last)); return ymd(t);
-}
-const dow = s => new Date(s + "T12:00").getDay();
+const WEEK = MG.WEEK;                                 // Pazartesi başlangıçlı hafta
 const longDate = s => new Date(s + "T12:00").toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 let D = null, LOGO = "", FORCE_DLG = false;
@@ -32,10 +22,10 @@ const SALES = () => D.sales.sales;
 const OCC = () => D.sales.occupied;
 
 /* iş günü: gece 04:00'e kadar önceki günün seansları sayılır */
-function bdayOf(date = new Date()) { const d = new Date(date); if (d.getHours() < (ST().businessDayHour ?? 4)) d.setDate(d.getDate() - 1); return ymd(d); }
+const bdayOf = (date = new Date()) => MT.bdayOf(date, ST().businessDayHour ?? 4);
 const today = () => bdayOf();
 /* gece yarısından sonraki seanslar (00:00–03:59) iş gününün sonuna gelir */
-const seansOrder = t => { const m = toMin(t); return m < (ST().businessDayHour ?? 4) * 60 ? m + 1440 : m; };
+const seansOrder = t => MT.seansOrder(t, ST().businessDayHour ?? 4);
 const nowOrder = () => { const m = nowMin(); return m < (ST().businessDayHour ?? 4) * 60 ? m + 1440 : m; };
 const sortTimes = a => a.sort((x, y) => seansOrder(x) - seansOrder(y));
 
@@ -82,61 +72,18 @@ const closeModal = () => $("#mg").classList.remove("on");
 
 /* ---------- salon yardımcıları ---------- */
 const hallById = id => ST().halls.find(h => h.id === id);
-const sid = (r, n) => /\d$/.test(r) ? `${r}-${n}` : `${r}${n}`;
-/** koltuk kimliğini sıra + numaraya ayırır: "AA12" → {r:"AA", n:12}, "3-7" → {r:"3", n:7} */
-function parseSid(id) {
-  let m = String(id).match(/^(.*\d)-(\d+)$/); if (m) return { r: m[1], n: +m[2] };
-  m = String(id).match(/^(.*\D)(\d+)$/); return m ? { r: m[1], n: +m[2] } : null;
-}
-/** sıra adları değişince kapalı / VIP / engelli işaretlerini yeni adlara taşır. map: {eskiAd: yeniAd} */
-function renameRowIds(h, map) {
-  const mv = id => { const p = parseSid(id); return p && map[p.r] !== undefined ? sid(map[p.r], p.n) : id; };
-  for (const k of ["blocked", "vip", "dis", "bed"]) h[k] = (h[k] || []).map(mv);
-  h.pairs = (h.pairs || []).map(p => p.map(mv));
-  h.gaps = (h.gaps || []).map(g => map[g] !== undefined ? map[g] : g);
-}
-/** salonun ekrandaki satırları: [{r, cells:[{n,id}|null], gapAfter}] — numaralar yöne göre sırayla verilir */
-function hallRows(h) {
-  return h.rows.map(row => {
-    const cs = row.cells.split(""), out = cs.map(() => null);
-    const idx = cs.map((c, i) => i).filter(i => cs[i] === "1"); if (h.dir === "RTL") idx.reverse();
-    idx.forEach((i, k) => out[i] = { n: k + 1, id: sid(row.r, k + 1) });
-    return { r: row.r, cells: out, gapAfter: (h.gaps || []).includes(row.r) };
-  });
-}
+const { sid, parseSid, renameRowIds, hallRows, hallSeatCount, seatSort, seatMeta, seatGroup, SEAT_TAGS, SEAT_TYPE_DEF } = MK;
 /* ---------- koltuk tipleri: VIP / yataklı / engelli (tek etiket) + çift (ikili, birleşik) koltuk ---------- */
-const SEAT_TAGS = ["vip", "bed", "dis"];
-const SEAT_TYPE_DEF = { vip: { name: "VIP", extra: 0 }, bed: { name: "Yataklı", extra: 0 }, pair: { name: "Çift koltuk", extra: 0 }, dis: { name: "Engelli", extra: 0 } };
-function seatMeta(h) {
-  const tag = {}, pair = {};
-  for (const k of SEAT_TAGS) (h[k] || []).forEach(id => tag[id] = k);
-  (h.pairs || []).forEach(([a, b]) => { pair[a] = b; pair[b] = a; });
-  return { tag, pair };
-}
 const seatTypes = () => ({ ...SEAT_TYPE_DEF, ...((typeof D !== "undefined" && D && D.settings && D.settings.seatTypes) || {}) });
-/** koltuğun ek ücreti: etiketi (VIP / yataklı / engelli) + çift koltuk farkı */
-function seatExtra(id, meta, T = seatTypes()) { let e = 0; const t = meta.tag[id]; if (t && T[t]) e += +T[t].extra || 0; if (meta.pair[id] && T.pair) e += +T.pair.extra || 0; return e; }
-function seatTypeName(id, meta, T = seatTypes()) { const p = []; if (meta.tag[id] && T[meta.tag[id]]) p.push(T[meta.tag[id]].name); if (meta.pair[id]) p.push(T.pair.name); return p.join(" + "); }
+const seatExtra = (id, meta, T = seatTypes()) => MK.seatExtra(id, meta, T);
+const seatTypeName = (id, meta, T = seatTypes()) => MK.seatTypeName(id, meta, T);
 /** koltuk farkları. paid: ücretli bilet sayısı — davetiyeyle girenler farksız koltuklara düşer, fark en pahalı koltuklardan alınır */
-function seatExtras(h, ids, paid) {
-  const meta = seatMeta(h), T = seatTypes();
-  const list = ids.map(id => ({ id, e: seatExtra(id, meta, T), n: seatTypeName(id, meta, T) })).filter(x => x.e > 0).sort((a, b) => b.e - a.e).slice(0, Math.max(0, paid));
-  const g = {}; for (const x of list) { const k = x.n + "|" + x.e; (g[k] = g[k] || { name: x.n, unit: x.e, n: 0 }).n++; }
-  const lines = Object.values(g); return { total: lines.reduce((a, l) => a + l.n * l.unit, 0), lines };
-}
-/** bir koltuğa dokununca seçilecek koltuklar: çift koltukta ikisi birlikte */
-function seatGroup(h, id) { const p = seatMeta(h).pair[id]; return p ? [id, p] : [id]; }
+const seatExtras = (h, ids, paid) => MK.seatExtras(h, ids, paid, seatTypes());
 /** fişteki koltuk tipi satırı: "Çift koltuk: J1-J2 · Yataklı: I3" */
-function seatTypeText(h, ids) {
-  const meta = seatMeta(h), T = seatTypes(), g = {}, done = new Set();
-  for (const id of seatSort(h, ids)) { if (done.has(id)) continue; const p = meta.pair[id], t = meta.tag[id];
-    if (p && ids.includes(p)) { done.add(p); (g[T.pair.name] = g[T.pair.name] || []).push(`${id}-${p}`); } else if (p) (g[T.pair.name] = g[T.pair.name] || []).push(id);
-    if (t && t !== "dis") (g[T[t].name] = g[T[t].name] || []).push(p && ids.includes(p) && meta.tag[p] === t ? `${id}-${p}` : id); }
-  return Object.entries(g).map(([k, v]) => `${k}: ${v.join(" ")}`).join(" · ");
-}
-const extrasText = ex => (ex || []).map(l => `${l.name} ×${l.n} +${money(l.unit * l.n)}`).join(" · ");
-const hallSeatCount = h => h.rows.reduce((a, r) => a + r.cells.split("").filter(c => c === "1").length, 0) - (h.blocked || []).length;
-function seatSort(h, ids) { const order = {}; hallRows(h).forEach((r, ri) => r.cells.forEach(c => { if (c) order[c.id] = ri * 1000 + c.n; })); return [...ids].sort((a, b) => (order[a] ?? 1e9) - (order[b] ?? 1e9)); }
+const seatTypeText = (h, ids) => MK.seatTypeText(h, ids, seatTypes());
+/** "Yataklı 2 × ₺100 = ₺200" biçiminde fark açıklaması */
+const extraLine = l => `${l.name} ${l.n} × ${money(l.unit)}${l.n > 1 ? ` = ${money(l.unit * l.n)}` : ""}`;
+const extrasText = ex => (ex || []).map(l => `${l.name} ${l.n}×${money(l.unit)}`).join(" · ");
 const stairsText = h => h.stairs === "B" ? "Merdivenler her iki taraftadır" : `${h.stairs === "L" ? "← " : ""}Merdiven 1 numaralı koltuk tarafıdır${h.stairs === "R" ? " →" : ""}`;
 
 /* ---------- film / seans ---------- */
@@ -246,8 +193,14 @@ function normSales() {
   const lim = addDays(ymd(new Date()), -14); for (const k of Object.keys(occ)) if (k.slice(0, 10) < lim) delete occ[k];
 }
 /** doluluk geçmişi: koltuk işaretleri 14 gün sonra silinir; raporlar için seans başına dolu koltuk sayısı saklanır */
-function snapOcc() { const H = D.sales.occHist = D.sales.occHist || {}; for (const [k, v] of Object.entries(OCC())) H[k] = (v || []).length; }
-const monthDays = s => new Date(+s.slice(0, 4), +s.slice(5, 7), 0).getDate();
+function snapOcc() {
+  const H = D.sales.occHist = D.sales.occHist || {}, lim = addDays(ymd(new Date()), -14), old = addDays(ymd(new Date()), -400);
+  for (const [k, v] of Object.entries(OCC())) H[k] = (v || []).length;
+  // son 14 gün koltuk işaretleriyle eşit tutulur: sıfırlanan / tamamen iade edilen seans geçmişte dolu sayılmaz
+  for (const k of Object.keys(H)) { const d = k.slice(0, 10); if ((d >= lim && !OCC()[k]) || d < old) delete H[k]; }   // ~13 aydan eski doluluk tutulmaz
+}
+/** koltuk işaretleri silindiğinde (sıfırla, tamamen iade) doluluk geçmişinden de çıkar */
+function dropOcc(k) { delete OCC()[k]; if (D.sales.occHist) delete D.sales.occHist[k]; }
 function normInvites() {
   const iv = D.invites; iv.tickets = iv.tickets || []; iv.seq = iv.seq || iv.tickets.length;
   for (const t of iv.tickets) {

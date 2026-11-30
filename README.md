@@ -26,7 +26,7 @@ Her sürümde iki dosya yayınlanır: tam paket (`Sinema_Bilet_v…_Windows.zip`
 
 Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
-## Özellikler (v4.1)
+## Özellikler (v4.2)
 
 | Alan | Neler var |
 |---|---|
@@ -38,6 +38,7 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Davetiye | Kod ve barkod, 1–6 ay geçerlilik, kısmi kullanım, gün ve salon kısıtı, isim veya telefonla arama; hak koltuk fişi basılınca düşer |
 | Görevler | Personel ve grup, adil rotasyon, izin günleri; her gün / belirli günler / haftada N kez / 2 haftada 1 / ayda 1; A4 ve Excel çıktısı |
 | Anons | Her salona ses dosyası; seans saatlerinde otomatik çalar, yeniden açılışta tekrar çalmaz |
+| Güvenlik ve bakım | Güncelleme paketinde SHA-256 denetimi, güncelleme / geri dönüş öncesi kayıt kopyası, hata günlüğü (dışa aktarılabilir), geçmiş yılları arşivleme, test fişi paketi |
 | Veri | `Data\` (JSON) ve `Yedek\` (14 günlük + 12 haftalık, en fazla 10 dakikada bir), ikinci yedek konumu, bozuk dosya onarımı, tek gişe kilidi, kapanışta bekleyen kayıtların yazılması, `.xlsx` dışa aktarma |
 | KVKK | Davetiye telefonu isteğe bağlı; işi biten davetiyelerin telefonu ayarlanan süre sonra (varsayılan 90 gün) otomatik silinir |
 | Kayıt taşıma | İlk açılışta seçim: eski sürüm klasörüyle devam / v2 / başka konum / sıfırdan; önizleme ve veri sürümü ekranı; kayıtları başka konuma kaydet ve başka bilgisayarda al |
@@ -54,6 +55,7 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 │   ├── index.html, app.css
 │   ├── defaults.js       Genel şablon (örnek 5 salon, tarifeler, marka)
 │   ├── xlsx.js           Bağımlılıksız .xlsx üretici (fiş, davetiye, tablolar)
+│   ├── mantik/           Arayüzden bağımsız hesaplar (tarayıcıda <script>, testte require): tarih, koltuk, gorev, vizyon
 │   ├── depo.js           Kayıt klasörü işlemleri: eski sürümü bulma, önizleme, içe / dışa aktarma
 │   ├── guncelle.js       Güncelleme paketi: doğrulama, kurulum, sürüme dönme
 │   ├── logo.png          Genel logo
@@ -65,6 +67,7 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 │   └── kontrol.js        JS sözdizimi kontrolü
 ├── docs/
 │   ├── KULLANIM_KILAVUZU.pdf    Ekran görüntülü kılavuz (npm run kilavuz ile üretilir)
+│   ├── GORSEL_ENVANTER_V2.pdf   Bütün ekranlar, çıktılar, temalar, ikonlar ve uyarılar kodlarıyla (aynı komutla)
 │   ├── kilavuz/kilavuz.html     Kılavuzun kaynağı
 │   ├── PLAN_V3.md               v3 özellik planı
 │   └── SOHBET_OZETI.md          Projenin geliştirilme süreci
@@ -104,8 +107,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v4.1.0
-git push origin v4.1.0
+git tag v4.2.0
+git push origin v4.2.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -117,6 +120,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v4.2.0:** Satışta F1–F5 kısayolları, Adım 1/2/3, belirgin seçili koltuk, dolu koltuk ipucu, basmadan önce kontrol; panoda salon / film filtresi ve ortalama bilet; iade nedeni zorunlu; büyük koltuk modu; doluluk geçmişi, çift / kapalı koltuk, dolu + yataklı ve eksi ek ücret düzeltmeleri; Excel fişinde koltuk şekilleri; güncellemede SHA-256 ve öncesinde kayıt kopyası; hata günlüğü; yıl arşivi; test fişi paketi; görsel envanter V2; hesaplama kodu `src/mantik/` modüllerinde.
 - **v4.1.0:** İlk açılışta eski sürüm klasörünü bulup önizlemeyle kayıtları alma, sıfırdan başlama seçeneği; kayıtları başka konuma kaydetme / başka konumdan alma; rapor panosu, doluluk, karşılaştırma ve hazır raporlar (Günlük kapanış, Aylık özet, Davetiye kullanımı); Satış Kayıt'ta bilet türü adetleri; 2 aylık görev listesi; internetten ya da USB'den güncelleme ve sürüme dönme; üç tema (Sade, Klasik, Gece); yataklı ve çift koltuk tipleri (şekil, birlikte satış, ek ücret); Hakkında'da sürüm geçmişi.
 - **v4.0.0:** Genel ad (Sinema Bilet) ve şablon/özel ayrımı; dar ekranda "Diğer" menüsü, tek ikon ailesi, büyütülmüş yardımcı yazılar, klavye ve ekran okuyucuyla koltuk haritası; davetiye hakkı fiş basılınca düşer; sıra adı değişikliği hataları, ay sonu taşması, kapanışta kayıt kaybı riski, anons tekrar çalma düzeltildi; 2 haftada 1 / ayda 1 görevler; KVKK telefon silme; yedekler en fazla 10 dakikada bir; güncelleme kontrolü; birim testleri, CI ve ekran görüntülü kılavuz üretici; lisans.
 - **v3.0.0:** Taşınabilir yapı, tarife yönetimi, salon sihirbazı, görev listesi, anons sekmesi, ilk kurulum sihirbazı, Hakkında penceresi, PDF kılavuz.

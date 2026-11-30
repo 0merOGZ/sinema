@@ -61,18 +61,22 @@ function drawMap() {
   const tot = hallSeatCount(h); $("#sinfo").textContent = `${tot} koltuk · ${occ.size} dolu (%${tot ? Math.round(occ.size / tot * 100) : 0}) · ${tot - occ.size - S.sel.size} boş`;
   const W = h.width + 2, R = rows.length + rows.filter(r => r.gapAfter).length * 0.4, box = $("#mapscroll").getBoundingClientRect();
   const fit = Math.min(58, Math.floor((box.width - 20) / W) - 4, Math.floor((box.height - 90) / R) - 4);
-  const cs = Math.max(13, Math.round(Math.max(13, fit) * S.zoom));
+  const minC = ST().ui.bigSeats ? 34 : 13;                // dokunmatik: büyük koltuk modu (en küçük dokunma alanı)
+  const cs = Math.max(minC, Math.round(Math.max(minC, fit) * S.zoom));
   let html = `<div class="map" style="grid-template-columns:repeat(${W},${cs}px);grid-auto-rows:${cs}px;font-size:${Math.round(cs * 0.38)}px">`;
   const focusId = document.activeElement && document.activeElement.classList.contains("seat") ? document.activeElement.dataset.id : null;
   const meta = seatMeta(h), T = seatTypes(), ciOf = {}; rows.forEach(r => r.cells.forEach((c, ci) => { if (c) ciOf[c.id] = ci; }));
+  // dolu koltuk kimden: gişe fişi mi, "Dolu işaretle" mi
+  const soldBy = {}; for (const s of SALES()) if (s.okey === okey() && !s.refundedAt) for (const id of s.seats) soldBy[id] = s;
   rows.forEach((r, ri) => {
     html += `<div class="rl" aria-hidden="true">${esc(r.r)}</div>`;
     r.cells.forEach((c, ci) => { if (!c) { html += "<div></div>"; return; }
       const k = blk.has(c.id) ? "blk" : S.sel.has(c.id) ? "sel" : occ.has(c.id) ? "occ" : "", st = k === "blk" ? "kapalı" : k === "sel" ? "seçili" : k === "occ" ? "dolu" : "boş";
-      const tn = seatTypeName(c.id, meta, T), ex = seatExtra(c.id, meta, T), p = meta.pair[c.id];
+      const tn = seatTypeName(c.id, meta, T), ex = seatExtra(c.id, meta, T), p = meta.pair[c.id], sb = k === "occ" && soldBy[c.id];
       const extra = (tn ? ", " + tn : "") + (p ? ` (${p} ile birlikte)` : "") + (ex ? `, +${money(ex)}` : "");
+      const who = k !== "occ" ? "" : sb ? ` — gişeden satıldı ${new Date(sb.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })} · ${countsText(sb.counts, sb.dav, sb.davCode)}` : " — \"Dolu işaretle\" ile işaretlendi";
       const cls = [k, meta.tag[c.id] || "", p ? (ciOf[c.id] < ciOf[p] ? "pl" : "pr") : ""].join(" ");
-      html += `<button type="button" class="seat ${cls}" data-id="${c.id}" data-r="${ri}" data-c="${ci}" tabindex="-1" aria-label="Koltuk ${c.id}, ${st}${extra}" aria-pressed="${k === "sel"}"${k === "blk" ? ' aria-disabled="true"' : ""} title="${c.id}${extra}">${c.n}</button>`; });
+      html += `<button type="button" class="seat ${cls}" data-id="${c.id}" data-r="${ri}" data-c="${ci}" tabindex="-1" aria-label="Koltuk ${c.id}: ${esc(r.r)} sırası ${c.n} numara, ${st}${extra}${esc(who)}" aria-pressed="${k === "sel"}"${k === "blk" ? ' aria-disabled="true"' : ""} title="${c.id}${extra}${esc(who)}">${c.n}</button>`; });
     html += `<div class="rl" aria-hidden="true">${esc(r.r)}</div>`;
     if (r.gapAfter) html += `<div class="gaprow" style="height:${Math.round(cs * 0.45)}px"></div>`;
   });
@@ -100,7 +104,7 @@ function tapSeat(id) {
   const k = okey(), occ = occSet(S.hall, S.time);
   const grp = seatGroup(h, id), blkd = grp.filter(x => (h.blocked || []).includes(x));   // çift koltuk: iki yarısı birlikte
   if (S.mode === "occ") { const on = !occ.has(id); grp.forEach(x => { if (blkd.includes(x)) return; if (on) { occ.add(x); S.sel.delete(x); } else occ.delete(x); });
-    if (occ.size) OCC()[k] = [...occ]; else delete OCC()[k]; save("sales", true); drawAll(); return; }
+    if (occ.size) OCC()[k] = [...occ]; else dropOcc(k); save("sales", true); drawAll(); return; }
   if (occ.has(id)) return toast(`${id} dolu. Boşaltmak için "Dolu işaretle" modunu kullanın.`);
   if (S.sel.has(id)) grp.forEach(x => S.sel.delete(x));
   else { const busy = grp.filter(x => x !== id && (occ.has(x) || blkd.includes(x)));
@@ -113,7 +117,7 @@ $$(".modes [data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; $$(
 $("#zoomIn").onclick = () => { S.zoom = Math.min(2.2, S.zoom + 0.15); drawMap(); };
 $("#zoomOut").onclick = () => { S.zoom = Math.max(0.5, S.zoom - 0.15); drawMap(); };
 $("#clearSel").onclick = () => { S.sel.clear(); resetCounts(true); drawMap(); drawRight(); };
-$("#clearOcc").onclick = () => confirmBox(`${H().name} · ${S.time} seansındaki tüm dolu işaretleri silinsin mi?`, () => { delete OCC()[okey()]; save("sales", true); logAct("seans", `${H().name} ${S.time} dolu işaretleri sıfırlandı`); drawAll(); }, { yes: "Evet, sıfırla" });
+$("#clearOcc").onclick = () => confirmBox(`${H().name} · ${S.time} seansındaki tüm dolu işaretleri silinsin mi?`, () => { dropOcc(okey()); save("sales", true); logAct("seans", `${H().name} ${S.time} dolu işaretleri sıfırlandı`); drawAll(); }, { yes: "Evet, sıfırla" });
 
 /* ---------- sağ panel ---------- */
 const types = () => ST().ticketTypes;
@@ -131,15 +135,17 @@ const nSel = () => paidN() + S.dav;
 function drawCounters() {
   $("#counters").innerHTML = types().map(t => `<div class="cnt"><div class="nm">${esc(t.name)}<small id="p_${t.id}"></small></div><button data-c="${t.id}" data-d="-1">−</button><div class="v" id="v_${t.id}">0</div><button data-c="${t.id}" data-d="1">+</button></div>`).join("")
     + `<div class="cnt dav"><div class="nm">Davetiye<small id="p_dav">₺0,00</small></div><button data-c="dav" data-d="-1">−</button><div class="v" id="v_dav">0</div><button data-c="dav" data-d="1">+</button></div>`;
-  $$("#counters button").forEach(b => b.onclick = () => { const c = b.dataset.c, d = +b.dataset.d;
+  $$("#counters button").forEach(b => b.onclick = () => { const c = b.dataset.c, d = +b.dataset.d * (S.step || 1);   // adım: + / − birer, ikişer ya da üçer
     if (c === "dav") {
       const t = pendTicket(), max = t ? t.remaining : 99;
       if (d > 0 && S.dav >= max) return toast(`Davetiye ${t.code}: kalan hak ${max} kişi`);
-      S.dav = Math.max(0, S.dav + d); if (!S.dav) { S.davCode = ""; S.davPend = null; }
+      S.dav = Math.max(0, Math.min(max, S.dav + d)); if (!S.dav) { S.davCode = ""; S.davPend = null; }
     } else { S.counts[c] = Math.max(0, (S.counts[c] || 0) + d); if (c === types()[0].id) S.firstManual = true; }
     fixCounts(); drawRight(); });
-  $("#allt").innerHTML = types().length > 1 ? `<span class="k">Hepsi:</span>${types().map(t => `<button data-all="${t.id}">${esc(t.name)}</button>`).join("")}` : "";
-  $$("#allt button").forEach(b => b.onclick = () => { if (!S.sel.size) return toast("Önce koltuk seçin"); allType(b.dataset.all); });
+  $("#allt").innerHTML = (types().length > 1 ? `<div class="ar"><span class="k">Hepsi:</span>${types().map(t => `<button data-all="${t.id}">${esc(t.name)}</button>`).join("")}</div>` : "")
+    + `<div class="ar"><span class="k">Adım:</span>${[1, 2, 3].map(n => `<button data-step="${n}" class="${(S.step || 1) === n ? "on" : ""}" title="+ / − düğmeleri ${n} artırır / azaltır">${n}</button>`).join("")}<span class="small">grup gelince + bir dokunuşta ${S.step || 1} bilet</span></div>`;
+  $$("#allt [data-all]").forEach(b => b.onclick = () => { if (!S.sel.size) return toast("Önce koltuk seçin"); allType(b.dataset.all); });
+  $$("#allt [data-step]").forEach(b => b.onclick = () => { S.step = +b.dataset.step; drawCounters(); drawRight(); });
 }
 function drawRight() {
   if (!$("#v_dav") || types().some(t => !$("#v_" + t.id))) drawCounters();
@@ -147,7 +153,7 @@ function drawRight() {
   $("#v_dav").textContent = S.dav; $("#p_dav").textContent = S.davCode ? `₺0,00 · ${S.davCode}` : "₺0,00";
   const h = H(), ex = curExtras(), tt = S.sel.size && h ? seatTypeText(h, [...S.sel]) : "";
   $("#seatsel").innerHTML = S.sel.size && h ? esc(seatSort(h, S.sel).join(" · ")) + (tt ? `<small>${esc(tt)}</small>` : "") : "—"; $("#total").textContent = money(total());
-  $("#extras").innerHTML = ex.total ? ex.lines.map(l => `<div><span>${esc(l.name)} farkı ×${l.n}</span><b>+${money(l.unit * l.n)}</b></div>`).join("") : "";
+  $("#extras").innerHTML = ex.total ? ex.lines.map(l => `<div><span>${esc(l.name)} farkı · ${l.n} × ${money(l.unit)}</span><b>+${money(l.unit * l.n)}</b></div>`).join("") : "";
   const n = nSel(), w = $("#swarn"), show = (icon, txt, cls = "") => { w.innerHTML = ic(icon) + `<span>${esc(txt)}</span>`; w.className = "swarn show " + cls; };
   if (S.sel.size && n !== S.sel.size) show("warn", `Dikkat: ${S.sel.size} koltuk seçili, ${n} bilet girildi.`);
   else if (S.davPend && S.dav) show("mail", `Davetiye ${S.davCode} · ${S.dav} kişi${S.sel.size ? "" : ": koltukları seçin"}. Hak, fiş basılınca düşülür; "Yeni" derseniz davetiye kullanılmamış kalır.`, "dv");
@@ -174,10 +180,23 @@ $("#print").onclick = async () => {
   if (S.davPend) { const t = pendTicket(), st = t && invStatus(t);
     if (!t || st === "kullanildi" || st === "iptal") { S.dav = 0; S.davCode = ""; S.davPend = null; fixCounts(); drawRight(); return toast("Davetiye artık geçerli değil; davetiye satırı kaldırıldı"); }
     if (S.dav > t.remaining) { S.dav = t.remaining; fixCounts(); drawRight(); return toast(`Davetiye ${t.code}: kalan hak ${t.remaining} kişi; sayı düzeltildi, tekrar basın`); } }
-  if (S.davCode) { const t = D.invites.tickets.find(x => x.code === S.davCode); if (t && t.limit && t.limit.halls && t.limit.halls.length && !t.limit.halls.includes(h.id)) {
-    return confirmBox(`Davetiye ${t.code} yalnızca şu salonlarda geçerli: ${t.limit.halls.map(id => (hallById(id) || {}).name).join(", ")}.\nYine de ${h.name} için fiş kesilsin mi?`, () => doPrint(), { yes: "Evet, kes", cls: "dark" }); } }
+  // basmadan önce dikkat gerektirenler tek pencerede sorulur
+  const warn = [], n = nSel();
+  if (n !== S.sel.size) warn.push(`${S.sel.size} koltuk seçili ama ${n} bilet girildi${curExtras().lines.length ? " (koltuk farkı yalnızca ücretli bilet sayısı kadar alınır)" : ""}.`);
+  if (S.davCode) { const t = D.invites.tickets.find(x => x.code === S.davCode); if (t && t.limit && t.limit.halls && t.limit.halls.length && !t.limit.halls.includes(h.id))
+    warn.push(`Davetiye ${t.code} yalnızca şu salonlarda geçerli: ${t.limit.halls.map(id => (hallById(id) || {}).name).join(", ")}.`); }
+  if (!S.markOcc) warn.push(`"Yazdırınca koltukları dolu yap" kapalı: ${seatSort(h, S.sel).join(" ")} dolu işaretlenmeyecek.`);
+  else if (ST().print.confirmOcc) warn.push(`${S.sel.size} koltuk dolu işaretlenecek: ${seatSort(h, S.sel).join(" ")}.`);
+  if (warn.length) return confirmBox(warn.join("\n") + "\n\nFiş basılsın mı?", () => doPrint(), { yes: "Evet, bas", cls: "dark" });
   doPrint();
 };
+/* klavye kısayolları (satış ekranı): F1 fiş yazdır · F2 yeni · F3 seçimi temizle · F4 önizle · F5 son fiş */
+document.addEventListener("keydown", e => {
+  if (!$("#satis.on") || $$(".modal.on").length || !/^F[1-5]$/.test(e.key)) return;
+  e.preventDefault();
+  const b = { F1: "#print", F2: "#newsale", F3: "#clearSel", F4: "#preview", F5: "#reprint" }[e.key];
+  if (b && !$(b).disabled) $(b).click();
+});
 async function doPrint() {
   const h = H(); $("#print").disabled = true; let ok = false; const o = curReceipt();
   try { ok = await printReceipt(o); } finally { $("#print").disabled = false; }

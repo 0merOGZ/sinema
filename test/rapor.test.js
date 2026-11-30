@@ -31,6 +31,29 @@ test("ölçümler: ciro, bilet türleri, iade hariç; doluluk dolu işaretlerind
   assert.equal(ev(`metrics("2026-11-27", "2026-11-27").dav`), 1);
 });
 
+test("doluluk geçmişi: sıfırlanan ya da tamamen iade edilen seans geçmişte dolu sayılmaz", () => {
+  const ev = rapor();
+  ev(`var k1 = today() + "|h1|11:00", k2 = today() + "|h1|14:00"; OCC()[k1] = ["A1", "A2"]; OCC()[k2] = ["B1"]; snapOcc();`);
+  assert.equal(ev(`D.sales.occHist[k1]`), 2);
+  ev(`dropOcc(k1)`);                                       // "Seansı sıfırla"
+  assert.equal(ev(`D.sales.occHist[k1]`), undefined);
+  ev(`delete OCC()[k2]; snapOcc();`);                       // eski yoldan silinse bile senkronlanır
+  assert.equal(ev(`D.sales.occHist[k2]`), undefined);
+  ev(`D.sales.occHist["2020-01-01|h1|11:00"] = 5; snapOcc();`);
+  assert.equal(ev(`D.sales.occHist["2020-01-01|h1|11:00"]`), undefined, "~13 aydan eski doluluk tutulmaz");
+});
+
+test("pano filtresi: salon ve film", () => {
+  const ev = rapor();
+  ev(`D.sales.sales = [
+    { id: 1, bday: "2026-11-28", at: "2026-11-28T10:00:00Z", hallId: "h1", hallName: "Salon 1", time: "11:00", film: "F", seats: ["A1"], counts: { tam: 1 }, unit: { tam: 200 }, dav: 0, total: 200 },
+    { id: 2, bday: "2026-11-28", at: "2026-11-28T10:00:00Z", hallId: "h2", hallName: "Salon 2", time: "14:00", film: "G", seats: ["A1", "A2"], counts: { tam: 2 }, unit: { tam: 200 }, dav: 0, total: 400 }];`);
+  assert.equal(ev(`metrics("2026-11-28", "2026-11-28").ciro`), 600);
+  assert.equal(ev(`metrics("2026-11-28", "2026-11-28", { hall: "h2" }).ciro`), 400);
+  assert.equal(ev(`metrics("2026-11-28", "2026-11-28", { film: "F" }).bilet`), 1);
+  assert.equal(ev(`Object.keys(metrics("2026-11-28", "2026-11-28", { hall: "h1" }).halls).join()`), "h1");
+});
+
 test("hazır raporlar hata vermeden HTML ve Excel sayfaları üretir", () => {
   const ev = rapor();
   for (const code of [`repDaily(today())`, `repMonth(today().slice(0, 7))`, `repInvites(today().slice(0, 8) + "01", today())`]) {

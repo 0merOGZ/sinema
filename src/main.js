@@ -126,6 +126,8 @@ function backup() {
     const all = fs.readdirSync(BACK);
     const prune = (pre, n) => all.filter(f => f.startsWith(pre)).sort().reverse().slice(n).forEach(f => { try { fs.unlinkSync(path.join(BACK, f)); } catch (e) {} });
     prune("Gunluk_Yedek_", 14); prune("Haftalik_Yedek_", 12);
+    for (const pre of ["Ice_aktarma_oncesi_", "Guncelleme_oncesi_", "Geri_donus_oncesi_"])         // güvenlik kopyalarından son 5'i kalır
+      all.filter(f => f.startsWith(pre)).sort().reverse().slice(5).forEach(f => { try { fs.rmSync(path.join(BACK, f), { recursive: true, force: true }); } catch (e) {} });
     const b2 = STORE.settings && STORE.settings.backup2;
     if (b2 && fs.existsSync(b2)) {
       const old = path.join(b2, "Max Sinema Bilet Yedek");     // v3'ten kalan klasör varsa onu kullanmaya devam et
@@ -187,6 +189,25 @@ try { $wb=$xl.Workbooks.Open($p); $wb.Worksheets.Item(1).PrintOut(); $wb.Close($
   return new Promise(res => execFile("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", Buffer.from(ps, "utf16le").toString("base64")], { windowsHide: true, timeout: 60000 },
     (err, so, se) => { if (err) { shell.openPath(file); res({ ok: false, file, err: String(se || err.message).split("\n")[0].slice(0, 200) }); } else res({ ok: true, file }); }));
 }
+/* ---------------- hata günlüğü: Data\_hata\hata.log (512 KB'ı geçince hata.1.log'a döner) ---------------- */
+const ERRDIR = path.join(DATA, "_hata"), ERRLOG = path.join(ERRDIR, "hata.log");
+function logErr(src, msg) {
+  try {
+    fs.mkdirSync(ERRDIR, { recursive: true });
+    if (fs.existsSync(ERRLOG) && fs.statSync(ERRLOG).size > 512 * 1024) fs.renameSync(ERRLOG, path.join(ERRDIR, "hata.1.log"));
+    fs.appendFileSync(ERRLOG, `[${new Date().toISOString()}] [${src}] ${String(msg).replace(/\s+$/, "").slice(0, 4000)}\n`);
+  } catch (e) {}
+}
+process.on("uncaughtException", e => logErr("ana süreç", (e && e.stack) || e));
+process.on("unhandledRejection", e => logErr("ana süreç (söz)", (e && e.stack) || e));
+app.on("render-process-gone", (_e, _wc, d) => logErr("arayüz çöktü", JSON.stringify(d)));
+app.on("child-process-gone", (_e, d) => logErr("alt süreç", JSON.stringify(d)));
+/* güncelleme / geri dönüş için açılan geçici klasörler: 10 dakikadan eskiler açılışta silinir */
+function cleanTemp() {
+  try { for (const f of fs.readdirSync(os.tmpdir())) if (/^sinema-bilet-(guncelleme|geri)-\d+(\.zip)?$/.test(f)) { const p = path.join(os.tmpdir(), f);
+    if (Date.now() - fs.statSync(p).mtimeMs > 10 * 60e3) fs.rmSync(p, { recursive: true, force: true }); } } catch (e) {}
+}
+const sha256 = buf => require("crypto").createHash("sha256").update(buf).digest("hex");
 const fileURL = p => { const u = p.replace(/\\/g, "/"); return "file://" + (u.startsWith("/") ? "" : "/") + u.split("/").map((s, i) => (i === 0 && /^[A-Za-z]:$/.test(s)) ? s : encodeURIComponent(s)).join("/"); };
 const logoPath = () => path.join(DATA, "logo.png");
 const logoURL = () => "data:image/png;base64," + fs.readFileSync(fs.existsSync(logoPath()) ? logoPath() : path.join(__dirname, "logo.png")).toString("base64");
@@ -218,7 +239,7 @@ function finishClose() {
 /* ---------------- uygulama ---------------- */
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.whenReady().then(() => {
-  loadAll();
+  loadAll(); cleanTemp();
   if (!lockCheck()) { app.quit(); return; }
 
   ipcMain.handle("load", () => { const m = { ...META }; META.recovered = []; META.migrated = false; META.imported = null; return { ...STORE, meta: { ...m, sources: m.empty ? sources() : [], dataDir: DATA, backupDir: BACK, portable: PORTABLE, packaged: app.isPackaged, host: os.hostname(), logo: logoURL(), customLogo: fs.existsSync(logoPath()), platform: process.platform } }; });
@@ -252,16 +273,22 @@ app.whenReady().then(() => {
     if (!canUpdate()) return { ok: false, err: app.isPackaged ? "Uygulama klasörüne yazılamıyor." : "Geliştirme modunda güncelleme yapılmaz." };
     const page = `https://github.com/${REPO}/releases`;
     let j; try { const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { "User-Agent": "sinema-bilet", Accept: "application/vnd.github+json" } });
-      if (r.status === 404) return { ok: true, none: true, page }; if (!r.ok) return { ok: false, err: `GitHub yanıtı: ${r.status}`, page }; j = await r.json(); }
-    catch (e) { return { ok: false, err: "İnternete bağlanılamadı", page }; }
+      if (r.status === 404) return { ok: true, none: true, page }; if (!r.ok) return { ok: false, net: true, err: `GitHub yanıtı: ${r.status}`, page }; j = await r.json(); }
+    catch (e) { logErr("güncelleme", e && e.message); return { ok: false, net: true, err: "İnternete bağlanılamadı", page }; }
     if (!newer(j.tag_name, APP_VERSION)) return { ok: true, uptodate: true, latest: j.tag_name, current: APP_VERSION };
     const asset = (j.assets || []).find(a => /_guncelleme\.zip$/i.test(a.name) && !/_ozel/i.test(a.name));
     if (!asset) return { ok: false, full: true, latest: j.tag_name, url: j.html_url || page, err: `${j.tag_name} için güncelleme paketi yok; tam sürüm ZIP'i gerekiyor.` };
     if (asset.size > 50 * 1024 * 1024) return { ok: false, err: "Güncelleme paketi beklenenden büyük." };
     const tmp = path.join(os.tmpdir(), `sinema-bilet-guncelleme-${Date.now()}`), zip = tmp + ".zip";
+    // bütünlük: yayındaki <paket>.sha256 ile indirilen dosyanın özeti karşılaştırılır; ayrıca paketteki her dosya guncelleme.json'daki özetle denetlenir
+    const shaAsset = (j.assets || []).find(a => a.name === asset.name + ".sha256");
     try { const r = await net.fetch(asset.browser_download_url, { headers: { "User-Agent": "sinema-bilet" } }); if (!r.ok) throw new Error("indirme " + r.status);
-      fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer())); GNC.extractZip(zip, tmp); }
-    catch (e) { return { ok: false, err: "İndirilemedi: " + String(e.message || e).slice(0, 150) }; }
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (asset.size && buf.length !== asset.size) throw new Error(`eksik indi (${buf.length} / ${asset.size} bayt)`);
+      if (shaAsset) { const s = await net.fetch(shaAsset.browser_download_url, { headers: { "User-Agent": "sinema-bilet" } }); const want = String(await s.text()).trim().split(/\s+/)[0].toLowerCase();
+        if (want && want !== sha256(buf)) throw new Error("SHA-256 özeti tutmuyor (dosya bozuk ya da değiştirilmiş)"); }
+      fs.writeFileSync(zip, buf); GNC.extractZip(zip, tmp); }
+    catch (e) { logErr("güncelleme", e && e.message); return { ok: false, net: true, err: "İndirilemedi: " + String(e.message || e).slice(0, 150) }; }
     finally { try { fs.unlinkSync(zip); } catch (e) {} }
     const p = GNC.readPack(tmp, updCtx());
     if (!p.ok && /çalışma zamanı/.test(p.err)) return { ok: false, full: true, latest: j.tag_name, url: j.html_url || page, err: p.err };
@@ -270,13 +297,15 @@ app.whenReady().then(() => {
   const relaunch = () => { backup(); lockRelease(); quitting = true; app.relaunch(); app.exit(0); };
   ipcMain.handle("updApply", (_e, appDir) => {
     if (!canUpdate()) return { ok: false, err: "Güncelleme yapılamaz" };
-    try { GNC.installApp(appDir, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
+    try { backup(); DEPO.safetyCopy(DATA, BACK, `Guncelleme_oncesi_${stamp()}`);   // yeni sürüm kayıtları uyarlamadan önce tam kopya
+      GNC.installApp(appDir, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true }; } catch (e) { logErr("güncelleme", e && e.stack); return { ok: false, err: String(e.message || e).slice(0, 200) }; }
   });
   ipcMain.handle("updList", () => GNC.listVersions(SURUM).filter(v => v.version !== APP_VERSION));
   ipcMain.handle("updRollback", (_e, dir) => {
     if (!canUpdate()) return { ok: false, err: "Geri dönülemez" };
     const v = GNC.listVersions(SURUM).find(x => path.resolve(x.dir) === path.resolve(dir)); if (!v) return { ok: false, err: "Sürüm bulunamadı" };
-    try { const tmp = path.join(os.tmpdir(), `sinema-bilet-geri-${Date.now()}`); GNC.copyTree(v.dir, tmp);    // kendi klasörü yedeklenirken üzerine yazılmasın
+    try { backup(); DEPO.safetyCopy(DATA, BACK, `Geri_donus_oncesi_${stamp()}`);   // eski sürüm yeni kayıtları açar; yine de tam kopya alınır
+      const tmp = path.join(os.tmpdir(), `sinema-bilet-geri-${Date.now()}`); GNC.copyTree(v.dir, tmp);    // kendi klasörü yedeklenirken üzerine yazılmasın
       GNC.installApp(tmp, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true, version: v.version }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
   });
   ipcMain.handle("save", (_e, part, obj) => { if (!PARTS[part]) return false; STORE[part] = obj; save(part); return true; });
@@ -305,6 +334,22 @@ app.whenReady().then(() => {
   ipcMain.handle("openExternal", (_e, u) => { if (/^https:\/\/[^\s]+$/i.test(String(u))) { shell.openExternal(u); return true; } return false; });
   ipcMain.handle("appInfo", () => ({ version: APP_VERSION, electron: process.versions.electron, chrome: process.versions.chrome, arch: process.arch, os: os.release() }));
   ipcMain.handle("checkUpdate", () => checkUpdate());
+  /* hata günlüğü */
+  ipcMain.handle("logError", (_e, src, msg) => { logErr(src || "arayüz", msg); return true; });
+  ipcMain.handle("errInfo", () => { try { const t = fs.existsSync(ERRLOG) ? fs.readFileSync(ERRLOG, "utf8") : ""; const lines = t.split("\n").filter(Boolean);
+    return { count: lines.length, last: lines.slice(-8), size: t.length }; } catch (e) { return { count: 0, last: [], size: 0 }; } });
+  ipcMain.handle("errExport", () => { let desk = app.getPath("desktop"); try { fs.mkdirSync(desk, { recursive: true }); } catch (e) { desk = os.homedir(); }
+    const file = path.join(desk, `Sinema_Bilet_hata_gunlugu_${stamp()}.txt`), parts = [path.join(ERRDIR, "hata.1.log"), ERRLOG].filter(f => fs.existsSync(f)).map(f => fs.readFileSync(f, "utf8"));
+    fs.writeFileSync(file, [`Sinema Bilet ${APP_VERSION} · Electron ${process.versions.electron} · ${process.arch} · Windows ${os.release()} · ${os.hostname()}`, `Kayıtlar: ${DATA}`, "", ...parts].join("\r\n"));
+    shell.showItemInFolder(file); return { ok: true, file }; });
+  ipcMain.handle("errClear", () => { try { fs.rmSync(ERRDIR, { recursive: true, force: true }); } catch (e) {} return true; });
+  /* arşiv: geçmiş yılların satışları Data\Arsiv\satis-YYYY.json'a taşınır (her satışta yazılan dosya küçük kalır) */
+  const ARSIV = path.join(DATA, "Arsiv");
+  ipcMain.handle("archiveWrite", (_e, year, sales) => { try { fs.mkdirSync(ARSIV, { recursive: true }); const f = path.join(ARSIV, `satis-${+year}.json`), cur = readJSON(f) || { year: +year, sales: [] };
+    const ids = new Set(cur.sales.map(s => s.id)); for (const s of sales) if (!ids.has(s.id)) cur.sales.push(s); cur.updated = new Date().toISOString(); writeSafe(f, cur); return { ok: true, n: cur.sales.length }; }
+    catch (e) { logErr("arşiv", e && e.stack); return { ok: false, err: String(e.message || e) }; } });
+  ipcMain.handle("archiveList", () => { try { return fs.readdirSync(ARSIV).filter(f => /^satis-\d{4}\.json$/.test(f)).map(f => { const j = readJSON(path.join(ARSIV, f)) || { sales: [] }; return { year: +f.slice(6, 10), n: j.sales.length, size: fs.statSync(path.join(ARSIV, f)).size }; }).sort((a, b) => b.year - a.year); } catch (e) { return []; } });
+  ipcMain.handle("archiveRead", (_e, year) => readJSON(path.join(ARSIV, `satis-${+year}.json`)) || { sales: [] });
   ipcMain.handle("setTitle", (_e, t) => { if (win) win.setTitle(t); return true; });
 
   Menu.setApplicationMenu(null);

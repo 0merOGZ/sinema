@@ -102,9 +102,11 @@ ${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${B.footer ? `<div class="ft"
 }
 function seatExcel(o) {
   const h = o.hall, sel = new Set(o.seats), blk = new Set(h.blocked || []), B = ST().brand, grid = [];
+  const meta = seatMeta(h), ciOf = {}; hallRows(h).forEach(r => r.cells.forEach((c, ci) => { if (c) ciOf[c.id] = ci; }));
+  const kind = id => meta.pair[id] ? (ciOf[id] < ciOf[meta.pair[id]] ? "pl" : "pr") : meta.tag[id] === "bed" ? "bd" : "";   // Excel'de de şekil
   hallRows(h).forEach(r => {
     const row = [{ t: "lbl", v: r.r }];
-    r.cells.forEach(c => row.push(!c ? { t: "" } : blk.has(c.id) ? { t: "blk", v: "" } : sel.has(c.id) ? { t: "sel", v: String(c.n) } : { t: "seat", v: String(c.n) }));
+    r.cells.forEach(c => row.push(!c ? { t: "" } : blk.has(c.id) ? { t: "blk", v: "" } : sel.has(c.id) ? { t: "sel", v: String(c.n), k: kind(c.id) } : { t: "seat", v: String(c.n), k: kind(c.id) }));
     row.push({ t: "lbl", v: r.r }); grid.push(row); if (r.gapAfter) grid.push({ gap: true });
   });
   return { title: h.name.toLocaleUpperCase("tr-TR"), film: o.film || "", welcome: B.welcome || "",

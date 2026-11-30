@@ -30,9 +30,12 @@ function tick() {
   tick.d = t; if (d.getSeconds() === 0 && $("#satis.on")) drawTimes();
   anTick();
 }
-let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (D && $("#satis.on")) drawMap(); }, 80); });
+let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (D && D.settings && S.hall && $("#satis.on")) drawMap(); }, 80); });   // ilk açılış seçim ekranında henüz ayar / salon yok
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMore(); $$(".modal.on").forEach(m => { if (m.id === "mg" && $("#mg_box").dataset.lock) return; if (m.id !== "mc" || $("#mc_n").style.display !== "none") m.classList.remove("on"); }); } });
 window.db.onFlush(async () => { try { await flushAll(); } finally { window.db.flushed(); } });
+/* hata günlüğü: arayüzdeki beklenmeyen hatalar Data\_hata\hata.log'a yazılır (Ayarlar → Yedek & Veri → Hata günlüğü) */
+window.addEventListener("error", e => { try { window.db.logError("arayüz", `${e.message} @ ${String(e.filename || "").split("/").pop()}:${e.lineno}:${e.colno}${e.error && e.error.stack ? "\n" + e.error.stack : ""}`); } catch (x) {} });
+window.addEventListener("unhandledrejection", e => { try { window.db.logError("arayüz (söz)", (e.reason && (e.reason.stack || e.reason.message)) || String(e.reason)); } catch (x) {} });
 
 (async () => {
   D = await window.db.load(); LOGO = D.meta.logo;

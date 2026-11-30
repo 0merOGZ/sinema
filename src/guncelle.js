@@ -5,6 +5,13 @@
 const fs = require("fs"), path = require("path"), { execFileSync } = require("child_process");
 
 const MANIFEST = "guncelleme.json";
+const sha256File = f => require("crypto").createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+/** klasördeki tüm dosyaların özeti: { "js/core.js": "<sha256>" } (paketleme sırasında guncelleme.json'a yazılır) */
+function hashTree(dir, base = dir, out = {}) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) { const p = path.join(dir, e.name);
+    if (e.isDirectory()) hashTree(p, base, out); else out[path.relative(base, p).split(path.sep).join("/")] = sha256File(p); }
+  return out;
+}
 const verNum = v => String(v || "").replace(/^v/i, "").split(".").map(n => parseInt(n, 10) || 0);
 function cmpVer(a, b) { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return Math.sign(d); } return 0; }
 const major = v => verNum(v)[0];
@@ -29,6 +36,11 @@ function readPack(dir, ctx) {
   if (!fs.existsSync(path.join(appDir, "main.js")) || !fs.existsSync(path.join(appDir, "package.json"))) return { ok: false, err: "Paket eksik: app klasörü bulunamadı." };
   if (ctx && m.electron && major(m.electron) !== major(ctx.electron))
     return { ok: false, err: `Bu paket farklı bir çalışma zamanı (Electron ${m.electron}) gerektiriyor. Tam sürüm ZIP'ini kullanın.` };
+  // bütünlük: guncelleme.json'daki her dosyanın SHA-256 özeti açılan dosyayla karşılaştırılır (yarım / bozuk paket kurulmaz)
+  if (m.files) {
+    const bad = Object.entries(m.files).filter(([rel, h]) => { const f = path.join(appDir, ...rel.split("/")); return !fs.existsSync(f) || sha256File(f) !== h; }).map(([rel]) => rel);
+    if (bad.length) return { ok: false, err: `Paket bozuk: ${bad.length} dosya eksik ya da hatalı (${bad.slice(0, 3).join(", ")}${bad.length > 3 ? "…" : ""}). Paketi yeniden indirin.` };
+  }
   return { ok: true, version: m.version, electron: m.electron, notes: m.notes || [], date: m.date || "", appDir, newer: ctx ? cmpVer(m.version, ctx.version) : 0 };
 }
 
@@ -65,4 +77,4 @@ function listVersions(surumDir) {
     .sort((a, b) => cmpVer(b.version, a.version));
 }
 
-module.exports = { MANIFEST, cmpVer, extractZip, readPack, installApp, listVersions, copyTree };
+module.exports = { MANIFEST, cmpVer, extractZip, readPack, installApp, listVersions, copyTree, hashTree, sha256File };

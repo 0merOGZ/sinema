@@ -7,21 +7,8 @@ const staffById = id => TK().staff.find(s => s.id === id);
 const sName = id => (staffById(id) || { name: "?" }).name;
 const onLeave = (id, d) => TK().leaves.some(l => l.staff === id && l.from <= d && d <= l.to);
 const poolOf = t => TK().staff.filter(s => s.active !== false && ((t.pool.staff || []).includes(s.id) || (t.pool.groups || []).includes(s.group))).map(s => s.id);
-function weeklyDays(n) { const o = []; for (let i = 0; i < n; i++) o.push(WEEK[Math.round(i * 7 / n) % 7]); return o; }
-const mondayOf = d => addDays(d, -((dow(d) + 6) % 7));
-const weeksBetween = (a, b) => Math.round((new Date(mondayOf(b) + "T12:00") - new Date(mondayOf(a) + "T12:00")) / (7 * 864e5));
-const lastDom = d => new Date(+d.slice(0, 4), +d.slice(5, 7), 0).getDate();
-/* sıklık: daily · days(days[]) · weekly(n) · biweekly(day, anchor) · monthly(dom: 1–28 | "L" = ayın son günü) */
-function isDue(t, d) {
-  const f = t.freq || { type: "daily" }, w = dow(d);
-  switch (f.type) {
-    case "daily": return true;
-    case "days": return (f.days || []).includes(w);
-    case "biweekly": return w === (f.day ?? 1) && ((weeksBetween(f.anchor || d, d) % 2) + 2) % 2 === 0;
-    case "monthly": { const dom = +d.slice(8, 10); return f.dom === "L" ? dom === lastDom(d) : dom === Math.min(+f.dom || 1, lastDom(d)); }
-    default: return weeklyDays(Math.max(1, Math.min(7, f.n || 1))).includes(w);
-  }
-}
+/* sıklık ve liste süresi hesapları: src/mantik/gorev.js */
+const { weeklyDays, isDue, listEnd } = MG;
 const freqText = t => { const f = t.freq || {};
   if (f.type === "daily") return "Her gün";
   if (f.type === "days") return WEEK.filter(d => (f.days || []).includes(d)).map(d => DSH[d]).join(", ") || "—";
@@ -30,8 +17,6 @@ const freqText = t => { const f = t.freq || {};
   return `Haftada ${f.n || 1} kez (${weeklyDays(f.n || 1).map(d => DSH[d]).join(", ")})`; };
 const poolText = t => [...(t.pool.groups || []).map(g => `[${g}]`), ...(t.pool.staff || []).map(sName)].join(", ") || "—";
 function syncQueue(t) { const pool = poolOf(t), q = (TK().queues[t.id] || []).filter(id => pool.includes(id)); pool.forEach(id => { if (!q.includes(id)) q.push(id); }); TK().queues[t.id] = q; return q; }
-/** liste bitişi: "m" = 1 ay, "m2" = 2 ay (ay sonu taşmaz: 31 Ocak + 1 ay → 27 Şubat), aksi hâlde gün sayısı */
-function listEnd(from, len) { const mm = /^m(\d*)$/.exec(len); return mm ? addDays(addMonths(from, +(mm[1] || 1)), -1) : addDays(from, +len - 1); }
 function generate(from, len) {
   const to = listEnd(from, len), before = clone(TK().queues), assign = {}, load = {};
   for (let d = from; d <= to; d = addDays(d, 1)) {

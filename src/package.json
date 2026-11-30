@@ -1,20 +1,20 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "4.1.0",
+ "version": "4.2.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "İlk açılışta eski sürüm (v3) klasörünü bulup kayıtları önizlemeyle alır; sıfırdan başlama seçeneği",
-  "Kayıtları başka konuma kaydetme ve başka konumdan alma (başka bilgisayarda aynı kayıtlarla devam)",
-  "Rapor panosu: ciro, doluluk, en çok satan film/seans, davetiye kullanımı, salon performansı, haftalık/aylık karşılaştırma",
-  "Hazır raporlar: Günlük kapanış, Aylık özet, Davetiye kullanımı (PDF / Excel / yazdır)",
-  "Satış Kayıt'ta bilet türü adetleri (Tam / Öğrenci / İndirim / Davetiye)",
-  "Görev listesi 2 aylık da oluşturulabilir",
-  "Güncelleme: internetten indir ve kur ya da USB paketiyle; önceki sürüme dönme",
-  "Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu)",
-  "Koltuk tipleri: yataklı ve çift (ikili) koltuk; haritada ve fişte ayrı şekil, koltuk başına ek ücret"
+  "Satış: F1–F5 kısayolları, Adım 1/2/3, daha belirgin seçili koltuk, dolu koltuk ipucu (gişe / Dolu işaretle)",
+  "Basmadan önce kontrol: koltuk ≠ bilet, 'dolu yap' kapalı; isteğe bağlı dolu işaret onayı",
+  "Koltuk farkında birim fiyat; büyük koltuk (dokunmatik) modu; iade nedeni zorunlu",
+  "Rapor panosunda salon ve film filtresi, ortalama bilet fiyatı, boş günler kesik çizgi",
+  "Düzeltmeler: sıfırlanan seansın doluluğu, kapalı koltuk ve çift koltuk, tek sayılı sıra, dolu + yataklı deseni, eksi ek ücret",
+  "Excel fişinde yataklı / çift koltuk şekli; ek ücretler fiyat geçmişinde",
+  "Güncelleme: SHA-256 denetimi, öncesinde kayıt kopyası, internet yoksa USB yönlendirmesi; geçici dosyalar temizlenir",
+  "Hata günlüğü, geçmiş yılları arşivleme, test fişi paketi, görsel envanter V2",
+  "Gece ve Klasik tema iyileştirmeleri; dar pencere düzeni"
  ]
 }

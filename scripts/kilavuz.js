@@ -144,6 +144,8 @@ app.whenReady().then(async () => {
   await step("ayar_salon_tipleri", `go("ayar"); ATAB = "salon"; AHALL = ST().halls[0].id; EH.tool = "pair"; drawSet();`);
   await js(`EH.tool = "seat"`);
   await step("ayar_koltuk_tipleri", `go("ayar"); ATAB = "fiyat"; drawSet(); document.getElementById("st_tk").closest(".sbox").scrollIntoView();`, { el: ".sbox:has(#st_tk)", pad: 6 });
+  await step("ayar_test_paketi", `go("ayar"); ATAB = "yazdir"; drawSet(); document.getElementById("tp_v").click();`);
+  await js(`closeModal()`);
   await step("ayar_yedek_tasi", `(async () => { ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 400)); document.getElementById("dt_x").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#dt_x)", pad: 6 });
   // temalar: aynı satış ekranı üç görünümde
   const satisAyni = `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`;
@@ -179,6 +181,17 @@ app.whenReady().then(async () => {
   const pdf = await pw.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { marginType: "none" } });
   fs.writeFileSync(path.join(ROOT, "docs", "KULLANIM_KILAVUZU.pdf"), pdf); fs.unlinkSync(build); pw.destroy();
   console.log("PDF:", path.join(ROOT, "docs", "KULLANIM_KILAVUZU.pdf"), Math.round(pdf.length / 1024), "KB");
+
+  // görsel envanter (aynı görüntülerle, kodlarıyla)
+  const ehtml = fs.readFileSync(path.join(KDIR, "envanter.html"), "utf8").replace(/\{\{SURUM\}\}/g, pkg.version).replace(/\{\{TARIH\}\}/g, today);
+  const ebuild = path.join(KDIR, ".envanter_build.html"); fs.writeFileSync(ebuild, ehtml);
+  const ew = new BrowserWindow({ show: false, width: 1000, height: 1400, webPreferences: { sandbox: true } });
+  await ew.loadFile(ebuild); await sleep(1200);
+  const emiss = await ew.webContents.executeJavaScript(`[...document.images].filter(i => !i.naturalWidth).map(i => i.getAttribute("src"))`);
+  if (emiss.length) errors.push("envanterde eksik görüntü: " + emiss.join(", "));
+  const epdf = await ew.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { marginType: "none" } });
+  fs.writeFileSync(path.join(ROOT, "docs", "GORSEL_ENVANTER_V2.pdf"), epdf); fs.unlinkSync(ebuild); ew.destroy();
+  console.log("Envanter:", path.join(ROOT, "docs", "GORSEL_ENVANTER_V2.pdf"), Math.round(epdf.length / 1024), "KB");
 
   // kapanış akışı: pencere kapanınca uygulama da kapanır; sonucu önce yaz
   if (errors.length) console.error("\n" + errors.length + " hata:\n" + errors.join("\n")); else console.log("Tamam.");

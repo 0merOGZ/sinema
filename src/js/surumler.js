@@ -1,5 +1,16 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v4.2", t: "Hız, güvenlik ve düzeltmeler", items: [
+    "Satış ekranında F1 yazdır, F2 yeni, F3 seçimi temizle, F4 önizle, F5 son fiş; Adım 1 / 2 / 3 ile grup biletleri",
+    "Seçili koltuk her temada belirgin; dolu koltuğun üzerinde gişeden mi satıldığı, 'Dolu işaretle' mi olduğu görünür",
+    "Basmadan önce kontrol: koltuk ve bilet sayısı tutmazsa ya da 'dolu yap' kapalıysa sorar; isteğe bağlı dolu işaret onayı",
+    "Koltuk farkı birim fiyatıyla ('Yataklı 2 × ₺100'); dokunmatik için büyük koltuk modu; iade nedeni zorunlu",
+    "Rapor panosunda salon ve film filtresi, ortalama bilet fiyatı, satış olmayan günler kesik çizgi",
+    "Düzeltmeler: sıfırlanan / iade edilen seansın eski doluluğu, kapalı koltuğun çift olması, tek sayılı sırada çift geri alma, dolu + yataklı deseni, eksi ek ücret",
+    "Excel fişinde yataklı ve çift koltuk şekli; koltuk ek ücretleri fiyat geçmişinde",
+    "Güncelleme paketinde SHA-256 denetimi; güncelleme ve geri dönüş öncesi kayıt kopyası; internet yoksa USB yönlendirmesi",
+    "Hata günlüğü (dışa aktarılabilir), geçmiş yılları arşivleme, test fişi paketi, görsel envanter V2",
+    "Gece ve Klasik tema iyileştirmeleri, dar pencere düzeni; hesaplama kodu ayrı modüllerde (src/mantik)"] },
   { v: "v4.1", t: "Kayıtlar ve raporlar", items: [
     "İlk açılışta yandaki eski sürüm (v3) klasörünü bulur, kayıtları önizleme ekranıyla alır; istenirse sıfırdan başlanır",
     "Kayıtları başka konuma kaydetme ve başka konumdan alma: başka bilgisayarda aynı kayıtlarla devam",

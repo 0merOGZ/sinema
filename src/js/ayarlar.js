@@ -5,7 +5,7 @@ function drawSet() { $$("#anav button").forEach(b => b.classList.toggle("on", b.
 $$("#anav button").forEach(b => b.onclick = () => { ATAB = b.dataset.a; drawSet(); });
 const box = (title, inner, extra = "") => `<div class="sbox" ${extra}>${title ? `<h3>${title}</h3>` : ""}${inner}</div>`;
 const bind = (sel, ev, fn) => $$(sel).forEach(e => e[ev] = () => fn(e));
-function pushPriceHistory(note) { ST().priceHistory.push({ at: new Date().toISOString(), note, tariffs: clone(ST().tariffs), types: clone(ST().ticketTypes) }); if (ST().priceHistory.length > 300) ST().priceHistory.shift(); }
+function pushPriceHistory(note) { ST().priceHistory.push({ at: new Date().toISOString(), note, tariffs: clone(ST().tariffs), types: clone(ST().ticketTypes), seatTypes: clone(ST().seatTypes) }); if (ST().priceHistory.length > 300) ST().priceHistory.shift(); }
 function refreshBrand() {
   const B = ST().brand; $("#appname").textContent = (B.appName || "Sinema Bilet").toLocaleUpperCase("tr-TR"); $("#branch").textContent = [B.cinema, B.branch].filter(Boolean).join(" · ");
   $("#hlogo").src = LOGO; $("#hlogo").classList.toggle("custom", !!D.meta.customLogo); document.title = B.appName; window.db.setTitle(`${B.appName} — ${B.cinema} ${B.branch}`.trim());
@@ -16,6 +16,7 @@ const AT = {};
 AT.genel = () => {
   const B = ST().brand;
   $("#abody").innerHTML = box("Görünüm (tema)", `<div class="themes">${THEMES.map(t => `<button class="thc ${ST().ui.theme === t.id ? "on" : ""}" data-th="${t.id}"><span class="sw sw-${t.id}"><i></i><i></i><i></i><i></i></span><b>${t.name}${t.id === "sade" ? " <small>(varsayılan)</small>" : ""}</b><span class="small">${t.desc}</span></button>`).join("")}</div>
+     <div class="inl" style="margin-top:12px"><label><input type="checkbox" id="ui_big" ${ST().ui.bigSeats ? "checked" : ""}> Dokunmatik ekran: <b>büyük koltuklar</b> (koltuklar küçülmez; salon sığmazsa harita kaydırılır)</label></div>
      <div class="hint">Tema yalnızca ekran görünümünü değiştirir; fişler ve raporlar her temada aynı (siyah-beyaz) basılır. Seçim kayıtlarla birlikte saklanır.</div>`)
   + box("Marka ve metinler", `<div class="sgrid fl">
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
@@ -29,6 +30,7 @@ AT.genel = () => {
      <div class="hint">Gece yarısından sonraki seanslar (örn. 00:30) ve satışlar bu saate kadar önceki günün kaydına yazılır.</div>`)
   + box("Ekran", `<div class="hint" style="margin-top:0">Program tam ekran (büyütülmüş) açılır. <span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan çık.</div>
      <div class="row2" style="margin-top:10px;max-width:420px"><button class="btn" id="wz_open">İlk kurulum sihirbazını aç</button></div>`);
+  $("#ui_big").onchange = e => { ST().ui.bigSeats = e.target.checked; saveST(); logAct("ayar", `Büyük koltuklar: ${e.target.checked ? "açık" : "kapalı"}`); };
   bind("[data-th]", "onclick", e => { ST().ui.theme = e.dataset.th; saveST(); applyTheme(e.dataset.th); logAct("ayar", `Tema: ${e.dataset.th}`); AT.genel(); });
   bind("[data-b]", "onchange", e => { ST().brand[e.dataset.b] = e.value.trim(); saveST(); refreshBrand(); logAct("ayar", `Marka: ${e.dataset.b} = ${e.value.trim()}`); });
   $("#lg_c").onclick = async () => { const u = await window.db.chooseLogo(); if (u) { LOGO = u; D.meta.customLogo = true; refreshBrand(); AT.genel(); toast("Logo kaydedildi"); logAct("ayar", "Logo değiştirildi"); } };
@@ -46,15 +48,15 @@ AT.fiyat = () => {
      <div class="hint">İlk tür (${esc(T[0] ? T[0].name : "")}) seçilen koltuk sayısına göre otomatik dolar. "Davetiye" her zaman 0 TL'dir ve ayrıca bulunur.</div>`)
   + box("Tarifeler ve fiyatlar", `${`<table class="ed"><thead><tr><th>Tarife adı</th><th>Kısa</th>${T.map(t => `<th>${esc(t.name)} ₺</th>`).join("")}<th></th></tr></thead><tbody>${TR.map(r => `<tr><td><input data-tn="${r.id}" value="${esc(r.name)}"></td><td><input data-ts="${r.id}" value="${esc(r.short || "")}" style="width:70px"></td>${T.map(t => `<td><input class="num" type="number" min="0" step="5" data-pr="${r.id}|${t.id}" value="${(r.prices || {})[t.id] ?? 0}"></td>`).join("")}<td>${TR.length > 1 ? `<button class="btn sm danger" data-tx="${r.id}">Sil</button>` : ""}</td></tr>`).join("")}</tbody></table>`}
      <div class="row2" style="margin-top:8px;max-width:300px"><button class="btn" id="tr_add">＋ Tarife ekle</button></div>`)
-  + box("Koltuk tipleri ve ek ücret", `<table class="ed stbl" style="max-width:760px"><thead><tr><th>Koltuk tipi</th><th>Adı (fişte ve ekranda)</th><th>Ek ücret ₺ / koltuk</th></tr></thead><tbody>${Object.entries(ST().seatTypes).map(([k, v]) => `<tr><td>${ic(k === "pair" ? "pair" : k === "bed" ? "bed" : k === "vip" ? "star" : "access")} <span class="small">${{ vip: "VIP", bed: "Yataklı", pair: "Çift (ikili, birleşik)", dis: "Engelli" }[k]}</span></td><td><input data-stn="${k}" value="${esc(v.name)}"></td><td><input class="num" type="number" step="5" data-ste="${k}" value="${+v.extra || 0}"></td></tr>`).join("")}</tbody></table>
+  + box("Koltuk tipleri ve ek ücret", `<table class="ed stbl" style="max-width:760px"><thead><tr><th>Koltuk tipi</th><th>Adı (fişte ve ekranda)</th><th>Ek ücret ₺ / koltuk</th></tr></thead><tbody>${Object.entries(ST().seatTypes).map(([k, v]) => `<tr><td>${ic(k === "pair" ? "pair" : k === "bed" ? "bed" : k === "vip" ? "star" : "access")} <span class="small">${{ vip: "VIP", bed: "Yataklı", pair: "Çift (ikili, birleşik)", dis: "Engelli" }[k]}</span></td><td><input data-stn="${k}" value="${esc(v.name)}"></td><td><input class="num" type="number" min="0" step="5" data-ste="${k}" value="${Math.max(0, +v.extra || 0)}"></td></tr>`).join("")}</tbody></table>
      <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="st_tk" ${ST().seatTypeOnTicket !== false ? "checked" : ""}> Fişte koltuk tipini yaz (ör. "Çift koltuk: J1-J2 · Yataklı: I5")</label></div>
-     <div class="hint">Ek ücret, bilet fiyatına koltuk başına eklenir ve tutarda ayrı satır olarak görünür (ör. yataklı +₺100). Çift koltuğun iki yarısı birlikte satılır; ek ücret her iki koltuğa uygulanır. Bir koltuk hem yataklı hem çift ise iki fark toplanır. Davetiyeyle girenler farksız koltuklara sayılır; fark ücretli biletlerden alınır. Hangi koltuğun ne olduğu Ayarlar → Salonlar'da işaretlenir.</div>`)
+     <div class="hint">Ek ücret, bilet fiyatına koltuk başına eklenir ve tutarda ayrı satır olarak görünür (ör. yataklı +₺100). Çift koltuğun iki yarısı birlikte satılır; ek ücret her iki koltuğa uygulanır. Bir koltuk hem yataklı hem çift ise iki fark toplanır. Davetiyeyle girenler farksız koltuklara sayılır; fark ücretli biletlerden alınır. Hangi koltuğun ne olduğu Ayarlar → Salonlar'da işaretlenir.${(DEF.seatTypes && Object.values(DEF.seatTypes).some(s => +s.extra)) ? ` <b>Not:</b> şablondaki ek ücretler (${Object.values(DEF.seatTypes).filter(s => +s.extra).map(s => `${esc(s.name)} ${money(s.extra)}`).join(", ")}) örnek fiyattır; kendi fiyatlarınızı girin.` : ""}</div>`)
   + box("Hangi gün hangi tarife?", `<div class="sgrid" style="grid-template-columns:repeat(7,minmax(110px,1fr))">${WEEK.map(d => `<div><div class="small" style="font-weight:700;margin-bottom:4px">${DAYS[d]}</div><select data-dt="${d}">${TR.map(r => `<option value="${r.id}" ${ST().dayTariff[d] === r.id ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></div>`).join("")}</div>
      <div class="hint">Örn. halk günü Çarşamba, hafta sonu Cuma–Cumartesi–Pazar. Satış ekranında gerektiğinde elle başka tarife seçilebilir.</div>`)
   + box("İleri tarihli fiyat değişikliği", `<div class="inl" style="margin-bottom:8px"><span>Geçerlilik başlangıcı</span><input type="date" id="pc_from" style="max-width:180px;flex:none" value="${addDays(today(), 1)}"></div>${ptable(TR, "pc")}
      <div class="row2" style="margin-top:8px;max-width:300px"><button class="btn dark" id="pc_add">Planla</button></div>
      ${ST().priceChanges.length ? `<table class="ed" style="margin-top:12px"><thead><tr><th>Tarih</th><th>Yeni fiyatlar</th><th></th></tr></thead><tbody>${ST().priceChanges.map((p, i) => `<tr><td><b>${dd(p.from)}</b></td><td>${p.tariffs.map(t => `${esc((tariffById(t.id) || {}).name || t.id)}: ${T.map(x => `${esc(x.name)} ${money(t.prices[x.id] || 0)}`).join(", ")}`).join("<br>")}</td><td><button class="btn sm danger" data-pcx="${i}">Kaldır</button></td></tr>`).join("")}</tbody></table>` : `<div class="hint">Planlanmış değişiklik yok. Tarihi gelince fiyatlar kendiliğinden güncellenir.</div>`}`)
-  + box("Fiyat geçmişi", ST().priceHistory.length ? `<table class="ed"><thead><tr><th>Tarih</th><th>Açıklama</th><th>Fiyatlar</th></tr></thead><tbody>${[...ST().priceHistory].reverse().slice(0, 25).map(h => `<tr><td style="white-space:nowrap">${dt(h.at)}</td><td>${esc(h.note)}</td><td class="small">${h.tariffs.map(t => `${esc(t.name)}: ${Object.entries(t.prices).map(([k, v]) => `${esc(((h.types || T).find(x => x.id === k) || { name: k }).name)} ${v}`).join(" / ")}`).join(" · ")}</td></tr>`).join("")}</tbody></table>` : `<div class="hint">Henüz kayıt yok. Her satış, o anki birim fiyatlarıyla kaydedilir; fiyat değişse de eski satış tutarları değişmez.</div>`);
+  + box("Fiyat geçmişi", ST().priceHistory.length ? `<table class="ed"><thead><tr><th>Tarih</th><th>Açıklama</th><th>Fiyatlar</th></tr></thead><tbody>${[...ST().priceHistory].reverse().slice(0, 25).map(h => `<tr><td style="white-space:nowrap">${dt(h.at)}</td><td>${esc(h.note)}</td><td class="small">${h.tariffs.map(t => `${esc(t.name)}: ${Object.entries(t.prices).map(([k, v]) => `${esc(((h.types || T).find(x => x.id === k) || { name: k }).name)} ${v}`).join(" / ")}`).join(" · ")}${h.seatTypes ? `<br>Koltuk farkı: ${Object.values(h.seatTypes).filter(s => +s.extra).map(s => `${esc(s.name)} +${s.extra}`).join(" · ") || "yok"}` : ""}</td></tr>`).join("")}</tbody></table>` : `<div class="hint">Henüz kayıt yok. Her satış, o anki birim fiyatlarıyla kaydedilir; fiyat değişse de eski satış tutarları değişmez.</div>`);
   const chg = note => { pushPriceHistory(note); saveST(); logAct("fiyat", note); };
   bind("[data-tt]", "onchange", e => { const t = T.find(x => x.id === e.dataset.tt); t.name = e.value.trim() || t.name; chg(`Bilet türü adı: ${t.name}`); AT.fiyat(); });
   bind("[data-ttx]", "onclick", e => { const t = T.find(x => x.id === e.dataset.ttx); confirmBox(`"${t.name}" bilet türü silinsin mi? Eski satış kayıtları etkilenmez.`, () => { ST().ticketTypes = T.filter(x => x !== t); chg(`Bilet türü silindi: ${t.name}`); resetCounts(true); AT.fiyat(); }, { yes: "Sil" }); });
@@ -70,7 +72,7 @@ AT.fiyat = () => {
     ST().priceChanges = ST().priceChanges.filter(p => p.from !== from); ST().priceChanges.push({ from, tariffs: tars }); saveST(); logAct("fiyat", `Fiyat değişikliği planlandı: ${dd(from)}`); toast(`${dd(from)} için planlandı`); AT.fiyat(); };
   bind("[data-pcx]", "onclick", e => { ST().priceChanges.splice(+e.dataset.pcx, 1); saveST(); AT.fiyat(); });
   bind("[data-stn]", "onchange", e => { const t = ST().seatTypes[e.dataset.stn]; t.name = e.value.trim() || SEAT_TYPE_DEF[e.dataset.stn].name; saveST(); logAct("fiyat", `Koltuk tipi adı: ${t.name}`); });
-  bind("[data-ste]", "onchange", e => { const t = ST().seatTypes[e.dataset.ste]; t.extra = +e.value || 0; chg(`Koltuk tipi ek ücreti: ${t.name} ${money(t.extra)}`); });
+  bind("[data-ste]", "onchange", e => { const t = ST().seatTypes[e.dataset.ste]; t.extra = Math.max(0, +e.value || 0); e.value = t.extra; chg(`Koltuk tipi ek ücreti: ${t.name} ${money(t.extra)}`); });
   $("#st_tk").onchange = e => { ST().seatTypeOnTicket = e.target.checked; saveST(); };
 };
 
@@ -113,27 +115,8 @@ function vizyonParse(txt) {
   const out = parseVizyon(txt, ST().halls);
   drawVizyon(out);
 }
-/** saf çözümleyici (testlerde de kullanılır): [{hall, name, dur, lang, times[]}] — hall bulunamazsa {missing: no} */
-function parseVizyon(txt, halls) {
-  const LANG = /(?<![\p{L}\d])(tr\s*dublaj|türkçe\s*dublaj|dublaj|türkçe|altyazılı|altyazı|orijinal|orj\.?|dub\.?|alt\.?|2d|3d|imax|4dx)(?![\p{L}\d])/giu;
-  const hallFor = n => halls.find(h => h.no === n) || halls.find(h => new RegExp(`\\b${n}\\b`).test(h.name));
-  const out = []; let curHall = null, curFilm = null;
-  for (let raw of txt.split(/\r?\n/)) {
-    let line = raw.trim(); if (!line) continue;
-    let hm = line.match(/^(?:salon\s*)?(\d{1,2})\s*[|;\t:.)-]\s*(.*)$/i), sm = line.match(/^salon\s*(\d{1,2})\b\s*[:\-–|]?\s*(.*)$/i);
-    if (sm) { curHall = hallFor(+sm[1]) || { missing: +sm[1] }; line = sm[2].trim(); curFilm = null; if (!line) continue; }
-    else if (hm && /\d{1,2}[:.]\d{2}/.test(hm[2]) && !/^\d{1,2}[:.]\d{2}/.test(line)) { curHall = hallFor(+hm[1]) || { missing: +hm[1] }; line = hm[2].trim(); }
-    const times = (line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g) || []).map(normT).filter(Boolean);
-    let rest = line.replace(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g, " ");
-    const durM = rest.match(/(\d{2,3})\s*(?:dk|dak|dakika|min|')\b|\|\s*(\d{2,3})\s*\|/i); let dur = durM ? +(durM[1] || durM[2]) : 0; if (durM) rest = rest.replace(durM[0], " ");
-    const langs = [...new Set((rest.match(LANG) || []).map(x => x.trim()).filter(x => !/^2d$/i.test(x)))]; rest = rest.replace(LANG, " ");
-    let name = rest.replace(/[()\[\]|]+/g, " ").replace(/\s[-–—]\s/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–—:,.]+|[\s\-–—:,.]+$/g, "").trim();
-    if (!times.length) { if (name) curFilm = { name, dur, lang: langs.join(" ") }; continue; }
-    if (!name && curFilm) { name = curFilm.name; dur = dur || curFilm.dur; if (!langs.length && curFilm.lang) langs.push(curFilm.lang); }
-    out.push({ hall: curHall, name, dur, lang: langs.join(" "), times });
-  }
-  return out;
-}
+/** saf çözümleyici: src/mantik/vizyon.js */
+const parseVizyon = MV.parseVizyon;
 function drawVizyon(out) {
   VZ = out.filter(x => x.hall && x.name);
   const miss = out.filter(x => !x.hall || x.hall.missing || !x.name);
@@ -168,23 +151,10 @@ AT.salon = () => {
     saveST(); logAct("salon", "Örnek salonlar eklendi"); AT.salon(); }, { yes: "Ekle", cls: "dark" });
   if (h) drawHallEditor(h);
 };
-function hallClean(h) { const ids = new Set(); hallRows(h).forEach(r => r.cells.forEach(c => c && ids.add(c.id))); for (const k of ["blocked", "vip", "dis", "bed"]) h[k] = (h[k] || []).filter(x => ids.has(x)); h.gaps = (h.gaps || []).filter(g => h.rows.some(r => r.r === g));
-  h.pairs = (h.pairs || []).filter(p => p.length === 2 && ids.has(p[0]) && ids.has(p[1])); }
-/** çift koltuk aracı: koltuğu sağındaki komşusuyla birleştirir; çiftteyse ayırır. true = değişti */
-function togglePair(h, rows, ri, ci) {
-  const c = rows[ri].cells[ci]; if (!c) return "Önce burayı koltuk yapın";
-  const P = h.pairs = h.pairs || [], i = P.findIndex(p => p.includes(c.id)); if (i >= 0) { P.splice(i, 1); return true; }
-  const nb = rows[ri].cells[ci + 1]; if (!nb) return "Çift koltuk için sağındaki hücre de koltuk olmalı (koridor olmamalı)";
-  if (P.some(p => p.includes(nb.id))) return `${nb.id} başka bir çift koltukta`;
-  P.push([c.id, nb.id]); return true;
-}
-/** sıradaki tüm koltukları soldan ikişer ikişer çift yapar (ya da hepsi çiftse çözer) */
-function pairRow(h, rows, ri) {
-  const P = h.pairs = h.pairs || [], cells = rows[ri].cells, ids = cells.filter(Boolean).map(c => c.id);
-  if (ids.length && ids.every(id => P.some(p => p.includes(id)))) { h.pairs = P.filter(p => !ids.includes(p[0])); return; }
-  h.pairs = P.filter(p => !ids.includes(p[0]) && !ids.includes(p[1]));
-  for (let ci = 0; ci < cells.length - 1; ci++) if (cells[ci] && cells[ci + 1]) { h.pairs.push([cells[ci].id, cells[ci + 1].id]); ci++; }
-}
+/* salon yardımcıları: src/mantik/koltuk.js (kapalı koltuk çift olamaz; tek sayılı sırada çift kur / çöz tutarlı) */
+const hallClean = h => MK.cleanHall(h);
+const togglePair = (h, rows, ri, ci) => MK.togglePair(h, ri, ci);
+const pairRow = (h, rows, ri) => MK.pairRow(h, ri);
 function rowNames(n, scheme) { const out = []; for (let i = 0; i < n; i++) out.push(scheme === "num" ? String(i + 1) : i < 26 ? String.fromCharCode(65 + i) : String.fromCharCode(65 + Math.floor(i / 26) - 1) + String.fromCharCode(65 + i % 26)); return out; }
 const schemeOf = h => h.rows.length && /^\d+$/.test(h.rows[h.rows.length - 1].r) ? "num" : "abc";
 function drawHallEditor(h) {
@@ -322,7 +292,11 @@ AT.yazdir = async () => {
      <div class="hint"><b>Excel üzerinden:</b> fiş arka planda Excel ile Windows'un <b>varsayılan yazıcısına</b> basılır (Excel kurulu olmalı). En koyu/net baskıyı verir.<br><b>Doğrudan:</b> Excel gerekmez; fiş aşağıda seçilen yazıcıya Windows'a sormadan basılır. Her ekrandaki "Yazıcı seçerek…" bağlantısı o fişi bir kerelik Windows yazdırma penceresiyle basar.</div>`)
   + box("Doğrudan yazdırma", `<label class="k">Yazıcı</label><div class="inl"><select id="pr" style="min-width:320px"><option value="">Windows varsayılan yazıcısı</option></select><button class="btn sm" id="pr_r">Listeyi yenile</button></div>
      <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="pr_s" ${P.silent ? "checked" : ""}> Sormadan yazdır (sessiz baskı)</label></div>
+     <div class="inl" style="margin-top:6px"><label><input type="checkbox" id="pr_co" ${P.confirmOcc ? "checked" : ""}> Fiş basmadan önce "şu koltuklar dolu işaretlenecek" diye sor</label></div>
+     <div class="hint" style="margin-top:4px">"Yazdırınca koltukları dolu yap" kapalıyken basılan her fişte zaten uyarı çıkar. Koltuk ve bilet sayısı tutmazsa da sorulur.</div>
      <div class="row2" style="margin-top:12px;max-width:640px"><button class="btn dark" id="pt_1">${ic("printer")}Test fişi (doğrudan)</button><button class="btn" id="pt_2">Test fişi (yazıcı seçerek)</button></div>`)
+  + box("Test fişi paketi (yazıcı denemesi)", `<div class="row2" style="max-width:640px"><button class="btn dark" id="tp_p">${ic("printer")}Paketi bas (6 fiş)</button><button class="btn" id="tp_v">${ic("eye")}Ekranda göster</button></div>
+     <div class="hint">Yazıcıyı bir kerede denemek için: 5, 7 ve 9 cm koltuk fişi (yataklı, çift, VIP, engelli ve kapalı koltuklu örnek salon) ile 5 ve 7 cm barkodlu davetiye ve bir kullanım fişi basılır. Küçük yazıların, koltuk şekillerinin ve barkodun okunduğunu kontrol edin (barkodu okuyucuyla deneyin). Kayıtlara hiçbir şey yazılmaz.</div>`)
   + box("Excel ile kontrol", `<div class="row2" style="max-width:640px"><button class="btn" id="xp1">Koltuk fişini Excel'de aç</button><button class="btn" id="xp2">Davetiye fişini Excel'de aç</button></div><div class="hint">Excel'de açılan fişi Dosya → Yazdır ile deneyebilirsiniz. Excel yolu Windows varsayılan yazıcısını kullanır: termal yazıcıyı Windows'ta "Varsayılan" yapın.</div>`);
   drawPM();
   const fill = async () => { const ps = await window.db.printers(); if (!$("#pr")) return; $("#pr").innerHTML = `<option value="">Windows varsayılan yazıcısı${(ps.find(p => p.def) || {}).name ? ` (${esc(ps.find(p => p.def).display)})` : ""}</option>` + ps.map(p => `<option value="${esc(p.name)}" ${P.printer === p.name ? "selected" : ""}>${esc(p.display)}${p.def ? " ★" : ""}</option>`).join("")
@@ -330,17 +304,41 @@ AT.yazdir = async () => {
   fill(); $("#pr_r").onclick = fill;
   $("#pr").onchange = e => { P.printer = e.target.value; saveST(); logAct("ayar", `Yazıcı: ${P.printer || "varsayılan"}`); };
   $("#pr_s").onchange = e => { P.silent = e.target.checked; saveST(); };
+  $("#pr_co").onchange = e => { P.confirmOcc = e.target.checked; saveST(); };
   const test = async dlg => { const h = ST().halls[0]; if (!h) return toast("Önce salon ekleyin"); const html = printDocHTML(seatReceipt({ hall: h, time: "20:00", film: "TEST FİŞİ", seats: [], ticketsText: "Yazıcı testi", totalText: money(0), date: today() }));
     const r = await window.db.printHtml(html, { silent: dlg ? false : P.silent, deviceName: P.printer || undefined, widthMm: tW() }); toast(r.ok ? "Test fişi gönderildi" : "Yazdırılamadı: " + (r.err || "")); };
   $("#pt_1").onclick = () => test(false); $("#pt_2").onclick = () => test(true);
+  $("#tp_v").onclick = () => modal(`<div class="mh"><b>Test fişi paketi</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><div class="tpk">${testPack().map(x => `<div><div class="small">${esc(x.name)}</div><div class="pvbox">${x.inner}</div></div>`).join("")}</div>`, 1100);
+  $("#tp_p").onclick = async () => { const L = testPack(); let ok = 0;
+    for (const [i, x] of L.entries()) { toast(`Test fişi ${i + 1} / ${L.length}: ${x.name}`, 4000);
+      const r = await window.db.printHtml(printDocHTML(x.inner), { silent: P.silent, deviceName: P.printer || undefined, widthMm: x.w * 10 }); if (r && r.ok) ok++; else { toast("Yazdırılamadı: " + ((r && r.err) || ""), 5000); break; } }
+    if (ok) { toast(`${ok} test fişi gönderildi`); logAct("yazdırma", `Test fişi paketi (${ok} fiş)`); } };
   const sh = () => { const h = ST().halls[0]; const c = hallRows(h).flatMap(r => r.cells.filter(Boolean)).slice(3, 5).map(c => c.id); return { hall: h, time: "20:00", film: "Örnek Film (120 dk)", seats: c, ticketsText: "Tam: 2", totalText: money(880), date: today() }; };
   $("#xp1").onclick = async () => { if (!ST().halls[0]) return; const r = await window.db.printExcel("seat", seatExcel(sh()), true); toast(r.ok ? "Excel dosyası açıldı" : "Açılamadı"); };
   $("#xp2").onclick = async () => { const r = await window.db.printExcel("inv", invExcel({ no: "DV-00000", code: "ORNEK47", name: "Örnek Müşteri", persons: 2, remaining: 2, expires: "", createdAt: new Date().toISOString(), uses: [] }), true); toast(r.ok ? "Excel dosyası açıldı" : "Açılamadı"); };
 };
 
+/** test fişi paketi: örnek salonla 5/7/9 cm koltuk fişi + 5/7 cm davetiye + kullanım fişi. Ayarlara ve kayıtlara dokunmaz. */
+function testPack() {
+  const TH = { id: "_test", no: 0, name: "Test Salonu", width: 9, dir: "LTR", stairs: "L", gaps: ["B"],
+    rows: [{ r: "D", cells: "111101111" }, { r: "C", cells: "111101111" }, { r: "B", cells: "111101111" }, { r: "A", cells: "111101111" }],
+    blocked: ["A8"], vip: ["B4"], dis: ["A1"], bed: ["C1", "C2", "C3", "C4"], pairs: [["D1", "D2"], ["D3", "D4"], ["D5", "D6"], ["D7", "D8"]] };
+  const T = ST().ticket, keep = T.width, out = [];
+  const inv = { no: "DV-TEST", code: "TEST4AY", name: "Test Müşteri", persons: 3, remaining: 3, expires: addMonths(today(), 1), createdAt: new Date().toISOString(), uses: [], limit: { days: [], halls: [] } };
+  try {
+    for (const w of [5, 7, 9]) { T.width = w; const seats = ["D3", "D4", "C2", "B4", "B5"], ex = seatExtras(TH, seats, seats.length);
+      out.push({ w, name: `Koltuk fişi ${w} cm`, inner: seatReceipt({ hall: TH, time: "20:00", film: `TEST FİŞİ ${w} cm · Uzun Bir Film Adı: İkinci Bölüm (128 dk)`, seats,
+        ticketsText: countsText({ [types()[0].id]: 3, [(types()[1] || types()[0]).id]: 2 }, 0, "", ex.lines), totalText: money(0), date: today() }) }); }
+    for (const w of [5, 7]) { T.width = w; out.push({ w, name: `Davetiye ${w} cm (barkod)`, inner: invHTML(inv) }); }
+    T.width = 7; const used = { ...inv, remaining: 1, uses: [{ at: new Date().toISOString(), by: "Gişe", n: 2 }] }; out.push({ w: 7, name: "Davetiye kullanım fişi 7 cm", inner: usedHTML(used) });
+  } finally { T.width = keep; }
+  return out;
+}
+
 /* ---------- Yedek & Veri ---------- */
 AT.yedek = async () => {
-  const m = D.meta, bs = await window.db.listBackups();
+  const m = D.meta, bs = await window.db.listBackups(), er = await window.db.errInfo(), arc = await window.db.archiveList();
+  const curY = +today().slice(0, 4), yrs = {}; SALES().forEach(s => { const y = +s.bday.slice(0, 4); if (y < curY) yrs[y] = (yrs[y] || 0) + 1; });
   if (ATAB !== "yedek") return;   // bu arada başka alt sekmeye geçildiyse çizme
   $("#abody").innerHTML = (m.portable ? "" : `<div class="banner red" style="max-width:1200px;margin-bottom:12px">Uygulama klasörüne yazılamıyor (salt okunur konum). Kayıtlar geçici olarak bu bilgisayarda tutuluyor: ${esc(m.dataDir)}. Programı belleğe/yazılabilir bir klasöre kopyalayıp oradan açın.</div>`)
   + box("Kayıtların yeri", `<div class="det" style="grid-template-columns:170px 1fr;margin-top:0"><b>Ana kayıtlar</b><span style="word-break:break-all">${esc(m.dataDir)}</span><b>Yedekler</b><span style="word-break:break-all">${esc(m.backupDir)}</span><b>Bilgisayar</b><span>${esc(m.host)}</span></div>
@@ -350,6 +348,12 @@ AT.yedek = async () => {
      <div class="hint">İsteğe bağlı: bilgisayarın diski, ağ klasörü veya ikinci bir bellek. Klasör o an erişilebilirse yedekler oraya da kopyalanır.</div>`)
   + box("Kayıtları taşı (başka bilgisayar / bellek)", `<div class="row2" style="max-width:760px"><button class="btn dark" id="dt_x">${ic("download")}Kayıtları başka konuma kaydet…</button><button class="btn" id="dt_i">${ic("repeat")}Başka konumdan kayıt al…</button></div>
      <div class="hint"><b>Kaydet:</b> tüm kayıtlar (satışlar, davetiyeler, ayarlar, görevler, notlar, logo, anons sesleri) seçtiğiniz yerde "Sinema Bilet Veri &lt;tarih&gt;" klasörüne kopyalanır. <b>Al:</b> başka bilgisayarda bu klasörü (ya da eski sürümün program klasörünü / Data klasörünü) seçin; önizlemeden sonra kayıtlar bu programa alınır ve aynı kayıtlarla devam edilir. Almadan önce şu anki kayıtların kopyası Yedek klasörüne konur.</div>`)
+  + box("Arşiv (geçmiş yıllar)", `${Object.keys(yrs).length ? `<div class="inl">${Object.keys(yrs).sort().map(y => `<button class="btn sm" data-arc="${y}">${y} yılını arşivle (${yrs[y]} satış)</button>`).join("")}</div>` : `<div class="small">Arşivlenecek geçmiş yıl satışı yok.</div>`}
+     ${arc.length ? `<table class="ed" style="margin-top:10px;max-width:640px"><thead><tr><th>Arşiv</th><th>Satış</th><th>Boyut</th><th></th></tr></thead><tbody>${arc.map(a => `<tr><td><b>${a.year}</b></td><td>${a.n}</td><td>${(a.size / 1024).toFixed(0)} KB</td><td><button class="btn sm" data-arx="${a.year}">${ic("download")}Excel'e aktar</button></td></tr>`).join("")}</tbody></table>` : ""}
+     <div class="hint">Satışlar her fişte tek dosyaya (sales.json) yazılır; yıllar geçtikçe dosya büyür ve yazma yavaşlar. Geçmiş bir yılı arşivlemek o yılın satışlarını <b>Data\\Arsiv\\satis-YIL.json</b> dosyasına taşır: kayıt silinmez, yedeklenir ve buradan Excel'e aktarılabilir; Satış Kayıt ve Rapor ekranları yalnızca arşivlenmemiş yılları gösterir.</div>`)
+  + box("Hata günlüğü", `<div class="inl"><span>${er.count ? `<b>${er.count}</b> kayıt` : "Kayıtlı hata yok."}</span>${er.count ? `<button class="btn sm" id="er_x">${ic("download")}Masaüstüne kaydet</button><button class="btn sm danger" id="er_c">Temizle</button>` : ""}</div>
+     ${er.last.length ? `<pre class="errl">${esc(er.last.join("\n"))}</pre>` : ""}
+     <div class="hint">Beklenmeyen hatalar ve çökmeler <b>Data\\_hata\\hata.log</b> dosyasına yazılır. Bir sorun olursa "Masaüstüne kaydet" ile oluşan dosyayı geliştiriciye gönderin; kişisel kayıt (satış, davetiye) içermez.</div>`)
   + box("Kişisel veriler (KVKK)", `<div class="inl"><span>İşi biten davetiyelerin (kullanıldı, süresi doldu, iptal) telefon numarasını</span><select id="kv_d">${[[30, "30 gün"], [90, "90 gün"], [180, "180 gün"], [365, "1 yıl"], [0, "hiç silme"]].map(([v, l]) => `<option value="${v}" ${ST().privacy.phoneDays === v ? "selected" : ""}>${l}</option>`).join("")}</select><span>sonra sil.</span><button class="btn sm" id="kv_now">Şimdi uygula</button></div>
      <div class="hint">Telefon isteğe bağlıdır; yalnızca gerekliyse alın. Ad, kod ve kullanım bilgileri kayıt için kalır; telefon numarası belirtilen süre sonunda kalıcı olarak silinir (yedeklerden de 12 hafta içinde çıkar). Kayıtlar USB bellekte şifresiz durur: belleği güvenli yerde saklayın.</div>`)
   + box("Excel'e aktar", `<div class="row2" style="max-width:420px"><button class="btn dark" id="ex_o">${ic("download")}Masaüstüne Excel kaydet…</button></div>`)
@@ -360,6 +364,13 @@ AT.yedek = async () => {
   if ($("#b2_x")) $("#b2_x").onclick = () => { ST().backup2 = ""; saveST(); AT.yedek(); };
   $("#ex_o").onclick = () => exportDialog({ period: "m1" });
   $("#dt_x").onclick = exportDataUI; $("#dt_i").onclick = importDataUI;
+  bind("[data-arc]", "onclick", e => { const y = e.dataset.arc; confirmBox(`${y} yılının ${yrs[y]} satışı arşive taşınsın mı?\nKayıtlar silinmez: Data\\Arsiv\\satis-${y}.json dosyasına alınır ve buradan Excel'e aktarılabilir. Satış Kayıt ve Rapor ekranlarında artık görünmez.`, async () => {
+    await flushAll(); await window.db.backupNow(); const rows = SALES().filter(s => s.bday.startsWith(y + "-"));
+    const r = await window.db.archiveWrite(+y, rows); if (!r.ok) return toast("Arşivlenemedi: " + r.err, 6000);
+    D.sales.sales = SALES().filter(s => !s.bday.startsWith(y + "-")); await save("sales", true); logAct("arşiv", `${y}: ${rows.length} satış arşive taşındı`); toast(`${y} arşivlendi (${rows.length} satış)`); AT.yedek(); }, { yes: "Arşivle", cls: "dark" }); });
+  bind("[data-arx]", "onclick", async e => { const a = await window.db.archiveRead(+e.dataset.arx); const r = await window.db.exportXlsx(salesSheets(a.sales), `Arsiv_${e.dataset.arx}`); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); });
+  if ($("#er_x")) $("#er_x").onclick = async () => { const r = await window.db.errExport(); toast(r.ok ? "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop() : "Kaydedilemedi", 4500); };
+  if ($("#er_c")) $("#er_c").onclick = () => confirmBox("Hata günlüğü silinsin mi?", async () => { await window.db.errClear(); AT.yedek(); }, { yes: "Sil" });
   $("#kv_d").onchange = e => { ST().privacy.phoneDays = +e.target.value; saveST(); logAct("ayar", `KVKK: telefon saklama ${e.target.value === "0" ? "süresiz" : e.target.value + " gün"}`); };
   $("#kv_now").onclick = () => { const n = purgePhones(ST().privacy.phoneDays); if (n) { save("invites", true); logAct("kvkk", `${n} davetiyenin telefon numarası silindi`); } toast(n ? `${n} telefon numarası silindi` : "Silinecek telefon numarası yok"); };
   bind("[data-rs]", "onclick", e => confirmBox(`"${e.dataset.rs}" yedeği geri yüklensin mi?\nŞu anki kayıtlar önce ayrıca yedeklenir, sonra yedekteki hâl yüklenir ve program yenilenir.`, async () => {
@@ -382,8 +393,10 @@ AT.guncel = async () => {
   /* paket önizleme + kurulum (USB ya da internet) */
   const showPack = (r, el, how) => {
     if (!r) return;
-    if (!r.ok) { el.innerHTML = `<div class="banner red" style="margin-top:10px">${esc(r.err)}${r.full && r.url ? ` <a class="lnk" id="up_full">İndirme sayfasını aç</a> — tam ZIP'i yeni bir klasöre ayıklayıp açın; ilk açılışta "kayıtlarıyla devam et" deyin.` : ""}</div>`;
-      const a = $("#up_full"); if (a) a.onclick = () => window.db.openExternal(r.url); return; }
+    if (!r.ok) { el.innerHTML = `<div class="banner red" style="margin-top:10px">${esc(r.err)}${r.full && r.url ? ` <a class="lnk" id="up_full">İndirme sayfasını aç</a> — tam ZIP'i yeni bir klasöre ayıklayıp açın; ilk açılışta "kayıtlarıyla devam et" deyin.` : ""}
+        ${r.net ? `<div style="margin-top:6px">İnternet yoksa ya da indirme yarıda kaldıysa <b>USB ile güncelleyebilirsiniz</b>: güncelleme paketini (…_guncelleme.zip) başka bir bilgisayarda indirip belleğe kopyalayın, sonra <a class="lnk" id="up_usb">Güncelleme paketini seç…</a></div>` : ""}</div>`;
+      const a = $("#up_full"); if (a) a.onclick = () => window.db.openExternal(r.url);
+      const u = $("#up_usb"); if (u) u.onclick = () => { const b = $("#up_p"); if (b) { b.scrollIntoView({ block: "center" }); b.click(); } }; return; }
     if (r.none) { el.innerHTML = `<div class="banner" style="margin-top:10px">Henüz yayınlanmış sürüm yok.</div>`; return; }
     if (r.uptodate) { el.innerHTML = `<div class="banner okb" style="margin-top:10px">${ic("check")} Güncelsiniz (kurulu ${esc(r.current)}, son sürüm ${esc(r.latest)}).</div>`; return; }
     el.innerHTML = `<div class="banner ${r.newer >= 0 ? "okb" : ""}" style="margin-top:10px">${ic("update")} <b>${esc(r.file)}</b>: sürüm <b>${esc(r.version)}</b> (kurulu ${esc(r.current)})${r.newer < 0 ? " — <b>bu paket daha eski</b>" : r.newer === 0 ? " — aynı sürüm" : ""}${r.date ? ` · ${esc(r.date)}` : ""}
@@ -420,6 +433,7 @@ function setupWizard(first) {
    <div class="fl"><label>Fişteki karşılama yazısı</label><input id="sw_w" value="${esc(B.welcome)}"></div>
    <label style="display:block;font-size:12px;font-weight:700;color:#6b6b6b;margin:14px 0 6px">SALONLAR</label>
    <div class="seg" id="sw_h" style="grid-template-columns:1fr 1fr"><button data-k="tpl" class="on">Örnek 5 salonla başla<small>Şablon düzen + seanslar</small></button><button data-k="none">Boş başla<small>Salonları sihirbazla ekleyeceğim</small></button></div>
+   <div class="hint">Örnek salonlardaki bilet fiyatları ve koltuk farkları (yataklı, çift koltuk) <b>örnektir</b>; kurulumdan sonra Ayarlar → Fiyat & Tarife'den kendi fiyatlarınızı girin.</div>
    <label style="display:block;font-size:12px;font-weight:700;color:#6b6b6b;margin:14px 0 6px">YAZDIRMA</label>
    <div class="seg" id="sw_p" style="grid-template-columns:1fr 1fr"><button data-k="excel" class="${pmethod() === "excel" ? "on" : ""}">Excel üzerinden<small>Excel kurulu</small></button><button data-k="app" class="${pmethod() === "app" ? "on" : ""}">Doğrudan<small>Excel gerekmez, sormadan basar</small></button></div>
    <div class="row2" style="margin-top:18px"><button class="btn dark big1" id="sw_ok">Kaydet ve başla</button></div>`, 760);

@@ -1,7 +1,7 @@
 {
   "name": "sinema-bilet-workspace",
   "private": true,
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Sinema Bilet — taşınabilir (USB) sinema koltuk fişi, davetiye, görev listesi ve anons uygulaması (Electron)",
   "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
   "license": "PolyForm-Noncommercial-1.0.0",

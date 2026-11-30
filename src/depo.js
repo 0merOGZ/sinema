@@ -49,7 +49,7 @@ function inspectDir(dataDir) {
   return summarize(store, { modified, anons, logo: fs.existsSync(path.join(dataDir, "logo.png")), broken, dataDir });
 }
 
-const SKIP = /^(kilit\.json|_sistem|.*\.tmp|.*\.bozuk-\d+)$/;
+const SKIP = /^(kilit\.json|_sistem|_hata|.*\.tmp|.*\.bozuk-\d+)$/;
 function copyDir(src, dst, overwrite = true) {
   fs.mkdirSync(dst, { recursive: true });
   for (const e of fs.readdirSync(src, { withFileTypes: true })) {
@@ -63,7 +63,7 @@ function copyDir(src, dst, overwrite = true) {
 function replaceData(srcData, dstData) {
   fs.mkdirSync(dstData, { recursive: true });
   for (const f of fs.readdirSync(dstData)) {
-    if (f === "_sistem" || f === "kilit.json") continue;
+    if (f === "_sistem" || f === "_hata" || f === "kilit.json") continue;
     fs.rmSync(path.join(dstData, f), { recursive: true, force: true });
   }
   copyDir(srcData, dstData);

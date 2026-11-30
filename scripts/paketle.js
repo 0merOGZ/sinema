@@ -80,10 +80,13 @@ const GENEL = process.argv.includes("--genel");
     const pack = path.join(ROOT, "release", `Sinema_Bilet_v${appPkg.version}_guncelleme${suffix}.zip`), stage = path.join(DIST, "_guncelleme");
     fs.rmSync(stage, { recursive: true, force: true }); fs.rmSync(pack, { force: true });
     fs.cpSync(appDir, path.join(stage, "app"), { recursive: true });
+    const { hashTree, sha256File } = require(path.join(SRC, "guncelle.js"));
     fs.writeFileSync(path.join(stage, "guncelleme.json"), JSON.stringify({ app: "sinema-bilet", version: appPkg.version, electron: electronVersion,
-      date: new Date().toISOString().slice(0, 10), notes: appPkg.surumNotlari || [] }, null, 2));
+      date: new Date().toISOString().slice(0, 10), notes: appPkg.surumNotlari || [], files: hashTree(path.join(stage, "app")) }, null, 2));
     execFileSync(tar, ["-a", "-c", "-f", pack, "-C", stage, "app", "guncelleme.json"], { stdio: "inherit" });
     fs.rmSync(stage, { recursive: true, force: true });
-    console.log("Güncelleme paketi:", pack);
+    // internetten güncellemede indirilen paketin bütünlüğü bu özetle denetlenir (Releases'a birlikte yüklenir)
+    for (const f of [zip, pack]) fs.writeFileSync(f + ".sha256", `${sha256File(f)}  ${path.basename(f)}\n`);
+    console.log("Güncelleme paketi:", pack, "(+ .sha256)");
   }
 })().catch(e => { console.error(e); process.exit(1); });

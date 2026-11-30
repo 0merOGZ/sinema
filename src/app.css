@@ -461,3 +461,35 @@ body.t-gece .seat.bed.sel{background:#f4f4f2}body.t-gece .seat.bed.sel::before{b
 body.t-gece .seat.pl,body.t-gece .seat.pr{border-bottom-color:#2dd4bf}body.t-gece .egrid .ec.bed{background:#2b2440}
 body.t-klasik .seat.bed.sel{background:var(--red)}
 .stbl input.num{width:110px}
+/* ================= v4.2 ================= */
+/* dolu + yataklı: dolu deseni korunur (Sade, Klasik, Gece) */
+.seat.bed.occ{background:repeating-linear-gradient(135deg,#ddd3f7 0 4px,#fff 4px 8px);color:#8b7fb0}
+body.t-gece .seat.bed.occ{background:repeating-linear-gradient(135deg,#4a3f6b 0 4px,#2b2440 4px 8px);color:#9d93bd}
+/* seçili koltuk her temada belirgin: kalın halka + hafif büyüme */
+.seat.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px #000;transform:scale(1.06);z-index:2}
+body.t-klasik .seat.sel{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--red)}
+body.t-gece .seat.sel{box-shadow:0 0 0 3px #121417,0 0 0 5px #f4f4f2}
+/* lejant dar pencerede alt satıra geçer */
+.legend{flex-wrap:wrap;row-gap:6px;column-gap:12px;max-width:100%}
+/* kısayol etiketi */
+.bigp .kb{font-size:12px;font-weight:700;border:1.5px solid rgba(255,255,255,.6);border-radius:5px;padding:1px 5px;margin-left:6px;opacity:.85}
+/* hızlı adım */
+.allt{flex-direction:column;align-items:stretch}.allt .ar{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.allt button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* pano: satış olmayan gün kesik çizgi */
+.dbars div.z i{background:none;border-top:2px dashed #c9c9c4;min-height:0;height:0!important}
+/* Gece: kontrast (okunabilirlik) ve koyu temaya uygun yeşil */
+body.t-gece{--mute:#b9bec5}
+body.t-gece .times button.past{color:#8f959c}
+body.t-gece :is(.seg button small,.dayb button small,.salons button small,.times button .f,.times button .n){color:#c3c7cd}
+body.t-gece :is(.seg button.on small,.dayb button.on small,.salons button.on small){color:#3a3f47}
+body.t-gece .bigp{background:#23824a}body.t-gece .bigp .kb{border-color:rgba(255,255,255,.45)}
+body.t-gece .btn.green{background:#23824a;border-color:#23824a}
+body.t-gece .dbars div.z i{border-top-color:#4a505a}
+/* Klasik: kırmızı yalnızca ana vurgularda */
+body.t-klasik .card,body.t-klasik .sbox{border-top:1px solid var(--line)}
+body.t-klasik .modes button.on,body.t-klasik .tools button.on,body.t-klasik .chips.tog button.on{background:var(--ink);border-color:var(--ink)}
+body.t-klasik .lbl{color:#a50e25}
+@media (max-width:1180px){.colR{width:268px}.colL{width:232px}.cnt button{width:40px;height:40px}.cnt .v{width:28px;font-size:22px}}pre.errl{font-family:Consolas,monospace;font-size:12px;background:#f6f6f3;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:160px;overflow:auto;white-space:pre-wrap;margin:8px 0 0}body.t-gece pre.errl{background:#16191d}
+.tpk{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;background:#e9e9e6;padding:12px;border-radius:10px}.tpk>div{display:flex;flex-direction:column;gap:6px}
+.pf select{max-width:240px}
