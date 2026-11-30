@@ -8,8 +8,19 @@ const { app, BrowserWindow } = require("electron");
 
 const ROOT = path.join(__dirname, "..");
 const KDIR = path.join(ROOT, "docs", "kilavuz"), IMG = path.join(KDIR, "img");
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "sinema-kilavuz-"));
+const ROOTTMP = fs.mkdtempSync(path.join(os.tmpdir(), "sinema-kilavuz-"));
+const TMP = path.join(ROOTTMP, "Sinema Bilet");                       // program klasörü gibi
 process.env.MSB_BASE = TMP; process.env.MSB_TEST = "1";
+/* yanına örnek bir eski sürüm (v3) klasörü: ilk açılış "kayıtlarla devam et" ekranı ve aktarım böylece denenir */
+(function seedV3() {
+  const d = path.join(ROOTTMP, "Sinema Bilet v3", "Data"), w = (f, o) => { fs.mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); fs.writeFileSync(path.join(d, f), JSON.stringify(o)); };
+  const day = n => { const t = new Date(Date.now() - n * 864e5); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+  const DW = {}; new Function("window", fs.readFileSync(path.join(ROOT, "src", "defaults.js"), "utf8"))(DW);   // v3 biçiminde salonlar
+  w("settings.json", { v: 3, setupDone: true, halls: DW.DEF.halls, tariffs: DW.DEF.tariffs, ticketTypes: DW.DEF.ticketTypes, dayTariff: DW.DEF.dayTariff, brand: { appName: "Sinema Bilet", cinema: "ÖRNEK SİNEMA", branch: "MERKEZ ŞUBE", welcome: "SİNEMAMIZA HOŞ GELDİNİZ", footer: "İyi seyirler!" }, print: { method: "app", printer: "", silent: true } });
+  w("sales.json", { occupied: {}, sales: [7, 6, 5].map((n, i) => ({ id: "v3s" + i, at: new Date(Date.now() - n * 864e5).toISOString(), bday: day(n), okey: `${day(n)}|h1|18:30`, hallId: "h1", hallName: "Salon 1", time: "18:30", film: "",
+    seats: ["C5", "C6"], counts: { tam: 2 }, unit: { tam: 200 }, dav: 0, davCode: "", tariff: "Hafta içi", total: 400 })) });
+  w("invites.json", { seq: 0, tickets: [] }); w("notes.json", {}); w("tasks.json", { staff: [], tasks: [], lists: [], leaves: [], queues: {} }); w("log.json", []);
+})();
 // Bu bilgisayardaki gerçek eski sürüm (v2) kayıtları AppData'dan okunmasın: kılavuzda yalnızca uydurma veri olur
 app.setPath("appData", path.join(TMP, "appdata"));
 fs.rmSync(IMG, { recursive: true, force: true }); fs.mkdirSync(IMG, { recursive: true });
@@ -88,8 +99,18 @@ app.whenReady().then(async () => {
   const size = async (w, h) => { if (mainWin.isMaximized()) mainWin.unmaximize(); if (mainWin.isFullScreen()) mainWin.setFullScreen(false); mainWin.setContentSize(w, h); await sleep(500); };
   await size(1440, 900);
 
-  await step("kurulum", ``);                                   // ilk açılış: kurulum sihirbazı
+  // ilk açılış: kayıt klasörü boş → yandaki v3 klasörü önerilir
+  await step("veri_secim", ``);
+  await step("veri_onizleme", `document.querySelector("#mg .sc.rec").click()`);
+  await js(`document.getElementById("pv_ok").click()`);                      // aktar → sayfa yenilenir
+  await sleep(1500);
+  for (let i = 0; i < 100; i++) { if (await js("typeof D !== 'undefined' && !!D && !!D.settings && !D.meta.empty").catch(() => false)) break; await sleep(150); }
+  await sleep(800);
+  const imp = await js(`SALES().length`);
+  if (imp !== 3) errors.push(`v3 aktarımı: 3 satış beklendi, ${imp} geldi`);
   await js(SEED);
+  await step("kurulum", `setupWizard(true)`);
+  await js(`closeModal()`);
   await step("satis", `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`);
   await step("fis_koltuk", `showPreview(seatReceipt(curReceipt()))`, { el: "#pvbox", pad: 4 });
   await js(`$("#mp").classList.remove("on")`);
@@ -106,10 +127,20 @@ app.whenReady().then(async () => {
   await step("gorev_personel", `GTAB = "personel"; drawGorev();`);
   await step("gorev_seans", `GTAB = "seans"; drawGorev();`);
   await step("anons", `go("anons"); anLog("Anons otomasyonu AÇILDI"); anLog("▶ Salon 1 anonsu çalındı (11:00)"); drawAnons();`);
-  await step("rapor", `go("rapor")`);
-  for (const a of ["genel", "fiyat", "film", "salon", "fis", "yazdir", "yedek", "gecmis"]) {
-    await step("ayar_" + a, `go("ayar"); ATAB = "${a}"; drawSet();${a === "salon" ? ` AHALL = ST().halls[0].id; AT.salon();` : ""}`);
+  await step("rapor_pano", `go("rapor"); RTAB = "pano"; PP = "month"; drawRapor();`);
+  await step("rapor_karsilastirma", `document.querySelector("#rp_pano .cmpt").scrollIntoView()`, { el: "#rp_pano .cmpt", pad: 14 });
+  await step("rapor", `RTAB = "aylik"; drawRapor(); document.getElementById("rapor").scrollTop = 0;`);
+  await step("rapor_hazir", `RTAB = "hazir"; drawRapor();`);
+  await step("rapor_gunluk", `document.querySelector('[data-rp="gun"][data-o="pv"]').click()`);
+  await js(`closeModal()`);
+  for (const a of ["genel", "fiyat", "film", "salon", "fis", "yazdir", "yedek", "guncel", "gecmis"]) {
+    await step("ayar_" + a, `go("ayar"); ATAB = "${a}"; ${a === "guncel" ? "D.meta.packaged = true; " : ""}drawSet();${a === "salon" ? ` AHALL = ST().halls[0].id; AT.salon();` : ""}`);
   }
+  await step("ayar_yedek_tasi", `(async () => { ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 400)); document.getElementById("dt_x").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#dt_x)", pad: 6 });
+  // temalar: aynı satış ekranı üç görünümde
+  const satisAyni = `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`;
+  for (const t of ["klasik", "gece"]) await step("tema_" + t, `applyTheme("${t}"); ${satisAyni}`);
+  await js(`applyTheme("sade")`);
   await step("hakkinda", `showAbout()`);
   await js(`closeModal()`);
   await size(1280, 800);
@@ -131,8 +162,9 @@ app.whenReady().then(async () => {
   const missing = await pw.webContents.executeJavaScript(`[...document.images].filter(i => !i.naturalWidth).map(i => i.getAttribute("src"))`);
   if (missing.length) errors.push("kılavuzda eksik görüntü: " + missing.join(", "));
   // içindekiler sayfa numaraları + sayfadan taşan içerik denetimi
-  const over = await pw.webContents.executeJavaScript(`(() => { const pages = [...document.querySelectorAll(".page")];
-    document.querySelectorAll(".toc a[data-to]").forEach(a => { a.querySelector(".p").textContent = pages.indexOf(document.getElementById(a.dataset.to)) + 1; });
+  const over = await pw.webContents.executeJavaScript(`(() => { const pages = [...document.querySelectorAll(".page")], secs = [...document.querySelectorAll(".page.sec")];
+    const toc = document.querySelector(".toc");
+    if (toc) toc.innerHTML = secs.map((p, i) => '<a href="#' + p.id + '"><b>' + String(i + 1).padStart(2, "0") + '</b><span class="t">' + p.querySelector("h2").textContent + '</span><span class="p">' + (pages.indexOf(p) + 1) + '</span></a>').join("");
     return pages.map((p, i) => { const f = p.querySelector(".pf"), last = [...p.children].filter(c => c !== f).pop();
       return last && f && last.getBoundingClientRect().bottom > f.getBoundingClientRect().top - 2 ? (p.id || "sayfa " + (i + 1)) : null; }).filter(Boolean); })()`);
   if (over.length) errors.push("sayfadan taşan içerik: " + over.join(", "));
@@ -142,6 +174,6 @@ app.whenReady().then(async () => {
 
   // kapanış akışı: pencere kapanınca uygulama da kapanır; sonucu önce yaz
   if (errors.length) console.error("\n" + errors.length + " hata:\n" + errors.join("\n")); else console.log("Tamam.");
-  app.on("will-quit", () => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch (e) {} if (errors.length) app.exit(1); });
+  app.on("will-quit", () => { try { fs.rmSync(ROOTTMP, { recursive: true, force: true }); } catch (e) {} if (errors.length) app.exit(1); });
   mainWin.close();
 }).catch(e => { console.error(e); app.exit(1); });

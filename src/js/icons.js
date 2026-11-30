@@ -38,8 +38,17 @@ const ICONS = {
   update: '<path d="M12 4v10M8 10l4 4 4-4"/><path d="M4.5 15v3.5a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',
   shield: '<path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/>',
 };
-const ic = (name, cls = "") => `<svg class="svgi ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;
+/* "Klasik" tema: v2/v3'teki emoji ikonları */
+const EMOJI = { ticket: "🎟", list: "📋", mail: "➕", check: "✔", archive: "🗂", tasks: "🧹", sound: "🔊", chart: "📊", settings: "⚙", info: "ⓘ", more: "⋯", down: "▾",
+  printer: "🖨", eye: "👁", repeat: "↻", plus: "＋", minus: "－", download: "⬇", trash: "🗑", note: "📝", pointer: "👆", slash: "／", calendar: "📅", users: "👥",
+  film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡" };
+let ICONSET = "svg";
+const icInner = (name, cls = "") => ICONSET === "emoji" && EMOJI[name] ? `<span class="emo ${cls}" aria-hidden="true">${EMOJI[name]}</span>`
+  : `<svg class="svgi ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;
+/* her ikon bir kapta durur; tema değişince kabın içi yeniden çizilir */
+const ic = (name, cls = "") => `<span class="icx" data-ic="${name}" data-c="${cls}">${icInner(name, cls)}</span>`;
 function hydrateIcons(root = document) { root.querySelectorAll("i.ic[data-ic]").forEach(el => { el.outerHTML = ic(el.dataset.ic, el.className.replace(/\bic\b/, "").trim()); }); }
+function setIconSet(set) { ICONSET = set; document.querySelectorAll(".icx[data-ic]").forEach(el => { el.innerHTML = icInner(el.dataset.ic, el.dataset.c || ""); }); }
 /** CSS maskeleri için (koltuk üstündeki VIP / engelli işareti) data-URI */
 const icURI = name => `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`)}")`;
 hydrateIcons();

@@ -30,8 +30,8 @@ const freqText = t => { const f = t.freq || {};
   return `Haftada ${f.n || 1} kez (${weeklyDays(f.n || 1).map(d => DSH[d]).join(", ")})`; };
 const poolText = t => [...(t.pool.groups || []).map(g => `[${g}]`), ...(t.pool.staff || []).map(sName)].join(", ") || "—";
 function syncQueue(t) { const pool = poolOf(t), q = (TK().queues[t.id] || []).filter(id => pool.includes(id)); pool.forEach(id => { if (!q.includes(id)) q.push(id); }); TK().queues[t.id] = q; return q; }
-/** liste bitişi: "m" = 1 ay (31 Ocak → 27 Şubat; ay sonu taşmaz), aksi hâlde gün sayısı */
-function listEnd(from, len) { return len === "m" ? addDays(addMonths(from, 1), -1) : addDays(from, +len - 1); }
+/** liste bitişi: "m" = 1 ay, "m2" = 2 ay (ay sonu taşmaz: 31 Ocak + 1 ay → 27 Şubat), aksi hâlde gün sayısı */
+function listEnd(from, len) { const mm = /^m(\d*)$/.exec(len); return mm ? addDays(addMonths(from, +(mm[1] || 1)), -1) : addDays(from, +len - 1); }
 function generate(from, len) {
   const to = listEnd(from, len), before = clone(TK().queues), assign = {}, load = {};
   for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -59,7 +59,7 @@ function gListe() {
   const nextFrom = last ? addDays(last.to, 1) : addDays(today(), (8 - dow(today())) % 7 || 0);
   const can = TK().tasks.length && TK().staff.length;
   $("#gbody").innerHTML = `<div class="sbox" style="max-width:none"><div class="inl"><b>Yeni liste:</b><span>Başlangıç</span><input type="date" id="g_from" value="${nextFrom}" style="max-width:170px;flex:none">
-     <div class="seg" id="g_len" style="grid-template-columns:repeat(3,90px)"><button data-l="7" class="on">1 hafta</button><button data-l="14">2 hafta</button><button data-l="m">1 ay</button></div>
+     <div class="seg" id="g_len" style="grid-template-columns:repeat(4,86px)"><button data-l="7" class="on">1 hafta</button><button data-l="14">2 hafta</button><button data-l="m">1 ay</button><button data-l="m2">2 ay</button></div>
      <button class="btn dark" id="g_gen" ${can ? "" : "disabled"}>Listeyi oluştur</button>${can ? "" : `<span class="small">Önce Personel ve Görevler ekleyin.</span>`}</div>
      <div class="hint">Dağıtım sıralı ve adildir: herkes sırayla görev alır, izinli kişi atlanır ve sırası korunur. Yeni liste, önceki listenin kaldığı yerden devam eder. Aynı gün bir kişiye mümkünse tek görev verilir.</div></div>
    ${lists.length ? `<div class="gtop"><span>Liste:</span><select id="g_sel">${[...lists].reverse().map(l => `<option value="${l.id}" ${l.id === GLIST ? "selected" : ""}>${dd(l.from)} – ${dd(l.to)}</option>`).join("")}</select>
@@ -72,7 +72,8 @@ function gListe() {
   if (!L) return;
   $("#g_sel").onchange = e => { GLIST = e.target.value; gListe(); };
   $("#g_per").onchange = e => { GPERSON = e.target.value; gListe(); };
-  $("#g_pr").onclick = () => printA4(a4Doc(listHTML(L, true), Object.keys(L.assign).length > 16 ? "table{font-size:8pt}th,td{padding:.5mm 1.2mm}.bx{width:3.2mm;height:3.2mm}" : ""));
+  const nd = Object.keys(L.assign).length;
+  $("#g_pr").onclick = () => printA4(a4Doc(listHTML(L, true), nd > 40 ? "table{font-size:7pt}th,td{padding:.3mm 1mm}.bx{width:2.8mm;height:2.8mm}" : nd > 16 ? "table{font-size:8pt}th,td{padding:.5mm 1.2mm}.bx{width:3.2mm;height:3.2mm}" : ""));
   $("#g_xl").onclick = async () => { const r = await window.db.exportXlsx(listSheets(L), `Gorev_Listesi_${L.from}`); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); };
   $("#g_del").onclick = () => confirmBox(`${dd(L.from)} – ${dd(L.to)} listesi silinsin mi?${L === last ? "\nSıralama bu listeden önceki hâline döner." : ""}`, () => {
     if (L === last && L.queuesBefore) TK().queues = L.queuesBefore; TK().lists = lists.filter(x => x !== L); GLIST = null; saveTK(); logAct("görev", `Liste silindi ${dd(L.from)}`); gListe(); }, { yes: "Sil" });

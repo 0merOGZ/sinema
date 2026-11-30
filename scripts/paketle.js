@@ -48,9 +48,12 @@ const GENEL = process.argv.includes("--genel");
   // Sinemaya özel şablon
   const appDir = path.join(target, "resources", "app");
   if (!GENEL && fs.existsSync(OZEL)) {
+    const files = [];
     for (const f of ["defaults.js", "logo.png"]) {
-      if (fs.existsSync(path.join(OZEL, f))) { fs.copyFileSync(path.join(OZEL, f), path.join(appDir, f)); console.log("Özel dosya eklendi:", f); }
+      if (fs.existsSync(path.join(OZEL, f))) { fs.copyFileSync(path.join(OZEL, f), path.join(appDir, f)); files.push(f); console.log("Özel dosya eklendi:", f); }
     }
+    // işaret: genel güncelleme paketi (USB ya da internet) kurulurken bu dosyalar korunur
+    fs.writeFileSync(path.join(appDir, "ozel.json"), JSON.stringify({ files }));
   } else console.log("Genel şablonla paketlendi.");
 
   // Taşınabilir yapı: exe'nin yanında boş Data\ ve Yedek\ klasörleri + PDF kılavuz + lisans
@@ -64,12 +67,23 @@ const GENEL = process.argv.includes("--genel");
   console.log("Hazır:", target);
 
   if (process.argv.includes("--zip")) {
-    const zip = path.join(ROOT, "release", `Sinema_Bilet_v${appPkg.version}_Windows${GENEL || !fs.existsSync(OZEL) ? "" : "_ozel"}.zip`);
+    const suffix = GENEL || !fs.existsSync(OZEL) ? "" : "_ozel";
+    const zip = path.join(ROOT, "release", `Sinema_Bilet_v${appPkg.version}_Windows${suffix}.zip`);
     fs.mkdirSync(path.dirname(zip), { recursive: true });
     fs.rmSync(zip, { force: true });
     // Windows 10+ ile gelen bsdtar standart (/ ayraçlı) zip yazar; PowerShell 5 Compress-Archive \ kullanır
     const tar = process.platform === "win32" ? path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe") : "bsdtar";
     execFileSync(tar, ["-a", "-c", "-f", zip, "-C", DIST, APP_NAME], { stdio: "inherit" });
     console.log("Zip:", zip);
+
+    // İnternetsiz (USB) güncelleme paketi: yalnızca resources\app + guncelleme.json (~1 MB)
+    const pack = path.join(ROOT, "release", `Sinema_Bilet_v${appPkg.version}_guncelleme${suffix}.zip`), stage = path.join(DIST, "_guncelleme");
+    fs.rmSync(stage, { recursive: true, force: true }); fs.rmSync(pack, { force: true });
+    fs.cpSync(appDir, path.join(stage, "app"), { recursive: true });
+    fs.writeFileSync(path.join(stage, "guncelleme.json"), JSON.stringify({ app: "sinema-bilet", version: appPkg.version, electron: electronVersion,
+      date: new Date().toISOString().slice(0, 10), notes: appPkg.surumNotlari || [] }, null, 2));
+    execFileSync(tar, ["-a", "-c", "-f", pack, "-C", stage, "app", "guncelleme.json"], { stdio: "inherit" });
+    fs.rmSync(stage, { recursive: true, force: true });
+    console.log("Güncelleme paketi:", pack);
   }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><title>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</title>
 <style>
 @page{size:A4;margin:0}
@@ -55,6 +55,9 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 .card{border:.3mm solid #ddd;border-radius:2.5mm;padding:3mm 3.5mm}
 .card b{display:block;margin-bottom:1mm}
 .new{display:inline-block;background:#c8102e;color:#fff;font-size:7.5pt;font-weight:800;border-radius:1mm;padding:0 1.3mm;vertical-align:1mm;letter-spacing:.2mm}
+.page.sec{counter-increment:page sec}.ph .no:empty::before{content:counter(sec,decimal-leading-zero)}body{counter-reset:page sec}
+.shot.mid{width:80%;margin-left:auto;margin-right:auto}.two.sv h3{margin:2.5mm 0 1mm;font-size:10.5pt}.two.sv li{margin-bottom:.6mm}.two.sv ul{margin-bottom:1mm}
+.toc{font-size:9.4pt}.toc a{padding:.75mm 0}
 </style></head>
 <body>
 
@@ -63,9 +66,9 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <img class="logo" src="../../src/logo.png" alt="">
   <div class="tag">KULLANIM KILAVUZU</div>
   <h1>SİNEMA <span>BİLET</span> v{{SURUM}}</h1>
-  <div class="sub">Sinema koltuk fişi, davetiye, görev listesi ve anons sistemi<br>USB bellekten çalışır · İnternet gerekmez</div>
+  <div class="sub">Sinema koltuk fişi, davetiye, görev listesi, anons ve rapor sistemi<br>USB bellekten çalışır · Kurulum ve internet gerekmez</div>
   <img class="shotc" src="img/satis.png" alt="">
-  <div class="chips"><span>Satış</span><span>Davetiye</span><span>Görev listesi</span><span>Anons</span><span>Rapor</span><span>Yedek</span><span>KVKK</span></div>
+  <div class="chips"><span>Satış</span><span>Davetiye</span><span>Görev listesi</span><span>Anons</span><span>Rapor panosu</span><span>Kayıt taşıma</span><span>USB güncelleme</span><span>KVKK</span></div>
   <div class="bot"><span>Sürüm {{SURUM}} · {{TARIH}}</span><span>Geliştiren: Ömer Yasir Oğuz · omeryasiroguz.com</span></div>
 </div><div class="bar"></div></div>
 
@@ -73,49 +76,20 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 <div class="page">
   <div class="ph"><span class="no">—</span><h2>Hakkında</h2></div>
   <div class="grid3">
-    <div class="card"><b>Amaç</b>Ticari bir ürün değildir, para kazanma amacı taşımaz. Gişe, davetiye, görev ve anons işlerini hızlandırmak, hataları azaltmak ve verimliliği artırmak için geliştirilmiştir.</div>
+    <div class="card"><b>Amaç</b>Ticari bir ürün değildir, para kazanma amacı taşımaz. Sinema gişesinde çalışırken gişe, davetiye, görev ve anons işlerini hızlandırmak, hataları azaltmak ve verimliliği artırmak için geliştirilmiştir.</div>
     <div class="card"><b>Yapay zekâ</b>Uygulamanın ve bu kılavuzun tasarımında ve hazırlanmasında yapay zekâ (AI) desteği kullanılmıştır.</div>
     <div class="card"><b>Lisans</b>PolyForm Noncommercial 1.0.0: ticari olmayan amaçlarla ücretsiz kullanılabilir, değiştirilebilir ve paylaşılabilir; satılamaz.</div>
   </div>
   <div class="box info" style="margin-top:4mm"><b class="t">Geliştiren</b><span style="font-size:15pt;font-weight:800">Ömer Yasir Oğuz</span> · iletişim ve iş birliği için <a href="https://omeryasiroguz.com/">omeryasiroguz.com</a> · kaynak kod: <a href="https://github.com/0merOGZ/sinema">github.com/0merOGZ/sinema</a></div>
-  <h3 style="margin-top:7mm">İçindekiler</h3>
-  <div class="toc">
-    <a href="#s01" data-to="s01"><b>01</b><span class="t">Sistem gereksinimleri</span><span class="p"></span></a>
-    <a href="#s02" data-to="s02"><b>02</b><span class="t">Kurulum ve klasör yapısı</span><span class="p"></span></a>
-    <a href="#s03" data-to="s03"><b>03</b><span class="t">v3'ten v4'e geçiş (USB bellek)</span><span class="p"></span></a>
-    <a href="#s04" data-to="s04"><b>04</b><span class="t">Başka bilgisayarlar · v2 aktarımı</span><span class="p"></span></a>
-    <a href="#s05" data-to="s05"><b>05</b><span class="t">İlk açılış</span><span class="p"></span></a>
-    <a href="#s06" data-to="s06"><b>06</b><span class="t">Ekran ve menü</span><span class="p"></span></a>
-    <a href="#s07" data-to="s07"><b>07</b><span class="t">Satış — koltuk fişi</span><span class="p"></span></a>
-    <a href="#s08" data-to="s08"><b>08</b><span class="t">Satış — düğmeler ve fiş</span><span class="p"></span></a>
-    <a href="#s09" data-to="s09"><b>09</b><span class="t">Satış kayıt ve iade</span><span class="p"></span></a>
-    <a href="#s10" data-to="s10"><b>10</b><span class="t">Davetiye oluşturma</span><span class="p"></span></a>
-    <a href="#s11" data-to="s11"><b>11</b><span class="t">Davetiye kullanma</span><span class="p"></span></a>
-    <a href="#s12" data-to="s12"><b>12</b><span class="t">Davetiye kayıtları</span><span class="p"></span></a>
-    <a href="#s13" data-to="s13"><b>13</b><span class="t">Görev listesi</span><span class="p"></span></a>
-    <a href="#s14" data-to="s14"><b>14</b><span class="t">Görev tanımları ve personel</span><span class="p"></span></a>
-    <a href="#s15" data-to="s15"><b>15</b><span class="t">Seans görev listesi</span><span class="p"></span></a>
-    <a href="#s16" data-to="s16"><b>16</b><span class="t">Anons</span><span class="p"></span></a>
-    <a href="#s17" data-to="s17"><b>17</b><span class="t">Aylık rapor</span><span class="p"></span></a>
-    <a href="#s18" data-to="s18"><b>18</b><span class="t">Ayarlar — Genel</span><span class="p"></span></a>
-    <a href="#s19" data-to="s19"><b>19</b><span class="t">Ayarlar — Fiyat & Tarife</span><span class="p"></span></a>
-    <a href="#s20" data-to="s20"><b>20</b><span class="t">Ayarlar — Film & Seans</span><span class="p"></span></a>
-    <a href="#s21" data-to="s21"><b>21</b><span class="t">Ayarlar — Salonlar</span><span class="p"></span></a>
-    <a href="#s22" data-to="s22"><b>22</b><span class="t">Ayarlar — Fiş & Mola</span><span class="p"></span></a>
-    <a href="#s23" data-to="s23"><b>23</b><span class="t">Yazdırma ayarı</span><span class="p"></span></a>
-    <a href="#s24" data-to="s24"><b>24</b><span class="t">Kayıtlar, yedek ve KVKK</span><span class="p"></span></a>
-    <a href="#s25" data-to="s25"><b>25</b><span class="t">Güncelleme ve Hakkında</span><span class="p"></span></a>
-    <a href="#s26" data-to="s26"><b>26</b><span class="t">Sorun giderme ve kısayollar</span><span class="p"></span></a>
-    <a href="#s27" data-to="s27"><b>27</b><span class="t">v4'te neler değişti?</span><span class="p"></span></a>
-  </div>
-  <div class="box warn" style="margin-top:6mm"><b class="t">Bu kılavuz hakkında</b>Ekran görüntüleri uydurma örnek verilerle hazırlanmıştır; film, kişi ve sinema adları gerçek değildir. Uygulamadaki adlar, fiyatlar ve salonlar sizin ayarlarınıza göre görünür. Sayfa numaraları kapaktan başlar; PDF görüntüleyicideki sayfa numarasıyla aynıdır.</div>
+  <h3 style="margin-top:4mm">İçindekiler</h3>
+  <div class="toc"></div>
+  <div class="box warn" style="margin-top:3mm;font-size:9pt"><b class="t">Bu kılavuz hakkında</b>Ekran görüntüleri uydurma örnek verilerle hazırlanmıştır; adlar, fiyatlar ve salonlar sizin ayarlarınıza göre görünür. Sayfa numaraları kapaktan başlar.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 01 -->
-<div class="page" id="s01">
-  <div class="ph"><span class="no">01</span><h2>Sistem gereksinimleri</h2></div>
-  <p class="lead">Program kurulum istemez; USB bellekten veya bilgisayardaki herhangi bir yazılabilir klasörden çalışır. İnternet gerekmez (yalnızca isteğe bağlı güncelleme kontrolü internet kullanır).</p>
+<div class="page sec" id="gereksinim">
+  <div class="ph"><span class="no"></span><h2>Sistem gereksinimleri</h2></div>
+  <p class="lead">Program kurulum istemez; USB bellekten veya bilgisayardaki herhangi bir yazılabilir klasörden çalışır. İnternet gerekmez (yalnızca isteğe bağlı "Yeni sürüm var mı?" kontrolü internet kullanır).</p>
   <table>
     <tr><th style="width:42mm">Bileşen</th><th>Gereksinim</th></tr>
     <tr><td><b>Windows</b></td><td>Windows 10 veya 11, <b>64 bit (x64) zorunlu</b>. 32 bit Windows, Windows 7/8 ve Mac desteklenmez.</td></tr>
@@ -124,24 +98,23 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
     <tr><td><b>USB bellek</b></td><td>En az 4 GB, önerilen 8 GB ve USB 3.0. Program yaklaşık 230 MB; kayıtlar yılda birkaç MB büyür. NTFS veya exFAT önerilir.</td></tr>
     <tr><td><b>Ekran</b></td><td>En az 1366 × 768, önerilen 1920 × 1080. Dokunmatik ekranla rahat kullanılır; klavye ve fareyle de tümüyle kullanılabilir.</td></tr>
     <tr><td><b>Fiş yazıcı</b></td><td>Termal fiş yazıcı, 58 veya 80 mm rulo. Sürücüsü Windows'a kurulu olmalı.</td></tr>
-    <tr><td><b>Microsoft Excel</b></td><td>İsteğe bağlı. Yalnızca "Excel üzerinden" yazdırma yöntemi için gerekir. "Doğrudan" yöntemde gerekmez.</td></tr>
+    <tr><td><b>Microsoft Excel</b></td><td>İsteğe bağlı. Yalnızca "Excel üzerinden" yazdırma yöntemi için gerekir. "Doğrudan" yöntemde ve Excel dosyası kaydetmede gerekmez.</td></tr>
     <tr><td><b>Ses · barkod</b></td><td>Anons için hoparlör. Barkod okuyucu isteğe bağlı (USB, klavye gibi çalışan her model).</td></tr>
   </table>
   <div class="box info"><b class="t">64 bit mi?</b>Windows'ta Ayarlar → Sistem → Hakkında ekranında "Sistem türü: 64 bit işletim sistemi, x64 tabanlı işlemci" yazmalıdır.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 02 -->
-<div class="page" id="s02">
-  <div class="ph"><span class="no">02</span><h2>Kurulum ve klasör yapısı</h2></div>
+<div class="page sec" id="kurulum">
+  <div class="ph"><span class="no"></span><h2>Kurulum ve klasör yapısı</h2></div>
   <p class="lead">Kurulum yoktur: ZIP'i ayıklayın, klasörü belleğe kopyalayın, çalıştırın.</p>
   <ol class="steps">
     <li>ZIP dosyasına sağ tıklayın → <b>Tümünü ayıkla</b>. Program ZIP'in içinden çalıştırılmamalıdır.</li>
-    <li>Çıkan <b>Sinema Bilet</b> klasörünü olduğu gibi USB belleğe (veya yazılabilir bir klasöre) kopyalayın.</li>
-    <li>Klasördeki <b>Sinema Bilet.exe</b> dosyasına çift tıklayın.</li>
+    <li>Çıkan <b>Sinema Bilet</b> klasörünü olduğu gibi USB belleğe (veya yazılabilir bir klasöre) kopyalayın. Eski sürüm kullanıyorsanız <b>eski klasörün yanına</b> koyun.</li>
+    <li>Klasördeki <b>Sinema Bilet.exe</b> dosyasına çift tıklayın. İlk açılışta kayıtlarla nasıl başlayacağınızı sorar (sonraki sayfalar).</li>
     <li>İsterseniz exe'ye sağ tıklayıp masaüstüne kısayol oluşturun (her bilgisayarda bir kez).</li>
   </ol>
-  <div class="box red"><b class="t">Windows "Bilgisayarınız korundu" derse (SmartScreen)</b>Program dijital olarak imzalı olmadığı için Windows ilk açılışta mavi bir uyarı gösterebilir. Bu bir hata değildir: <b>Ek bilgi → Yine de çalıştır</b> deyin; aynı bilgisayarda bir daha sorulmaz. Antivirüs programı exe'yi engellerse <b>Sinema Bilet</b> klasörünü antivirüste "istisna / güvenilir" listesine ekleyin. Programı yalnızca güvendiğiniz kaynaktan (GitHub sürümler sayfası veya sizin verdiğiniz bellek) alın.</div>
+  <div class="box red"><b class="t">Windows "Bilgisayarınız korundu" derse (SmartScreen)</b>Program dijital olarak imzalı olmadığı için Windows ilk açılışta mavi bir uyarı gösterebilir. Bu bir hata değildir: <b>Ek bilgi → Yine de çalıştır</b> deyin; aynı bilgisayarda bir daha sorulmaz. Antivirüs exe'yi engellerse <b>Sinema Bilet</b> klasörünü antivirüste "istisna / güvenilir" listesine ekleyin. Programı yalnızca güvendiğiniz kaynaktan alın.</div>
   <div class="two">
     <div><h3>Klasör yapısı</h3>
 <pre class="tree">Sinema Bilet\
@@ -157,6 +130,7 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 │  ├─ logo.png        (kendi logonuz)
 │  └─ anons\          anons sesleri
 ├─ Yedek\             ← otomatik yedekler
+│  └─ Surum\          eski program sürümleri
 └─ resources\, locales\ … program dosyaları</pre></div>
     <div><h3>Her şey bellekte</h3><p>Kayıtlar, ayarlar, logo ve anons sesleri programın yanındaki <b>Data</b> klasöründe durur. Belleği hangi bilgisayara takarsanız kayıtlar onunla gelir; sürücü harfi değişse de program çalışır.</p>
       <h3>Kısayollar bilgisayara aittir</h3><p>Masaüstü kısayolu o bilgisayarda durur ve bir sürücü harfini gösterir (ör. <code>E:\</code>). Başka bilgisayarda harf farklıysa kısayolu orada yeniden oluşturun ya da exe'yi bellekten açın.</p></div>
@@ -164,52 +138,63 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 03 -->
-<div class="page" id="s03">
-  <div class="ph"><span class="no">03</span><h2>v3'ten v4'e geçiş (USB bellek)</h2></div>
-  <p class="lead">Bellekte v3 kullanıyorsanız kayıtlarınız <code>Max Sinema Bilet\Data</code> klasöründedir. v4 aynı kayıt biçimini okur; yapmanız gereken, <b>Data</b> ve <b>Yedek</b> klasörlerinin içini yeni programın yanına taşımaktır. Yaklaşık 5 dakika sürer.</p>
-  <ol class="steps">
-    <li><b>v3'ü kapatın</b> ve "Tüm kayıtlar kaydedildi" mesajını bekleyin. Program açıkken kopyalama yapmayın.</li>
-    <li><b>Güvenlik kopyası alın:</b> bellekteki <code>Max Sinema Bilet\Data</code> ve <code>Max Sinema Bilet\Yedek</code> klasörlerini bilgisayarın masaüstüne kopyalayın. (Bir şey ters giderse buradan geri dönersiniz.)</li>
-    <li>v4 ZIP'ini bilgisayarda ayıklayın; <b>Sinema Bilet</b> klasörü çıkar. Bu klasörü belleğe, eski <b>Max Sinema Bilet</b> klasörünün <b>yanına</b> kopyalayın.</li>
-    <li>Eski <code>Max Sinema Bilet\Data</code> klasörünün <b>içindeki her şeyi</b> seçip (Ctrl+A → Ctrl+C) yeni <code>Sinema Bilet\Data</code> klasörünün içine yapıştırın. Aynısını <code>Yedek</code> klasörü için de yapın.</li>
-    <li><b>Sinema Bilet.exe</b> ile programı açın. SmartScreen uyarısı gelirse: Ek bilgi → Yine de çalıştır.</li>
-    <li><b>Kontrol edin:</b> Satış Kayıt → Tümü'nde eski satışlar, Dav. Kayıt'ta davetiyeler, Ayarlar'da salonlar ve fiyatlar, Anons'ta sesler görünmeli. Logo ve marka adı aynı kalır.</li>
-    <li>Masaüstündeki eski kısayolu silin; <b>Sinema Bilet.exe</b>'den yeni kısayol oluşturun (programı kullandığınız her bilgisayarda bir kez).</li>
-    <li>Birkaç gün sorunsuz kullandıktan sonra bellekteki eski <b>Max Sinema Bilet</b> klasörünü silebilirsiniz.</li>
-  </ol>
-  <div class="two">
-    <div class="box warn"><b class="t">Dikkat</b>v3 ve v4'ü aynı anda açmayın. Taşıma bittikten sonra yalnızca v4'ü kullanın: v3'te yapılan yeni satışlar v4'e geçmez. Yazdırma yöntemi, yazıcı seçimi ve ikinci yedek konumu da ayarlarla birlikte gelir.</div>
-    <div class="box info"><b class="t">Neden üzerine kopyalamıyoruz?</b>Program adı v4'te "Sinema Bilet" oldu. Eski klasörün üzerine kopyalarsanız iki exe yan yana kalır ve hangisinin açıldığı karışır. Yeni klasör + Data taşıma en temiz yoldur.</div>
-  </div>
-  <div class="box ok"><b class="t">Geri dönmek gerekirse</b>Programı kapatın, 2. adımda masaüstüne aldığınız Data klasörünü eski <code>Max Sinema Bilet</code> klasörüne geri kopyalayıp v3'ü açın.</div>
+<div class="page sec" id="ilkacilis">
+  <div class="ph"><span class="no"></span><h2>İlk açılış: kayıtlarla nasıl başlanır?</h2></div>
+  <p class="lead">Program kayıt klasörü (Data) boşken açıldığında kendiliğinden hiçbir şey aktarmaz; size sorar. <span class="new">YENİ</span></p>
+  <img class="shot" src="img/veri_secim.png" alt="">
+  <table>
+    <tr><td style="width:62mm"><b>"… kayıtlarıyla devam et"</b></td><td>Programın yanındaki eski sürüm klasörü (ör. <code>Max Sinema Bilet</code>) bulunur. Son satış tarihi en yeni olan <b>Önerilen</b> diye işaretlenir. v3'ten v4'e geçişte bunu seçin.</td></tr>
+    <tr><td><b>Bu bilgisayardaki v2 kayıtları</b></td><td>Bilgisayara kurulu eski v2 programının kayıtları (yalnızca o bilgisayarda varsa görünür).</td></tr>
+    <tr><td><b>Başka konumdan veri al…</b></td><td>Dışa aktarılmış "Sinema Bilet Veri …" klasörü, başka bellekteki program klasörü ya da Data klasörü.</td></tr>
+    <tr><td><b>Sıfırdan başla</b></td><td>Boş kayıtlarla açılır; ilk kurulum sihirbazı sinema adını, salonları ve yazdırmayı sorar.</td></tr>
+  </table>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 04 -->
-<div class="page" id="s04">
-  <div class="ph"><span class="no">04</span><h2>Başka bilgisayarlar · v2 aktarımı</h2></div>
-  <h3>Başka bir bilgisayarda kullanım</h3>
+<div class="page sec" id="gecis">
+  <div class="ph"><span class="no"></span><h2>v3'ten v4'e geçiş (kayıtlar silinmeden)</h2></div>
+  <div class="two-r" style="grid-template-columns:1fr 92mm">
+  <div><ol class="steps">
+    <li><b>v3'ü kapatın</b>, "Tüm kayıtlar kaydedildi" mesajını bekleyin.</li>
+    <li>İsterseniz güvenlik için bellekteki <code>Max Sinema Bilet\Data</code> klasörünü masaüstüne kopyalayın.</li>
+    <li>v4 ZIP'ini ayıklayın; <b>Sinema Bilet</b> klasörünü belleğe, <b>eski klasörün yanına</b> kopyalayın.</li>
+    <li><b>Sinema Bilet.exe</b>'yi açın → <b>"Max Sinema Bilet" kayıtlarıyla devam et</b>.</li>
+    <li><b>Kayıt önizleme</b> ekranında satış sayısını, tarih aralığını, davetiyeleri ve salonları kontrol edin → <b>Kayıtları al ve devam et</b>.</li>
+    <li>Program yeniden açılır: "Kayıtlar alındı ve bu sürüme uyarlandı". Satış Kayıt → Tümü'nde eski satışlar görünür.</li>
+    <li>Masaüstü kısayolunu yeni exe'den yeniden oluşturun. Birkaç gün sonra eski klasörü silebilirsiniz.</li>
+  </ol></div>
+  <div><img class="shot" src="img/veri_onizleme.png" alt=""><div class="cap">Kayıt önizleme ve veri sürümü ekranı: v3 → v4 biçim yükseltmesi.</div></div>
+  </div>
+  <div class="two">
+    <div class="box info"><b class="t">Ne taşınır?</b>Satışlar (iadeler dahil), dolu koltuklar, davetiyeler ve kullanım geçmişleri, ayarlar, salonlar, fiyatlar, filmler, seanslar, personel ve görev listeleri, notlar, işlem geçmişi, logo, anons sesleri ve eski klasördeki yedekler. v2'den v3'e daha önce aktarılmış kayıtlar da içindedir.</div>
+    <div class="box warn"><b class="t">Dikkat</b>Eski klasöre dokunulmaz; kayıtlar kopyalanır. Taşıdıktan sonra yalnızca v4'ü kullanın: v3'te yapılan yeni satışlar v4'e geçmez. v3 ve v4'ü aynı anda açmayın.</div>
+  </div>
+  <div class="box ok"><b class="t">Elle taşıma (gerekirse)</b>Programı kapatın; eski <code>Data</code> klasörünün içindekileri yeni <code>Sinema Bilet\Data</code> içine, <code>Yedek</code> içindekileri yeni <code>Yedek</code> içine kopyalayın, sonra programı açın. Geri dönmek için eski klasördeki v3'ü açmanız yeterlidir.</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="tasima">
+  <div class="ph"><span class="no"></span><h2>Kayıtları taşıma: başka bilgisayarda aynı kayıtlarla devam</h2></div>
+  <p class="lead">Ayarlar → Yedek & Veri → <b>Kayıtları taşı</b>. <span class="new">YENİ</span></p>
+  <img class="shot" src="img/ayar_yedek_tasi.png" alt="">
+  <div class="two">
+    <div><h3>Başka konuma kaydet</h3><ol class="steps"><li><b>Kayıtları başka konuma kaydet…</b> → yer seçin (ikinci bellek, masaüstü, ağ klasörü).</li><li><b>Sinema Bilet Veri &lt;tarih&gt;</b> klasörü oluşur: tüm kayıtlar, logo, anons sesleri ve nasıl alınacağını anlatan BILGI.txt.</li></ol></div>
+    <div><h3>Başka konumdan al</h3><ol class="steps"><li>Diğer bilgisayarda: <b>Başka konumdan kayıt al…</b> (ya da yeni kurulumun ilk açılışında "Başka konumdan veri al…").</li><li>Kaydedilen klasörü seçin → önizlemede <b>alınacak</b> ve <b>şu anki</b> kayıtlar yan yana görünür → <b>Kayıtları al ve devam et</b>.</li></ol></div>
+  </div>
+  <div class="box warn"><b class="t">Alınan kayıtlar şu ankilerin yerine geçer</b>Almadan önce şu anki kayıtların tam kopyası <code>Yedek\Ice_aktarma_oncesi_&lt;tarih&gt;</code> klasörüne konur; yanlışlıkla alınırsa oradan geri dönülür (Başka konumdan kayıt al → bu klasörü seçin).</div>
+  <h3>Başka bilgisayarda kullanım</h3>
   <table>
     <tr><td style="width:45mm"><b>Kayıtlar</b></td><td>Bellekte; her bilgisayarda aynı kayıtlarla açılır.</td></tr>
-    <tr><td><b>Anons sesleri</b></td><td>Bellekte (<code>Data\anons</code>); her yerde çalar.</td></tr>
     <tr><td><b>Excel üzerinden baskı</b></td><td>O bilgisayarda Excel kurulu olmalı; Windows'un varsayılan yazıcısına basar.</td></tr>
-    <tr><td><b>Doğrudan baskı</b></td><td>Excel gerekmez. Birden fazla bilgisayarda kullanılacaksa yazıcı olarak "Windows varsayılan yazıcısı" bırakılması önerilir.</td></tr>
-    <tr><td><b>Aynı anda kullanım</b></td><td>Aynı bellek iki bilgisayarda aynı anda açılmamalı; program uyarır (tek gişe kilidi).</td></tr>
+    <tr><td><b>Doğrudan baskı</b></td><td>Excel gerekmez. Birden fazla bilgisayar için yazıcı olarak "Windows varsayılan yazıcısı" bırakın.</td></tr>
+    <tr><td><b>Aynı anda kullanım</b></td><td>Aynı kayıtlar iki bilgisayarda aynı anda açılmamalı; program uyarır (tek gişe kilidi).</td></tr>
   </table>
-  <h3>v2 kayıtlarının aktarılması (tek seferlik)</h3>
-  <p>v2 (bilgisayara kurulu eski sürüm) kullanılan bir gişede: program, bellekteki <b>Data</b> klasörü boşken ilk kez açıldığında o bilgisayardaki v2 kaydını okur ve belleğe işler: satışlar, davetiyeler, notlar, seans saatleri, filmler ve kapalı koltuklar. Bilgisayardaki v2 dosyasına dokunulmaz.</p>
-  <ol class="steps"><li>v2 programını kapatın.</li><li>Belleği v2'nin kullanıldığı gişe bilgisayarına takın.</li><li>Programı ilk kez burada açın. Açılışta "Eski sürümdeki tüm kayıtlar aktarıldı" mesajı görünür.</li></ol>
-  <div class="box warn"><b class="t">Önemli</b>Belleği önce başka bir bilgisayarda açarsanız Data boş kurulumla dolar ve aktarma yapılmaz. Böyle olduysa: programı kapatın, bellekteki Data klasörünün <b>içini</b> boşaltın, v2 bilgisayarında yeniden açın. Eski ayrı "Anons Otomasyonu" uygulamasının sesleri aktarılmaz; Anons sekmesinden bir kez yeniden seçin.</div>
-  <h3>Hiç kullanılmamış bilgisayarda</h3>
-  <p>Data boşsa ve bilgisayarda v2 kaydı yoksa program <b>İlk kurulum</b> penceresiyle sıfırdan başlar (sonraki sayfa).</p>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 05 -->
-<div class="page" id="s05">
-  <div class="ph"><span class="no">05</span><h2>İlk açılış</h2></div>
-  <p class="lead">Program tam ekran açılır. Yeni kurulumda ilk kurulum penceresi gelir.</p>
+<div class="page sec" id="sifirdan">
+  <div class="ph"><span class="no"></span><h2>Sıfırdan başlama: ilk kurulum</h2></div>
+  <p class="lead">"Sıfırdan başla" seçilince ilk kurulum penceresi gelir. Program tam ekran açılır.</p>
   <img class="shot" src="img/kurulum.png" alt="">
   <ol class="steps">
     <li>Sinema adı, şube, uygulama adı ve fişteki karşılama yazısını girin.</li>
@@ -217,49 +202,59 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
     <li>Yazdırma yöntemini seçin: <b>Doğrudan</b> (önerilen, Excel gerekmez) veya <b>Excel üzerinden</b>.</li>
     <li><b>Kaydet ve başla.</b> Tüm bilgiler sonradan Ayarlar'dan değiştirilebilir.</li>
   </ol>
-  <div class="box info"><b class="t">Her sinemaya uyarlanır</b>Ad, logo, salonlar, fiyatlar ve fiş tasarımı ayarlardan değişir. Program herhangi bir sinemaya kurulabilir.</div>
+  <div class="box info"><b class="t">Her sinemaya uyarlanır</b>Ad, logo, salonlar, fiyatlar ve fiş tasarımı ayarlardan değişir.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 06 -->
-<div class="page" id="s06">
-  <div class="ph"><span class="no">06</span><h2>Ekran ve menü</h2></div>
-  <p class="lead">Üst menüde sık kullanılan sekmeler her zaman büyük ve okunaklı durur. Ekran dar olduğunda (1450 pikselden dar) <b>Görevler, Anons, Rapor, Ayarlar</b> ve <b>Hakkında</b> sağdaki <b>Diğer</b> menüsünde toplanır. <span class="new">YENİ</span></p>
+<div class="page sec" id="ekran">
+  <div class="ph"><span class="no"></span><h2>Ekran ve menü</h2></div>
+  <p class="lead">Sık kullanılan sekmeler her zaman büyük ve okunaklı durur. Ekran 1450 pikselden darsa <b>Görevler, Anons, Rapor, Ayarlar</b> ve <b>Hakkında</b> sağdaki <b>Diğer</b> menüsünde toplanır.</p>
   <img class="shot" src="img/menu_dar.png" alt="">
-  <div class="cap">Dar ekranda "Diğer" menüsü açıkken. Seçili ikincil sekmenin adı "Diğer" yerine menüde görünür.</div>
   <div class="two">
-    <div><h3>Ekran düzeni</h3><ul><li><span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan ve açık pencerelerden çık.</li><li>Tüm ikonlar tek bir çizgi ikon ailesindendir; her ikonun yanında yazılı adı vardır.</li><li>Yardımcı yazılar (seans doluluğu, film adı, tarife günleri) en az 11 piksel; uzaktan okunur.</li></ul></div>
-    <div><h3>Klavyeyle kullanım <span class="new">YENİ</span></h3><ul><li><span class="kbd">Tab</span> ile düğmeler arasında gezilir; odak mavi çerçeveyle görünür.</li><li>Koltuk haritasına Tab ile girilir; <span class="kbd">←</span><span class="kbd">→</span><span class="kbd">↑</span><span class="kbd">↓</span> koltuklar arasında gezer, <span class="kbd">Enter</span> / <span class="kbd">Boşluk</span> seçer.</li><li>Ekran okuyucular her koltuğu "Koltuk E9, boş, VIP" gibi okur.</li></ul></div>
+    <div><h3>Ekran düzeni</h3><ul><li><span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan ve açık pencerelerden çık.</li><li>Tüm ikonlar tek bir çizgi ikon ailesindendir; her ikonun yanında yazılı adı vardır.</li><li>Yardımcı yazılar (doluluk, film adı, tarife günleri) en az 11 piksel.</li></ul></div>
+    <div><h3>Klavyeyle kullanım</h3><ul><li><span class="kbd">Tab</span> ile düğmeler arasında gezilir; odak mavi çerçeveyle görünür.</li><li>Koltuk haritasında <span class="kbd">←</span><span class="kbd">→</span><span class="kbd">↑</span><span class="kbd">↓</span> gezer, <span class="kbd">Enter</span> / <span class="kbd">Boşluk</span> seçer.</li><li>Ekran okuyucular her koltuğu "Koltuk E9, boş, VIP" gibi okur.</li></ul></div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 07 -->
-<div class="page" id="s07">
-  <div class="ph"><span class="no">07</span><h2>Satış — koltuk fişi</h2></div>
+<div class="page sec" id="tema">
+  <div class="ph"><span class="no"></span><h2>Görünüm: üç tema</h2></div>
+  <p class="lead">Ayarlar → Genel → <b>Görünüm (tema)</b>. Seçim hemen uygulanır ve kayıtlarla birlikte saklanır. <span class="new">YENİ</span></p>
+  <div class="two">
+    <div><img class="shot" src="img/satis.png" alt=""><div class="cap"><b>Sade (varsayılan):</b> açık zemin, tek tip çizgi ikonlar.</div></div>
+    <div><img class="shot" src="img/tema_klasik.png" alt=""><div class="cap"><b>Klasik:</b> v2 / v3 görünümü; kırmızı-siyah vurgular ve emoji ikonlar.</div></div>
+  </div>
+  <div class="two">
+    <div><img class="shot" src="img/tema_gece.png" alt=""><div class="cap"><b>Gece:</b> koyu zemin; loş lobide göz yormaz, koltuklar ve düğmeler yüksek kontrastlı.</div></div>
+    <div><img class="shot" src="img/ayar_genel.png" alt=""><div class="cap">Tema seçimi: Ayarlar → Genel.</div></div>
+  </div>
+  <div class="box info"><b class="t">Fişler değişmez</b>Tema yalnızca ekranın görünümünü değiştirir. Koltuk fişi, davetiye, A4 listeler ve raporlar her temada aynı siyah-beyaz düzende basılır.</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="satis">  <div class="ph"><span class="no"></span><h2>Satış — koltuk fişi</h2></div>
   <img class="shot" src="img/satis.png" alt="">
   <ol class="steps">
     <li>Soldan <b>salonu</b> seçin.</li>
     <li><b>Seansa</b> dokunun. Düğmede filmin adı ve doluluk yüzdesi görünür; sıradaki seans "SIRADAKİ" ile işaretlidir. Programda olmayan saat için <b>Başka saat…</b>, seansın filmini değiştirmek için <b>Değiştir</b>.</li>
     <li>Haritada koltuklara dokunun; seçilen koltuk siyah olur. İlk bilet türü (Tam) koltuk sayısına göre kendiliğinden dolar; diğer türler için + / − kullanın.</li>
-    <li>Hepsi aynı türse <b>Hepsi: Tam / Öğrenci / İndirim</b> düğmesine tek dokunuş yeter. <span class="new">YENİ</span></li>
+    <li>Hepsi aynı türse <b>Hepsi: Tam / Öğrenci / İndirim</b> düğmesine tek dokunuş yeter.</li>
     <li>Tarife, günün tarifesine göre otomatik seçilir (ör. HS hafta sonu); gerekirse elle değiştirin.</li>
     <li><b>Fiş yazdır.</b> "Yazdırınca koltukları dolu yap" işaretliyse koltuklar o seans için dolu olur.</li>
   </ol>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 08 -->
-<div class="page" id="s08">
-  <div class="ph"><span class="no">08</span><h2>Satış — düğmeler ve fiş</h2></div>
+<div class="page sec" id="satis2">
+  <div class="ph"><span class="no"></span><h2>Satış — düğmeler ve fiş</h2></div>
   <div class="two-r">
     <div>
       <table>
         <tr><td style="width:34mm"><b>Koltuk seç</b></td><td>Normal satış modu.</td></tr>
-        <tr><td><b>Dolu işaretle</b></td><td>Dışarıdan (ör. internetten) satılmış koltukları dolu / boş yapar.</td></tr>
+        <tr><td><b>Dolu işaretle</b></td><td>Dışarıdan (ör. internetten) satılmış koltukları dolu / boş yapar. Bu işaretler rapordaki doluluğa da sayılır.</td></tr>
         <tr><td><b>− / +</b></td><td>Haritayı küçültür / büyütür.</td></tr>
         <tr><td><b>Seçimi temizle</b></td><td>Seçili koltukları bırakır.</td></tr>
-        <tr><td><b>Seansı sıfırla</b></td><td>O seansın tüm dolu işaretlerini siler (onay ister). Yanlışlıkla basılmasın diye diğer düğmelerden ayrı ve kırmızı kenarlıdır.</td></tr>
+        <tr><td><b>Seansı sıfırla</b></td><td>O seansın tüm dolu işaretlerini siler (onay ister); diğer düğmelerden ayrı ve kırmızı kenarlıdır.</td></tr>
         <tr><td><b>Önizle</b></td><td>Fişi gerçek boyuta yakın gösterir.</td></tr>
         <tr><td><b>Son fiş</b></td><td>Son kesilen fişi tekrar yazdırır.</td></tr>
         <tr><td><b>Yeni</b></td><td>Satışı sıfırlar.</td></tr>
@@ -267,162 +262,177 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
         <tr><td><b>Not</b></td><td>Bugün / Bu hafta notları yazdıkça kaydedilir (program kapanırken de).</td></tr>
       </table>
       <h3>Harita işaretleri</h3>
-      <p>Durumlar yalnızca renkle değil, <b>desen ve simgeyle</b> de ayrılır: <b>siyah dolgu</b> seçili · <b>çizgili + eğik çizgi</b> dolu · <b>çarpı</b> kapalı · <b>yıldız</b> VIP · <b>tekerlekli sandalye</b> engelli koltuğu. Haritanın altında açıklaması vardır.</p>
+      <p>Durumlar renk, desen ve simgeyle ayrılır: <b>siyah dolgu</b> seçili · <b>çizgili + eğik çizgi</b> dolu · <b>çarpı</b> kapalı · <b>yıldız</b> VIP · <b>tekerlekli sandalye</b> engelli koltuğu.</p>
       <div class="box info"><b class="t">Gün değişimi 04:00</b>Gece yarısından sonraki seanslar ve satışlar 04:00'e kadar önceki iş gününe yazılır (Ayarlar → Genel).</div>
     </div>
-    <div><img class="shot" src="img/fis_koltuk.png" alt="" style="width:100%"><div class="cap">Koltuk fişi (7 cm). Salon, film ve süresi, tarih, seans, tutar, bilet dağılımı, salon haritası (seçili koltuklar siyah), perde, merdiven yönü, koltuklar ve mola bilgisi.</div></div>
+    <div><img class="shot" src="img/fis_koltuk.png" alt="" style="width:100%"><div class="cap">Koltuk fişi (7 cm): salon, film, tarih, seans, tutar, bilet dağılımı, harita, perde, merdiven, koltuklar ve mola bilgisi.</div></div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 09 -->
-<div class="page" id="s09">
-  <div class="ph"><span class="no">09</span><h2>Satış kayıt ve iade</h2></div>
+<div class="page sec" id="skayit">
+  <div class="ph"><span class="no"></span><h2>Satış kayıt ve iade</h2></div>
   <img class="shot" src="img/skayit.png" alt="">
   <ol class="steps">
-    <li>Dönem seçin: Bugün, Dün, Bu hafta, Geçen hafta, Son 1 ay, Tümü. Üstte fiş, bilet ve toplam tutar; altta günlük özet.</li>
-    <li>Bir satırda <b>Yazdır</b> fişi tekrar basar; <b>İade</b> satışı silmeden iade olarak işaretler, koltukları boşaltır ve toplamdan düşer (neden yazılabilir). İade hemen kaydedilir.</li>
-    <li><b>Masaüstüne Excel kaydet:</b> Bugün / Son 1 hafta / Son 1 ay / Tümü seçilir; satışlar, günlük özet, davetiyeler ve işlem geçmişi ayrı sayfalar olarak masaüstüne kaydedilir (Excel olmadan da dosya oluşur).</li>
+    <li>Dönem seçin: Bugün, Dün, Bu hafta, Geçen hafta, Son 1 ay, Tümü. Üstte fiş, bilet, <b>Tam / Öğrenci / İndirim / Davetiye adetleri</b> ve toplam tutar; altta her gün için aynı adetlerle günlük özet. <span class="new">YENİ</span></li>
+    <li>Bir satırda <b>Yazdır</b> fişi tekrar basar; <b>İade</b> satışı silmeden iade olarak işaretler, koltukları boşaltır ve toplamdan düşer.</li>
+    <li><b>Masaüstüne Excel kaydet:</b> satışlar, günlük özet (bilet türü adetleriyle), davetiyeler ve işlem geçmişi ayrı sayfalar olarak kaydedilir.</li>
   </ol>
   <div class="box red"><b class="t">Kalıcı silme</b>"Bu dönemi kalıcı sil" geri alınamaz (yedeklerde kalır). Tek bir yanlış satış için her zaman <b>İade</b> kullanın.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 10 -->
-<div class="page" id="s10">
-  <div class="ph"><span class="no">10</span><h2>Davetiye oluşturma</h2></div>
+<div class="page sec" id="dolustur">
+  <div class="ph"><span class="no"></span><h2>Davetiye oluşturma</h2></div>
   <img class="shot" src="img/dolustur.png" alt="">
   <ol class="steps">
     <li><b>Kişi sayısı</b> ve <b>Kim adına</b> (zorunlu); telefon isteğe bağlı.</li>
-    <li>Son kullanım: 1 hafta, 2 hafta, 1 ay, 3 ay, 6 ay veya süresiz. Ay hesabı ay sonunda taşmaz (31 Ocak + 1 ay = 28 Şubat).</li>
-    <li>Neden (hazır seçenekler var), veren personel, not.</li>
-    <li>İsteğe bağlı kısıt: yalnızca belirli günler ve/veya salonlar.</li>
-    <li><b>Davetiye oluştur → Fiş yazdır.</b> Fişte 7 haneli tek kullanımlık kod ve barkod bulunur (fiş görüntüsü: bölüm 12).</li>
+    <li>Son kullanım: 1 hafta, 2 hafta, 1 ay, 3 ay, 6 ay veya süresiz (ay sonu taşmaz: 31 Ocak + 1 ay = 28 Şubat).</li>
+    <li>Neden (hazır seçenekler var), veren personel, not; isteğe bağlı gün ve/veya salon kısıtı.</li>
+    <li><b>Davetiye oluştur → Fiş yazdır.</b> Fişte 7 haneli tek kullanımlık kod ve barkod bulunur.</li>
   </ol>
-  <div class="box info"><b class="t">KVKK <span class="new">YENİ</span></b>Telefonu yalnızca gerekliyse alın. İşi biten davetiyelerin telefon numarası ayarladığınız süre sonra (varsayılan 90 gün) kendiliğinden silinir. Ayrıntı: bölüm 24.</div>
+  <div class="box info"><b class="t">KVKK</b>Telefonu yalnızca gerekliyse alın. İşi biten davetiyelerin telefon numarası ayarladığınız süre sonra (varsayılan 90 gün) kendiliğinden silinir.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 11 -->
-<div class="page" id="s11">
-  <div class="ph"><span class="no">11</span><h2>Davetiye kullanma</h2></div>
+<div class="page sec" id="dkullan">
+  <div class="ph"><span class="no"></span><h2>Davetiye kullanma</h2></div>
   <img class="shot" src="img/dkullan.png" alt="">
   <div class="two-r" style="grid-template-columns:1fr 66mm">
   <ol class="steps">
     <li>Kodu yazın ya da barkodu okutun → <span class="kbd">Enter</span>. Kod yoksa <b>İsim veya telefonla ara</b>.</li>
-    <li>Bilgiler, kısıtlar ve kullanım geçmişi görünür. <b>Kaç kişi giriyor?</b> seçin; kısmi kullanım mümkündür (ör. 3 kişilikten bugün 2).</li>
-    <li><b>Koltuk fişi kes</b>: Satış ekranına geçer, davetiye sayısı ve kodu hazır gelir; koltukları seçip fişi basarsınız. <b>Hak, fiş basılınca düşülür.</b> <span class="new">YENİ</span></li>
-    <li><b>Sadece kullan (fişsiz)</b>: koltuk fişi kesmeden girişi onaylar; hak hemen düşer, kullanım fişi basılabilir.</li>
+    <li>Bilgiler, kısıtlar ve kullanım geçmişi görünür. <b>Kaç kişi giriyor?</b> seçin; kısmi kullanım mümkündür.</li>
+    <li><b>Koltuk fişi kes</b>: Satış ekranına geçer, davetiye sayısı ve kodu hazır gelir. <b>Hak, fiş basılınca düşülür.</b></li>
+    <li><b>Sadece kullan (fişsiz)</b>: hak hemen düşer, kullanım fişi basılabilir.</li>
   </ol>
-  <div><img class="shot" src="img/satis_davetiye.png" alt=""><div class="cap">Satış ekranında bekleyen davetiye uyarısı.</div></div>
+  <div><img class="shot" src="img/satis_davetiye.png" alt=""><div class="cap">Satış ekranında bekleyen davetiye.</div></div>
   </div>
-  <div class="box ok"><b class="t">Vazgeçerseniz hak yanmaz</b>Satış ekranında "Yeni" derseniz ya da koltuk seçmeden çıkarsanız davetiye kullanılmamış kalır. Davetiye sayısı, davetiyenin kalan hakkından fazla yapılamaz; fişteki davetiye sayısıyla kullanım kaydı her zaman aynıdır.</div>
+  <div class="box ok"><b class="t">Vazgeçerseniz hak yanmaz</b>Satış ekranında "Yeni" derseniz ya da koltuk seçmeden çıkarsanız davetiye kullanılmamış kalır. Davetiye sayısı kalan haktan fazla yapılamaz.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 12 -->
-<div class="page" id="s12">
-  <div class="ph"><span class="no">12</span><h2>Davetiye kayıtları</h2></div>
+<div class="page sec" id="dkayit">
+  <div class="ph"><span class="no"></span><h2>Davetiye kayıtları</h2></div>
   <img class="shot" src="img/dkayit.png" alt="">
   <div class="two-r" style="grid-template-columns:1fr 58mm">
   <div><ul>
-    <li><b>Durum filtreleri:</b> Geçerli, Kısmen kullanıldı, Kullanıldı, Süresi doldu, İptal. Üstteki sayılara dokunarak filtrelenir.</li>
+    <li><b>Durum filtreleri:</b> Geçerli, Kısmen kullanıldı, Kullanıldı, Süresi doldu, İptal.</li>
     <li><b>Arama:</b> kod, isim, neden, telefon.</li>
-    <li><b>Geçmiş</b> (hangi gün, salon, seans ve koltukta kullanıldığı), <b>Yazdır</b>, <b>İptal</b> (neden yazılabilir).</li>
-    <li><b>Masaüstüne Excel kaydet</b> ile davetiye listesi dışa aktarılır.</li>
+    <li><b>Geçmiş</b> (gün, salon, seans, koltuk), <b>Yazdır</b>, <b>İptal</b>.</li>
+    <li><b>Masaüstüne Excel kaydet</b>; ayrıntılı rapor için Rapor → Hazır raporlar → Davetiye kullanımı.</li>
   </ul>
-  <div class="box info"><b class="t">Davetiye fişi</b>Kod tek kullanımlıktır; gişede sistemden kontrol edilir, fotokopi veya ekran görüntüsü işe yaramaz. Barkod, termal yazıcının nokta aralığına göre basılır ve iki yanında okuyucu için boşluk bırakılır.</div></div>
+  <div class="box info"><b class="t">Davetiye fişi</b>Kod tek kullanımlıktır; gişede sistemden kontrol edilir, fotokopi veya ekran görüntüsü işe yaramaz. Barkod termal yazıcının nokta aralığına göre basılır.</div></div>
   <div><img class="shot" src="img/fis_davetiye.png" alt=""></div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 13 -->
-<div class="page" id="s13">
-  <div class="ph"><span class="no">13</span><h2>Görev listesi</h2></div>
+<div class="page sec" id="gorev">
+  <div class="ph"><span class="no"></span><h2>Görev listesi</h2></div>
   <img class="shot" src="img/gorev_liste.png" alt="">
   <ol class="steps">
-    <li>Başlangıç tarihi ve süre seçin: <b>1 hafta / 2 hafta / 1 ay</b> → <b>Listeyi oluştur</b>. Ayın 29–31'inden başlayan 1 aylık liste bir sonraki aya taşmaz.</li>
+    <li>Başlangıç tarihi ve süre seçin: <b>1 hafta / 2 hafta / 1 ay / 2 ay</b> → <b>Listeyi oluştur</b>. <span class="new">YENİ: 2 ay</span> Aylık listeler ay sonunda taşmaz.</li>
     <li>Hücreye dokunarak kişiyi elle değiştirin; <b>Adalet özeti</b> kişi başı görev sayısını gösterir.</li>
-    <li><b>A4 yazdır</b> (işaret kutulu), <b>Masaüstüne Excel</b>, "Kişi" seçerek kişi bazlı görünüm.</li>
+    <li><b>A4 yazdır</b> (işaret kutulu; uzun listelerde yazı otomatik küçülür), <b>Masaüstüne Excel</b>, "Kişi" seçerek kişi bazlı görünüm.</li>
   </ol>
   <div class="box info"><b class="t">Sıralı ve adil</b>Ör. vizyon değişimini 3 Full-time kişi haftada 1 yapıyorsa 1 aylık liste A, B, C, A olur; yeni liste B'den devam eder. İzinli kişi atlanır ama sırası korunur; aynı gün bir kişiye mümkünse tek görev verilir.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 14 -->
-<div class="page" id="s14">
-  <div class="ph"><span class="no">14</span><h2>Görev tanımları ve personel</h2></div>
-  <img class="shot" src="img/gorev_tanim.png" alt="" style="width:88%;margin-left:auto;margin-right:auto">
+<div class="page sec" id="gorev2">
+  <div class="ph"><span class="no"></span><h2>Görev tanımları ve personel</h2></div>
+  <img class="shot mid" src="img/gorev_tanim.png" alt="">
   <div class="two">
-    <div><h3>Görevler</h3><ul><li>Ad, açıklama, kaç kişilik iş, sorumlular (grup ve/veya kişi).</li>
-      <li><b>Sıklık:</b> Her gün · Belirli günler · Haftada N kez · <b>2 haftada 1</b> (gün ve ilk hafta seçilir) · <b>Ayda 1</b> (ayın 1–28'i ya da son günü). <span class="new">YENİ</span></li></ul></div>
-    <div><h3>Personel</h3><ul><li>Ad + grup (Full-time / Part-time…); grup adları düzenlenebilir.</li><li>Ayrılan personel için "Aktif" kutusunu kaldırın (eski listelerde adı kalır).</li><li><b>İzin günleri:</b> izinli kişi o gün atlanır, görev sıradakine geçer.</li></ul></div>
+    <div><h3>Görevler</h3><ul><li>Ad, açıklama, kaç kişilik iş, sorumlular (grup ve/veya kişi).</li><li><b>Sıklık:</b> Her gün · Belirli günler · Haftada N kez · 2 haftada 1 · Ayda 1 (ayın 1–28'i ya da son günü).</li></ul></div>
+    <div><h3>Personel</h3><ul><li>Ad + grup (Full-time / Part-time…); grup adları düzenlenebilir.</li><li>Ayrılan personel için "Aktif" kutusunu kaldırın.</li><li><b>İzin günleri:</b> izinli kişi o gün atlanır.</li></ul></div>
   </div>
   <img class="shot" src="img/gorev_personel.png" alt="" style="width:70%">
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 15 -->
-<div class="page" id="s15">
-  <div class="ph"><span class="no">15</span><h2>Seans görev listesi (A4)</h2></div>
+<div class="page sec" id="gorev3">
+  <div class="ph"><span class="no"></span><h2>Seans görev listesi (A4)</h2></div>
   <img class="shot" src="img/gorev_seans.png" alt="">
   <p>Seans programından haftalık kontrol listesi üretilir: <b>B</b> = film başlat + anons, <b>T</b> = seans sonu temizlik. Bitiş saati film süresi ve mola ile hesaplanır. Her salonun sonunda <b>Son kontrol</b> satırı vardır. ◀ ▶ ile hafta değiştirilir; <b>A4 yazdır</b> yatay A4 basar.</p>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 16 -->
-<div class="page" id="s16">
-  <div class="ph"><span class="no">16</span><h2>Anons</h2></div>
+<div class="page sec" id="anons">
+  <div class="ph"><span class="no"></span><h2>Anons</h2></div>
   <img class="shot" src="img/anons.png" alt="">
   <ol class="steps">
     <li>Her salon için <b>Ses seç</b> ile mp3 / wav dosyası seçin; dosya belleğe (<code>Data\anons</code>) kopyalanır. <b>Dene</b> ile dinleyin.</li>
     <li><b>ANONS KAPALI</b> düğmesine basarak açın (yeşil: ANONS AÇIK).</li>
-    <li>Anons saatleri seans programından gelir. Tek bir seansı kapatmak için saatine dokunun. İsterseniz anonsu seanstan birkaç dakika önce çaldırın.</li>
-    <li>Program açık kaldığı sürece seans saatinde ilgili salonun anonsu bir kez çalar; alt kısımda günün kaydı görünür.</li>
+    <li>Anons saatleri seans programından gelir. Tek bir seansı kapatmak için saatine dokunun; isterseniz anonsu birkaç dakika önce çaldırın.</li>
+    <li>Program açık kaldığı sürece seans saatinde ilgili salonun anonsu bir kez çalar; program gün içinde yeniden açılsa da aynı anons tekrar çalmaz.</li>
   </ol>
-  <div class="box info"><b class="t">Yeniden açılışta tekrar çalmaz <span class="new">YENİ</span></b>Çalınan anonslar kaydedilir; program gün içinde kapanıp açılırsa aynı anons ikinci kez çalmaz. Gün başı (04:00) seansının "dk önce" anonsu 04:00'te çalar.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 17 -->
-<div class="page" id="s17">
-  <div class="ph"><span class="no">17</span><h2>Aylık rapor</h2></div>
+<div class="page sec" id="pano">
+  <div class="ph"><span class="no"></span><h2>Rapor — Pano</h2></div>
+  <p class="lead">Rapor → <b>Pano</b>: Bugün / Bu hafta / Bu ay için özet ve önceki dönemle değişim. <span class="new">YENİ</span></p>
+  <img class="shot" src="img/rapor_pano.png" alt="">
+  <ul>
+    <li><b>Ciro, bilet (türlere göre), fiş, iade</b> ve önceki döneme göre <span style="color:#1b8a3d;font-weight:700">▲</span> / <span style="color:#c8102e;font-weight:700">▼</span> değişim.</li>
+    <li><b>Ortalama doluluk</b> ve salon performansı: seans sayısı, dolu / kapasite, ortalama doluluk, ciro.</li>
+    <li><b>En çok satan filmler</b> (bilet, seans, doluluk, ciro) ve <b>en çok satan seans saatleri</b>; günlere göre ciro grafiği.</li>
+    <li><b>Davetiye:</b> davetiyeyle giren kişi, verilen davetiye ve verilenlerin kullanım oranı. <b>Excel</b> düğmesi panoyu sayfalar hâlinde kaydeder.</li>
+  </ul>
+  <div class="box info"><b class="t">Doluluk nasıl hesaplanır?</b>Satış ekranındaki dolu işaretlerinden: gişede kesilen fişlerin koltukları ve "Dolu işaretle" ile işaretlenen (ör. internetten satılan) koltuklar. İşaret yoksa gişe fişleri sayılır. Yalnızca satış ya da işaret olan seanslar hesaba girer; koltuk işaretleri 14 gün sonra silinse de seans başına doluluk saklanır.</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="karsilastirma">
+  <div class="ph"><span class="no"></span><h2>Rapor — Karşılaştırma ve aylık rapor</h2></div>
+  <img class="shot" src="img/rapor_karsilastirma.png" alt="">
+  <p>Panonun altındaki <b>Karşılaştırma</b> tablosu bu haftayı geçen haftayla, bu ayı geçen ayla yan yana koyar: ciro, bilet, fiş, ortalama doluluk, davetiyeyle giren, iade. Önceki dönem <b>aynı gün sayısıyla</b> alınır (bu hafta Pazartesi–Perşembe ise geçen hafta da Pazartesi–Perşembe). Doluluk farkı "puan" olarak gösterilir.</p>
   <img class="shot" src="img/rapor.png" alt="">
-  <p>◀ ▶ ile ay seçilir: fiş, bilet, toplam tutar, günlük ortalama ve bilet türü dağılımı. Salonlara, tarifelere, filmlere ve günlere göre tablolar ile davetiye istatistikleri (oluşturulan, kullanılan, iptal, süresi dolan, nedenler). İade edilen satışlar rapora girmez.</p>
-  <p><b>Bu ayı masaüstüne Excel kaydet</b> ayın satışlarını ve o ay oluşturulan, kullanılan ya da iptal edilen davetiyeleri dışa aktarır. Satış olmayan ama davetiye olan aylar da aktarılabilir. <span class="new">YENİ</span></p>
+  <p><b>Aylık rapor</b> sekmesi: ◀ ▶ ile ay seçilir; salonlara, tarifelere, filmlere ve günlere göre tablolar ile davetiye istatistikleri. <b>Bu ayı masaüstüne Excel kaydet</b> satışları ve o ayın davetiyelerini aktarır.</p>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 18 -->
-<div class="page" id="s18">
-  <div class="ph"><span class="no">18</span><h2>Ayarlar — Genel</h2></div>
+<div class="page sec" id="hazir">
+  <div class="ph"><span class="no"></span><h2>Rapor — Hazır raporlar (PDF / Excel)</h2></div>
+  <div class="two-r" style="grid-template-columns:1fr 86mm">
+    <div>
+      <img class="shot" src="img/rapor_hazir.png" alt="">
+      <table>
+        <tr><td style="width:36mm"><b>Günlük kapanış</b></td><td>Günün cirosu, bilet türleri, tarifeler, salon ve seans dolulukları, iadeler, verilen / kullanılan davetiyeler, günün notu ve <b>teslim eden / teslim alan imza</b> alanı.</td></tr>
+        <tr><td><b>Aylık özet</b></td><td>Ayın cirosu ve günlük ortalaması, <b>geçen ayla karşılaştırma</b>, bilet türleri, salon performansı, filmler, günler, davetiye nedenleri.</td></tr>
+        <tr><td><b>Davetiye kullanımı</b></td><td>Seçilen tarih aralığında verilen ve kullanılan davetiyeler, kullanım oranı, nedenler, durumlar ve tam liste.</td></tr>
+      </table>
+      <p><b>PDF kaydet</b> ve <b>Excel</b> masaüstüne dosya kaydeder; <b>Yazdır</b> Windows yazdırma penceresini açar (A4 yazıcıyı seçin); <b>Önizle</b> raporu ekranda gösterir. <span class="new">YENİ</span></p>
+    </div>
+    <div><img class="shot" src="img/rapor_gunluk.png" alt=""><div class="cap">Günlük kapanış raporunun önizlemesi.</div></div>
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="genel">
+  <div class="ph"><span class="no"></span><h2>Ayarlar — Genel</h2></div>
   <img class="shot" src="img/ayar_genel.png" alt="">
   <ul>
     <li>Uygulama adı, sinema adı ve şube; fişteki karşılama yazısı ve alt yazı.</li>
-    <li><b>Logo:</b> PNG logo seç… ile kendi logonuzu yükleyin. Önerilen 600 × 200 piksel (3:1), şeffaf veya beyaz arka planlı siyah logo; termal yazıcıda en net sonuç. Logo <code>Data\logo.png</code> olarak bellekte saklanır. Üst çubukta, davetiye fişlerinde ve isteğe bağlı olarak koltuk fişinde görünür.</li>
-    <li><b>Gün değişimi:</b> iş günü varsayılan olarak 04:00'te değişir.</li>
-    <li><b>İlk kurulum sihirbazını aç:</b> marka ve yazdırma bilgilerini yeniden girmek için.</li>
+    <li><b>Logo:</b> PNG logo seç… ile kendi logonuzu yükleyin. Önerilen 600 × 200 piksel (3:1), şeffaf veya beyaz arka planlı siyah logo. Logo <code>Data\logo.png</code> olarak bellekte saklanır.</li>
+    <li><b>Gün değişimi:</b> iş günü varsayılan olarak 04:00'te değişir. <b>İlk kurulum sihirbazını aç</b>: marka ve yazdırma bilgilerini yeniden girmek için.</li>
   </ul>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 19 -->
-<div class="page" id="s19">
-  <div class="ph"><span class="no">19</span><h2>Ayarlar — Fiyat & Tarife</h2></div>
+<div class="page sec" id="fiyat">
+  <div class="ph"><span class="no"></span><h2>Ayarlar — Fiyat & Tarife</h2></div>
   <img class="shot" src="img/ayar_fiyat.png" alt="">
   <ul>
     <li><b>Bilet türleri:</b> ekle / sil / yeniden adlandır (ör. Emekli, Kamu, Çocuk). İlk tür koltuk sayısına göre otomatik dolar.</li>
-    <li><b>Tarifeler ve fiyatlar:</b> her tarife için her bilet türünün fiyatı; yeni tarife eklenebilir (ör. Bayram, Sabah seansı).</li>
-    <li><b>Hangi gün hangi tarife:</b> ör. Çarşamba halk günü, Cuma–Cumartesi–Pazar hafta sonu.</li>
-    <li><b>İleri tarihli fiyat değişikliği:</b> tarih ve yeni fiyatlar girilir, günü gelince kendiliğinden uygulanır. Fiyat geçmişi tutulur; eski satışlar kendi fiyatlarıyla saklanır.</li>
+    <li><b>Tarifeler ve fiyatlar</b>, <b>hangi gün hangi tarife</b> (ör. Çarşamba halk günü).</li>
+    <li><b>İleri tarihli fiyat değişikliği:</b> günü gelince kendiliğinden uygulanır. Fiyat geçmişi tutulur; eski satışlar kendi fiyatlarıyla saklanır.</li>
   </ul>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 20 -->
-<div class="page" id="s20">
-  <div class="ph"><span class="no">20</span><h2>Ayarlar — Film & Seans</h2></div>
+<div class="page sec" id="film">
+  <div class="ph"><span class="no"></span><h2>Ayarlar — Film & Seans</h2></div>
   <img class="shot" src="img/ayar_film.png" alt="">
   <ul>
     <li><b>Filmler:</b> ad, süre (dk), yaş sınırı. Süre girilirse fişte "Film (120 dk)" yazar, seans görev listesinde bitiş hesaplanır.</li>
@@ -434,69 +444,74 @@ Gece Yolcuları (128 dk) TR Dublaj 11:00 14:30 18:00 21:30
 SALON 2
 Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
 3 | Mavi Rüzgâr | 96 | 13:00 15:30</pre>
-  <div class="cap">Yapıştırılabilen biçimlere örnek: salon başlıklı satırlar ya da satır başında salon numarası.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 21 -->
-<div class="page" id="s21">
-  <div class="ph"><span class="no">21</span><h2>Ayarlar — Salonlar</h2></div>
+<div class="page sec" id="salon">
+  <div class="ph"><span class="no"></span><h2>Ayarlar — Salonlar</h2></div>
   <img class="shot" src="img/ayar_salon.png" alt="">
   <div class="two">
-    <div><h3>Yeni salon sihirbazı</h3><ul><li>Sıra sayısı, her sırada koltuk, orta koridor.</li><li>Sıra adları A, B, C… veya 1, 2, 3… (perdeye en yakın A / 1).</li><li>1 numaranın yönü; merdiven sol / sağ / her iki taraf.</li><li>Sıra arası büyük boşluk; perde otomatik ön sıranın altına gelir. 50–300 koltuk önerilir.</li></ul></div>
-    <div><h3>Düzenleyici</h3><ul><li>Dokunarak: koltuk / boşluk, kapalı, engelli, VIP, sıra arası boşluk.</li><li>Sıra / sütun ekle-çıkar, yakınlaştır, kopya, sil.</li><li><b>Sıra adını değiştirmek</b> ya da <b>sıraları yeniden adlandırmak</b> artık kapalı / VIP / engelli işaretlerini korur ve yalnızca o sıranın koltuklarını taşır (A değişince AA, AB etkilenmez). <span class="new">YENİ</span></li></ul></div>
+    <div><h3>Yeni salon sihirbazı</h3><ul><li>Sıra sayısı, her sırada koltuk, orta koridor.</li><li>Sıra adları A, B, C… veya 1, 2, 3… (perdeye en yakın A / 1).</li><li>1 numaranın yönü; merdiven sol / sağ / her iki taraf.</li><li>Sıra arası büyük boşluk; perde otomatik yerleşir. 50–300 koltuk önerilir.</li></ul></div>
+    <div><h3>Düzenleyici</h3><ul><li>Dokunarak: koltuk / boşluk, kapalı, engelli, VIP, sıra arası boşluk.</li><li>Sıra / sütun ekle-çıkar, yakınlaştır, kopya, sil.</li><li>Sıra adını değiştirmek ya da sıraları yeniden adlandırmak işaretleri korur ve yalnızca o sıranın koltuklarını taşır.</li></ul></div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 22 -->
-<div class="page" id="s22">
-  <div class="ph"><span class="no">22</span><h2>Ayarlar — Fiş & Mola</h2></div>
+<div class="page sec" id="fis">
+  <div class="ph"><span class="no"></span><h2>Ayarlar — Fiş & Mola</h2></div>
   <img class="shot" src="img/ayar_fis.png" alt="">
   <ul>
-    <li><b>Fiş genişliği</b> 5 / 7 / 9 cm (varsayılan 7), yazı boyutu, logo, üst / alt boşluk. Fiş uzunluğu salona göre kendiliğinden ayarlanır; canlı önizleme vardır.</li>
-    <li>5 cm fişte yazılar okunaksız küçülmez (en az %85); satırlar gerekirse alt satıra geçer. <span class="new">YENİ</span></li>
+    <li><b>Fiş genişliği</b> 5 / 7 / 9 cm (varsayılan 7), yazı boyutu, logo, üst / alt boşluk. Canlı önizleme vardır.</li>
+    <li>5 cm fişte yazılar okunaksız küçülmez; satırlar gerekirse alt satıra geçer.</li>
     <li><b>Mola:</b> açık / kapalı, 10 / 15 / 20 dk, fişte göster, "şu saatten sonra mola yok".</li>
   </ul>
-  <div class="box warn"><b class="t">Gerçek yazıcıda bir kez kontrol edin</b>Logo eklediyseniz ya da 5 cm fişe geçtiyseniz bir test fişi basın: küçük yazıların ve barkodun okunduğundan emin olun (barkodu okuyucuyla deneyin).</div>
+  <div class="box warn"><b class="t">Gerçek yazıcıda bir kez kontrol edin</b>Logo eklediyseniz ya da 5 cm fişe geçtiyseniz bir test fişi basın; küçük yazıların ve barkodun okunduğundan emin olun.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 23 -->
-<div class="page" id="s23">
-  <div class="ph"><span class="no">23</span><h2>Yazdırma ayarı (bir kez yapılır)</h2></div>
+<div class="page sec" id="yazdirma">
+  <div class="ph"><span class="no"></span><h2>Yazdırma ayarı (bir kez yapılır)</h2></div>
   <img class="shot" src="img/ayar_yazdir.png" alt="">
   <div class="two">
-    <div class="box ok"><b class="t">A) Doğrudan (önerilen)</b>Ayarlar → Yazdırma: yazıcıyı seçin (birden fazla PC için "Windows varsayılan yazıcısı"), "Sormadan yazdır" işaretli olsun, <b>Test fişi</b> ile deneyin. Excel gerekmez, en hızlı yöntemdir; fiş logo ve yazı tipleri yüklendikten sonra ölçülür.</div>
-    <div class="box info"><b class="t">B) Excel üzerinden</b>Windows → Ayarlar → Bluetooth ve cihazlar → Yazıcılar: "Windows'un varsayılan yazıcımı yönetmesine izin ver" kapalı; termal yazıcıyı seçip <b>Varsayılan olarak ayarla</b>. Excel kurulu olmalı. Her fişte Excel arka planda açılıp kapandığı için yoğun saatlerde 1–3 saniye yavaştır.</div>
+    <div class="box ok"><b class="t">A) Doğrudan (önerilen)</b>Ayarlar → Yazdırma: yazıcıyı seçin (birden fazla PC için "Windows varsayılan yazıcısı"), "Sormadan yazdır" işaretli olsun, <b>Test fişi</b> ile deneyin. Excel gerekmez, en hızlı yöntemdir.</div>
+    <div class="box info"><b class="t">B) Excel üzerinden</b>Windows → Ayarlar → Yazıcılar: "Windows'un varsayılan yazıcımı yönetmesine izin ver" kapalı; termal yazıcıyı <b>Varsayılan olarak ayarla</b>. Excel kurulu olmalı; yoğun saatlerde fiş başına 1–3 saniye yavaştır.</div>
   </div>
-  <table><tr><td style="width:40mm"><b>58 mm rulo</b></td><td>Fiş genişliği 5 cm</td></tr><tr><td><b>80 mm rulo</b></td><td>Fiş genişliği 7 cm (varsayılan)</td></tr><tr><td><b>A4 listeler</b></td><td>Görev ve seans listeleri her zaman Windows yazdır penceresiyle açılır; orada A4 yazıcıyı seçin.</td></tr></table>
+  <table><tr><td style="width:40mm"><b>58 mm rulo</b></td><td>Fiş genişliği 5 cm</td></tr><tr><td><b>80 mm rulo</b></td><td>Fiş genişliği 7 cm (varsayılan)</td></tr><tr><td><b>A4 listeler / raporlar</b></td><td>Windows yazdır penceresiyle açılır; orada A4 yazıcıyı seçin.</td></tr></table>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 24 -->
-<div class="page" id="s24">
-  <div class="ph"><span class="no">24</span><h2>Kayıtlar, yedek ve KVKK</h2></div>
-  <img class="shot" src="img/ayar_yedek.png" alt="" style="width:86%;margin-left:auto;margin-right:auto">
+<div class="page sec" id="yedek">
+  <div class="ph"><span class="no"></span><h2>Kayıtlar, yedek ve KVKK</h2></div>
+  <img class="shot mid" src="img/ayar_yedek.png" alt="">
   <ul>
-    <li>Her değişiklik anında <b>Data</b> klasörüne kaydedilir. Program kapanırken, ekranda bekleyen son değişiklikler (not, koltuk işareti) de yazılır. <span class="new">YENİ</span></li>
-    <li><b>Yedek</b> klasörüne günlük (son 14 gün) ve haftalık (son 12 hafta) yedek alınır. Belleği yormamak için otomatik yedek <b>en fazla 10 dakikada bir</b> yazılır; kapanışta ve "Şimdi yedekle" ile hemen alınır. <span class="new">YENİ</span></li>
-    <li>İsteğe bağlı ikinci yedek konumu (bilgisayar diski, ağ klasörü, ikinci bellek). Bozulan bir kayıt dosyası açılışta son sağlam kopyadan otomatik onarılır.</li>
-    <li><b>Geri yükle:</b> o anki kayıtlar önce ayrıca yedeklenir, sonra seçilen yedek yüklenir.</li>
+    <li>Her değişiklik anında <b>Data</b> klasörüne kaydedilir; program kapanırken bekleyen son değişiklikler de yazılır.</li>
+    <li><b>Yedek</b> klasörüne günlük (son 14 gün) ve haftalık (son 12 hafta) yedek alınır; otomatik yedek en fazla 10 dakikada bir yazılır, kapanışta ve "Şimdi yedekle" ile hemen alınır.</li>
+    <li>İsteğe bağlı ikinci yedek konumu. Bozulan bir kayıt dosyası açılışta son sağlam kopyadan onarılır. <b>Geri yükle:</b> o anki kayıtlar önce ayrıca yedeklenir.</li>
+    <li><b>Kayıtları taşı:</b> başka konuma kaydet / başka konumdan al ("Kayıtları taşıma" bölümü).</li>
   </ul>
-  <div class="box info"><b class="t">KVKK — kişisel veriler <span class="new">YENİ</span></b>Davetiyelerdeki telefon isteğe bağlıdır; yalnızca gerekliyse alın. İşi biten davetiyelerin (kullanıldı, süresi doldu, iptal) telefonu seçtiğiniz süre sonra (30 / 90 / 180 gün / 1 yıl; varsayılan 90 gün) kendiliğinden silinir; ad, kod ve kullanım bilgisi kayıt için kalır. "Şimdi uygula" hemen siler. Kayıtlar bellekte şifresiz durur: belleği güvenli yerde saklayın, kaybolursa yönetime bildirin.</div>
-  <div class="box warn"><b class="t">Belleği çıkarırken</b>Programı kapatınca "Tüm kayıtlar kaydedildi" mesajı gelir. Belleği <b>Donanımı güvenle kaldır</b> ile çıkarın; program açıkken çekmeyin. Haftada bir Data klasörünün kopyasını almanız önerilir.</div>
+  <div class="box info"><b class="t">KVKK — kişisel veriler</b>Davetiyelerdeki telefon isteğe bağlıdır. İşi biten davetiyelerin telefonu seçtiğiniz süre sonra (30 / 90 / 180 gün / 1 yıl; varsayılan 90) kendiliğinden silinir. Kayıtlar bellekte şifresiz durur: belleği güvenli yerde saklayın.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 25 -->
-<div class="page" id="s25">
-  <div class="ph"><span class="no">25</span><h2>Güncelleme ve Hakkında</h2></div>
+<div class="page sec" id="guncelleme">
+  <div class="ph"><span class="no"></span><h2>Güncelleme (internet ya da USB) ve önceki sürüme dönme</h2></div>
+  <p class="lead">Ayarlar → <b>Güncelleme</b>. Git ya da başka bir program gerekmez. <span class="new">YENİ</span></p>
+  <img class="shot mid" src="img/ayar_guncel.png" alt="">
+  <div class="two">
+    <div><h3>İnternetten (önerilen)</h3><ol class="steps"><li><b>Yeni sürüm var mı? (indir ve kur)</b>: program yayınlanan son sürümü kontrol eder, varsa ~1 MB'lık paketi indirir.</li><li>Sürüm notlarını okuyun → <b>Güncelle ve yeniden başlat</b>.</li></ol>
+      <h3>USB ile (internet yoksa)</h3><ol class="steps"><li><b>Sinema_Bilet_v…_guncelleme.zip</b> dosyasını belleğe kopyalayın → <b>Güncelleme paketini seç…</b> → <b>Güncelle</b>.</li></ol><p>Kayıtlar, yedekler, logonuz ve sinemanıza özel şablon değişmez.</p></div>
+    <div><h3>Önceki sürüme dönme</h3><ol class="steps"><li>Her güncellemeden önce kullandığınız sürüm <code>Yedek\Surum</code> klasörüne kopyalanır.</li><li>Sorun olursa <b>Önceki sürüme dön</b> listesinden <b>Bu sürüme dön</b>.</li><li>Program yeniden başlar; dönülen sürüm de yedeklenir, istediğiniz zaman yeniden geçebilirsiniz.</li></ol></div>
+  </div>
+  <div class="box warn"><b class="t">Paket ne zaman yetmez?</b>Güncelleme paketi programın kendi dosyalarını değiştirir; çalışma zamanı (Electron) aynı kalır. Çalışma zamanı değişen büyük sürümlerde program paketi reddeder: o zaman tam ZIP'i kullanıp "kayıtlarıyla devam et" ile geçin.</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="hakkinda">
+  <div class="ph"><span class="no"></span><h2>Hakkında ve internetten güncelleme</h2></div>
   <div class="two-r" style="grid-template-columns:1fr 88mm">
     <div>
       <p>Sağ üstteki <b>Hakkında</b> (dar ekranda Diğer → Hakkında) uygulamanın amacını, lisansını, geliştiricisini ve sürümünü gösterir.</p>
-      <h3>Güncellemeleri kontrol et <span class="new">YENİ</span></h3>
-      <ol class="steps"><li>Hakkında → <b>Güncellemeleri kontrol et</b>. İnternet yalnızca bu düğmeye basınca kullanılır.</li><li>Yeni sürüm varsa <b>İndirme sayfasını aç</b> ile GitHub sürümler sayfası açılır; ZIP'i indirin.</li><li>Kurulum için bölüm 03'teki adımları izleyin (yeni klasör + Data taşıma).</li></ol>
+      <ol class="steps"><li>Hakkında → <b>Güncellemeleri kontrol et</b> (ya da Ayarlar → Güncelleme → Yeni sürüm var mı?). İnternet yalnızca bu düğmeye basınca kullanılır.</li><li>Yeni sürüm varsa <b>İndirme sayfasını aç</b> ile GitHub sürümler sayfası açılır.</li><li>Küçük güncellemede <b>…_guncelleme.zip</b> paketini, büyük güncellemede tam ZIP'i indirin.</li></ol>
       <div class="box info"><b class="t">Kaynak kod</b>github.com/0merOGZ/sinema · Sürümler: github.com/0merOGZ/sinema/releases</div>
     </div>
     <div><img class="shot" src="img/hakkinda.png" alt=""></div>
@@ -504,45 +519,48 @@ Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 26 -->
-<div class="page" id="s26">
-  <div class="ph"><span class="no">26</span><h2>Sorun giderme ve kısayollar</h2></div>
+<div class="page sec" id="sorun">
+  <div class="ph"><span class="no"></span><h2>Sorun giderme ve kısayollar</h2></div>
   <table>
     <tr><th style="width:52mm">Sorun</th><th>Çözüm</th></tr>
-    <tr><td><b>Program açılmıyor</b></td><td>ZIP'ten ayıklandığından, Windows'un 64 bit olduğundan ve klasörün tamamının (resources, locales…) exe'nin yanında olduğundan emin olun. Antivirüs engelliyorsa klasörü istisnaya ekleyin.</td></tr>
-    <tr><td><b>"Bilgisayarınız korundu"</b></td><td>Ek bilgi → Yine de çalıştır (bölüm 02).</td></tr>
+    <tr><td><b>Program açılmıyor</b></td><td>ZIP'ten ayıklandığından, Windows'un 64 bit olduğundan ve klasörün tamamının exe'nin yanında olduğundan emin olun. Antivirüs engelliyorsa klasörü istisnaya ekleyin.</td></tr>
+    <tr><td><b>"Bilgisayarınız korundu"</b></td><td>Ek bilgi → Yine de çalıştır.</td></tr>
+    <tr><td><b>Eski kayıtlar gelmedi</b></td><td>Ayarlar → Yedek & Veri → Başka konumdan kayıt al… → eski program klasörünü seçin.</td></tr>
+    <tr><td><b>Yanlış kayıtlar alındı</b></td><td>Başka konumdan kayıt al… → <code>Yedek\Ice_aktarma_oncesi_…</code> klasörünü seçin.</td></tr>
     <tr><td><b>"Uygulama klasörüne yazılamıyor"</b></td><td>Bellek yazmaya karşı korumalı ya da klasör salt okunur. Yazılabilir bir yere kopyalayın.</td></tr>
-    <tr><td><b>"Kayıtlar başka bilgisayarda açık"</b></td><td>Diğer bilgisayarda program kapalıysa "Yine de aç" deyin. Açıksa önce orada kapatın.</td></tr>
-    <tr><td><b>Excel ile basmıyor</b></td><td>Fiş Excel'de açılır, Ctrl+P ile yazdırın. Excel kurulu ve termal yazıcı varsayılan olmalı; ya da "Doğrudan" yöntemine geçin.</td></tr>
-    <tr><td><b>Fiş soluk</b></td><td>Yazıcı sürücüsünde baskı yoğunluğunu artırın; Excel yolu en koyu sonucu verir.</td></tr>
-    <tr><td><b>Fiş kâğıttan geniş</b></td><td>Ayarlar → Fiş & Mola → 5 cm.</td></tr>
-    <tr><td><b>Barkod okunmuyor</b></td><td>Test fişi basıp okuyucuyu barkoda 10–15 cm uzaktan tutun; fiş genişliğini 7 cm'ye çıkarın.</td></tr>
-    <tr><td><b>Anons çalmıyor</b></td><td>ANONS AÇIK olmalı, salon için ses seçilmeli, bilgisayarın sesi açık ve program açık olmalı.</td></tr>
-    <tr><td><b>Yanlış satış</b></td><td>Satış Kayıt → ilgili satır → İade.</td></tr>
-    <tr><td><b>Davetiye yanlışlıkla kullanıldı</b></td><td>Koltuk fişi akışında fiş basılmadan hak düşmez. Fişsiz kullanımı geri almak için yöneticiye bildirin; İşlem geçmişinde kaydı görünür.</td></tr>
-    <tr><td><b>Eski duruma dönmek</b></td><td>Ayarlar → Yedek & Veri → Geri yükle.</td></tr>
-    <tr><td><b>Kısayol açılmıyor</b></td><td>Bellek farklı sürücü harfi almış; kısayolu bellekteki exe'den yeniden oluşturun.</td></tr>
+    <tr><td><b>"Kayıtlar başka bilgisayarda açık"</b></td><td>Diğer bilgisayarda program kapalıysa "Yine de aç" deyin.</td></tr>
+    <tr><td><b>Güncellemeden sonra sorun</b></td><td>Ayarlar → Güncelleme → Önceki sürüme dön.</td></tr>
+    <tr><td><b>Excel ile basmıyor · fiş soluk</b></td><td>Excel kurulu ve termal yazıcı varsayılan olmalı ya da "Doğrudan"a geçin · yazıcı sürücüsünde yoğunluğu artırın.</td></tr>
+    <tr><td><b>Fiş geniş · barkod okunmuyor</b></td><td>Fiş & Mola → 5 cm · test fişini 10–15 cm'den okutun, 7 cm fişe geçin.</td></tr>
+    <tr><td><b>Anons çalmıyor</b></td><td>ANONS AÇIK olmalı, salon için ses seçilmeli, bilgisayarın sesi ve program açık olmalı.</td></tr>
+    <tr><td><b>Yanlış satış · eski duruma dönmek</b></td><td>Satış Kayıt → İade · Ayarlar → Yedek & Veri → Geri yükle.</td></tr>
+    <tr><td><b>Kısayol açılmıyor</b></td><td>Bellek farklı sürücü harfi almış; kısayolu exe'den yeniden oluşturun.</td></tr>
   </table>
-  <h3>Kısayollar</h3>
-  <p><span class="kbd">F11</span> tam ekran · <span class="kbd">Esc</span> tam ekrandan / pencereden çık · <span class="kbd">Enter</span> davetiye kodunu sorgula · <span class="kbd">Tab</span> düğmeler arasında gez · haritada <span class="kbd">← → ↑ ↓</span> koltuk gez, <span class="kbd">Enter</span>/<span class="kbd">Boşluk</span> seç.</p>
+  <p><span class="kbd">F11</span> tam ekran · <span class="kbd">Esc</span> pencereden çık · <span class="kbd">Enter</span> davetiye kodunu sorgula · <span class="kbd">Tab</span> düğmeler arasında gez · haritada <span class="kbd">← → ↑ ↓</span>, <span class="kbd">Enter</span>/<span class="kbd">Boşluk</span>.</p>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
-<!-- 27 -->
-<div class="page" id="s27">
-  <div class="ph"><span class="no">27</span><h2>v4'te neler değişti?</h2></div>
-  <div class="two">
+<div class="page sec" id="surumler">
+  <div class="ph"><span class="no"></span><h2>Sürümler: v1 → v2 → v3 → v4</h2></div>
+  <table style="font-size:8.3pt;margin-bottom:1mm">
+    <tr><th style="width:27mm"></th><th>v1</th><th>v2</th><th>v3</th><th>v4 / v4.1</th></tr>
+    <tr><td><b>Program</b></td><td>2–3 ayrı program</td><td>Tek program (Max Sinema Bilet)</td><td>Max Sinema Bilet v3</td><td>Sinema Bilet</td></tr>
+    <tr><td><b>Kayıtlar</b></td><td>Bilgisayarda</td><td>Bilgisayarda (AppData)</td><td>USB bellekte (Data)</td><td>Bellekte; taşıma, önizlemeli aktarım</td></tr>
+    <tr><td><b>Salon · fiyat</b></td><td>Sabit</td><td>Sabit 5 salon, 3 tarife</td><td>Salon sihirbazı, tarife yönetimi</td><td>v3 + sıra adı düzeltmeleri</td></tr>
+    <tr><td><b>Davetiye</b></td><td>Kodlu, ayrı uygulama</td><td>Koltuk fişine bağlı</td><td>Barkod, kısmi kullanım, kısıt</td><td>Hak fiş basılınca düşer; KVKK</td></tr>
+    <tr><td><b>Görev</b></td><td>—</td><td>—</td><td>Adil rotasyon</td><td>2 haftada 1, ayda 1, 2 aylık liste</td></tr>
+    <tr><td><b>Rapor</b></td><td>—</td><td>Aylık rapor</td><td>Aylık rapor, Excel</td><td>Pano, doluluk, karşılaştırma, PDF raporlar</td></tr>
+    <tr><td><b>Güncelleme</b></td><td>Yeni ZIP</td><td>Yeni ZIP</td><td>Yeni ZIP</td><td>İnternetten / USB paketi + geri dönme</td></tr><tr><td><b>Görünüm</b></td><td>Ayrı ayrı</td><td>Kırmızı-siyah, emoji</td><td>Kırmızı-siyah, emoji</td><td>3 tema: Sade, Klasik, Gece</td></tr>
+  </table>
+  <div class="two sv" style="font-size:8.6pt;line-height:1.36">
     <div>
-      <h3>Görünüm ve kullanım</h3>
-      <ul><li>Dar ekranda "Diğer" menüsü; ana sekmeler her boyutta okunaklı.</li><li>Tek tip çizgi ikonlar (emoji yerine).</li><li>Küçük yardımcı yazılar büyütüldü (en az 11 px).</li><li>Koltuk haritası klavye ve ekran okuyucuyla kullanılabilir.</li><li>VIP / engelli koltuklar renk + simge + açıklamayla.</li><li>"Hepsi: Tam / Öğrenci / İndirim" tek dokunuş düğmeleri.</li><li>"Seansı sıfırla" ayrı ve kırmızı kenarlı.</li></ul>
-      <h3>Fiş ve yazdırma</h3>
-      <ul><li>5 cm fişte yazılar okunaklı; satırlar taşmaz.</li><li>Barkod yazıcı nokta aralığına oturtuldu, sessiz bölge korunuyor.</li><li>Doğrudan baskıda logo ve yazı tipleri beklenip ölçülüyor.</li><li>Excel fişinde uzun salonlar küçülmüyor (yükseklik sınırı kaldırıldı).</li></ul>
+      <h3>v1 — aslında 2–3 ayrı program</h3><ul><li>v1 tek bir uygulama değildi: işler ayrı programlarla yürüyordu ve her biri ayrı açılıyordu.</li><li><b>Koltuk Fişi</b>: koltuk seçimi ve termal fiş (önce Excel şablonuyla yapılıyordu).</li><li><b>Davetiye Bilet</b>: kopyalanamayan tek kullanımlık kodlu davetiye.</li><li><b>Anons Otomasyonu</b>: seans saatinde salon anonsu (üçüncü, isteğe bağlı program).</li></ul>
+      <h3>v2 — tek program</h3><ul><li>Koltuk fişi ve davetiye birleşti; satış kayıt, aylık rapor, ayarlar sekmeleri.</li><li>Kayıtlar bilgisayarın AppData klasöründe (programa bağlı bilgisayar).</li><li>Excel / uygulama yazdırma, not kutusu, film listesi, günlük ve haftalık yedek, davetiyeden koltuk fişi.</li></ul>
+      <h3>v3 — taşınabilir ve uyarlanabilir</h3><ul><li>Her şey bellekte; v2'den tek seferlik aktarım; bozuk dosya onarımı, ikinci yedek, tek gişe kilidi.</li><li>Tarife yönetimi, ileri tarihli fiyat, film süresi, seansa bağlı film, mola ayarları, vizyon yapıştırma, 04:00 iş günü.</li><li>Salon sihirbazı; 5/7/9 cm fiş; barkod, kısmi kullanım; iade; doluluk; anons sekmesi; görev listesi; ilk kurulum sihirbazı; PDF kılavuz.</li></ul>
     </div>
     <div>
-      <h3>Hata düzeltmeleri</h3>
-      <ul><li>Sıra adı değişince başka sıraların koltukları (A → AA, AB) etkilenmiyor; harf ↔ rakam geçişinde işaretler silinmiyor.</li><li>"Sıraları yeniden adlandır" artık işaretleri silmiyor.</li><li>Kapanışta bekleyen son değişiklikler kaydediliyor.</li><li>Davetiye hakkı koltuk fişi basılınca düşüyor; vazgeçilirse yanmıyor.</li><li>1 aylık görev listesi ve davetiye süreleri ay sonunda taşmıyor.</li><li>Anons yeniden açılışta tekrar çalmıyor; 04:00 sınırı düzeltildi.</li><li>Yalnızca davetiye olan aylar da Excel'e aktarılıyor.</li></ul>
-      <h3>Yeni</h3>
-      <ul><li>Görevlerde "2 haftada 1" ve "Ayda 1" sıklıkları.</li><li>KVKK: telefonların otomatik silinmesi.</li><li>Güncelleme kontrolü; otomatik testler; lisans.</li><li>Yedekler en fazla 10 dakikada bir (USB ömrü).</li></ul>
+      <h3>v4.0 — kullanım ve düzeltmeler</h3><ul><li>Dar ekranda "Diğer" menüsü, tek ikon ailesi, büyük yazılar, klavye ve ekran okuyucu.</li><li>"Hepsi: Tam / Öğrenci / İndirim"; "Seansı sıfırla" ayrı.</li><li>Düzeltmeler: sıra adı değişimi, kapanışta kayıt, davetiye hakkı, ay sonu taşması, anons tekrarı.</li><li>KVKK telefon silme; 10 dakikada bir yedek; 2 haftada 1 / ayda 1 görev; güncelleme kontrolü; lisans; testler.</li></ul>
+      <h3>v4.1 — kayıtlar ve raporlar</h3><ul><li>İlk açılışta eski sürüm klasörünü bulup <b>önizlemeyle</b> kayıtları alır; <b>sıfırdan başlama</b> seçeneği.</li><li><b>Kayıtları başka konuma kaydet / başka konumdan al</b>: başka bilgisayarda aynı kayıtlarla devam.</li><li><b>Rapor panosu</b>: ciro, doluluk, en çok satan film / seans, davetiye kullanımı, salon performansı, haftalık / aylık karşılaştırma.</li><li><b>Hazır raporlar</b>: Günlük kapanış, Aylık özet, Davetiye kullanımı (PDF / Excel / yazdır).</li><li>Satış Kayıt'ta bilet türü adetleri; 2 aylık görev listesi.</li><li><b>Güncelleme:</b> internetten indir ve kur ya da USB paketi; önceki sürüme dönme.</li><li><b>Üç tema:</b> Sade (varsayılan), Klasik (v2/v3, emojili), Gece (koyu).</li></ul>
     </div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>

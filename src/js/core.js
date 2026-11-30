@@ -55,6 +55,17 @@ async function flushAll() {
 const saveST = () => save("settings");
 function logAct(type, desc) { D.log.push({ at: new Date().toISOString(), type, desc }); if (D.log.length > 8000) D.log.splice(0, D.log.length - 8000); save("log"); }
 
+/* ---------- tema: sade (varsayılan) · klasik (v2/v3, emojili) · gece (koyu) ---------- */
+const THEMES = [
+  { id: "sade", name: "Sade", desc: "Varsayılan. Açık zemin, tek tip çizgi ikonlar." },
+  { id: "klasik", name: "Klasik", desc: "v2 / v3 görünümü: kırmızı-siyah vurgular ve emoji ikonlar." },
+  { id: "gece", name: "Gece", desc: "Koyu zemin; loş lobide göz yormaz, yüksek kontrast." }];
+function applyTheme(id) {
+  const t = THEMES.some(x => x.id === id) ? id : "sade";
+  THEMES.forEach(x => document.body.classList.toggle("t-" + x.id, x.id === t));
+  setIconSet(t === "klasik" ? "emoji" : "svg");
+}
+
 /* ---------- arayüz parçaları ---------- */
 function toast(m, ms) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", ms || 2600); }
 function confirmBox(msg, yes, opt = {}) {
@@ -153,7 +164,7 @@ function defaultSettings() {
     v: 4, brand: clone(DEF.brand), ticketTypes: clone(DEF.ticketTypes), tariffs: clone(DEF.tariffs), dayTariff: clone(DEF.dayTariff),
     priceChanges: [], priceHistory: [], films: [], halls: clone(DEF.halls), schedule: {}, mola: clone(DEF.mola), ticket: clone(DEF.ticket),
     print: clone(DEF.print), backup2: "", businessDayHour: 4, anons: { master: false, volume: 1, offset: 0, salons: {}, playedDay: "", played: [] }, setupDone: false,
-    privacy: { phoneDays: 90 },
+    privacy: { phoneDays: 90 }, ui: { theme: "sade" },
   };
 }
 function fillSchedule(s) { for (const h of s.halls) if (!s.schedule[h.id]) s.schedule[h.id] = (h.times || []).map(t => ({ t, film: "", lang: "" })); for (const h of s.halls) delete h.times; }
@@ -178,7 +189,7 @@ function normSettings() {
   else if (s.legacy) s = convertLegacy(s.legacy);
   const d = defaultSettings();
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
-  for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy"]) s[k] = { ...d[k], ...s[k] };
+  for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy", "ui"]) s[k] = { ...d[k], ...s[k] };
   fillSchedule(s);
   s.v = 4;
   D.settings = s;
@@ -197,8 +208,12 @@ function normSales() {
   }
   const occ = OCC();
   for (const k of Object.keys(occ)) { if (/^\d{4}-\d\d-\d\d\|\d+\|/.test(k)) { const [a, b, c] = k.split("|"); occ[`${a}|h${b}|${c}`] = occ[k]; delete occ[k]; } }
+  snapOcc();
   const lim = addDays(ymd(new Date()), -14); for (const k of Object.keys(occ)) if (k.slice(0, 10) < lim) delete occ[k];
 }
+/** doluluk geçmişi: koltuk işaretleri 14 gün sonra silinir; raporlar için seans başına dolu koltuk sayısı saklanır */
+function snapOcc() { const H = D.sales.occHist = D.sales.occHist || {}; for (const [k, v] of Object.entries(OCC())) H[k] = (v || []).length; }
+const monthDays = s => new Date(+s.slice(0, 4), +s.slice(5, 7), 0).getDate();
 function normInvites() {
   const iv = D.invites; iv.tickets = iv.tickets || []; iv.seq = iv.seq || iv.tickets.length;
   for (const t of iv.tickets) {
@@ -280,11 +295,12 @@ function salesSheets(rows) {
   const head = ["İş günü", "Tarih", "Saat", "Salon", "Seans", "Film", "Koltuklar", ...types.map(t => t.name), "Davetiye", "Davetiye kodu", "Tarife", "Tutar", "Durum"];
   const sr = rows.map(s => { const d = new Date(s.at); return [dd(s.bday), d.toLocaleDateString("tr-TR"), d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.film || "", s.seats.join(" "),
     ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, s.refundedAt ? 0 : s.total, s.refundedAt ? "İade " + dt(s.refundedAt) : ""]; });
-  const g = {}; rows.filter(s => !s.refundedAt).forEach(s => { const k = s.bday; (g[k] = g[k] || { n: 0, t: 0, m: 0 }); g[k].n++; g[k].t += nTickets(s); g[k].m += s.total; });
-  const sum = Object.keys(g).sort().map(k => [dd(k), DAYS[dow(k)], g[k].n, g[k].t, g[k].m]);
-  sum.push(["TOPLAM", "", sum.reduce((a, r) => a + r[2], 0), sum.reduce((a, r) => a + r[3], 0), sum.reduce((a, r) => a + r[4], 0)]);
+  const g = {}; rows.filter(s => !s.refundedAt).forEach(s => { const k = s.bday; (g[k] = g[k] || { n: 0, t: 0, m: 0, c: {}, d: 0 }); g[k].n++; g[k].t += nTickets(s); g[k].m += s.total; g[k].d += s.dav || 0;
+    for (const [tk, v] of Object.entries(s.counts || {})) g[k].c[tk] = (g[k].c[tk] || 0) + v; });
+  const sum = Object.keys(g).sort().map(k => [dd(k), DAYS[dow(k)], g[k].n, g[k].t, ...types.map(t => g[k].c[t.id] || 0), g[k].d, g[k].m]);
+  sum.push(["TOPLAM", "", ...sum.length ? sum[0].slice(2).map((_, i) => sum.reduce((a, r) => a + r[i + 2], 0)) : [0, 0, ...types.map(() => 0), 0, 0]]);
   return [{ name: "Satışlar", head, rows: sr, widths: [11, 11, 7, 10, 7, 28, 26, ...types.map(() => 8), 9, 12, 12, 11, 20] },
-    { name: "Günlük özet", head: ["Gün", "Haftanın günü", "Fiş", "Bilet", "Tutar"], rows: sum, widths: [12, 14, 8, 8, 14] }];
+    { name: "Günlük özet", head: ["Gün", "Haftanın günü", "Fiş", "Bilet", ...types.map(t => t.name), "Davetiye", "Tutar"], rows: sum, widths: [12, 14, 8, 8, ...types.map(() => 9), 9, 14] }];
 }
 function invSheet(list) {
   const f = iso => iso ? new Date(iso).toLocaleString("tr-TR") : "";

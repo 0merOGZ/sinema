@@ -4,7 +4,7 @@ function go(tab) {
   $$("nav button[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tab)); $$(".tab").forEach(x => x.classList.toggle("on", x.id === tab));
   const sec = MORE_TABS.includes(tab), lb = sec && $(`nav button[data-tab="${tab}"]`);
   $("#moreBtn").classList.toggle("on", !!sec); $("#moreLbl").textContent = lb ? lb.textContent.trim() : "Diğer"; closeMore();
-  if (tab === "satis") drawAll(); if (tab === "skayit") drawRec(); if (tab === "dkayit") drawInv(); if (tab === "rapor") drawReport(); if (tab === "ayar") drawSet();
+  if (tab === "satis") drawAll(); if (tab === "skayit") drawRec(); if (tab === "dkayit") drawInv(); if (tab === "rapor") drawRapor(); if (tab === "ayar") drawSet();
   if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons();
   if (tab === "dolustur") { drawPM(); drawLimits(); drawKvkkNote(); } if (tab === "dkullan") { drawPM(); setTimeout(() => $("#u_code").focus(), 50); }
 }
@@ -19,6 +19,7 @@ $$(".pdlg").forEach(a => a.onclick = () => {
   FORCE_DLG = true; b.click();
 });
 function dailyChores() {                       // iş günü değişince ve açılışta
+  snapOcc(); save("sales");
   const n = purgePhones(ST().privacy.phoneDays);
   if (n) { save("invites"); logAct("kvkk", `${n} davetiyenin telefon numarası saklama süresi dolduğu için silindi`); }
 }
@@ -30,14 +31,18 @@ function tick() {
   anTick();
 }
 let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(() => { if (D && $("#satis.on")) drawMap(); }, 80); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMore(); $$(".modal.on").forEach(m => { if (m.id !== "mc" || $("#mc_n").style.display !== "none") m.classList.remove("on"); }); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closeMore(); $$(".modal.on").forEach(m => { if (m.id === "mg" && $("#mg_box").dataset.lock) return; if (m.id !== "mc" || $("#mc_n").style.display !== "none") m.classList.remove("on"); }); } });
 window.db.onFlush(async () => { try { await flushAll(); } finally { window.db.flushed(); } });
 
 (async () => {
   D = await window.db.load(); LOGO = D.meta.logo;
-  const first = D.meta.firstRun && !D.settings;
+  if (D.meta.empty) await startChooser(D.meta.sources || []);   // kayıt yok: v3'ten devam / başka konum / v2 / sıfırdan
+  const first = !D.settings;
+  const fromVer = D.settings && !D.settings.legacy ? D.settings.v || 3 : D.settings && D.settings.legacy ? 2 : 0;
   normSettings(); normSales(); normInvites(); normTasks();
+  applyTheme(ST().ui.theme);
   if (D.meta.migrated) logAct("aktarma", "Eski sürüm kayıtları (v2) aktarıldı");
+  if (D.meta.imported && D.meta.imported.kind !== "v2") { logAct("aktarma", `Kayıtlar alındı: ${D.meta.imported.from}${fromVer && fromVer < DATA_VER ? ` (v${fromVer} → v${DATA_VER})` : ""}`); setTimeout(() => toast("Kayıtlar alındı ve bu sürüme uyarlandı", 5000), 300); }
   for (const r of D.meta.recovered || []) logAct("kurtarma", `${r.file} bozuktu; ${r.from ? r.from + " dosyasından geri yüklendi" : "boş olarak açıldı"}`);
   applyPriceChanges(); dailyChores(); anRestore();
   await save("settings", true); await save("sales", true); await save("invites", true); await save("tasks", true);

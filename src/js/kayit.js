@@ -8,10 +8,14 @@ function drawRec() {
   $$("#kper button").forEach(b => b.onclick = () => { KP = b.dataset.p; drawRec(); });
   const rows = recRows(), live = rows.filter(s => !s.refundedAt), lab = periodRange(KP)[2];
   const sum = live.reduce((a, s) => a + s.total, 0), tk = live.reduce((a, s) => a + nTickets(s), 0), ref = rows.length - live.length;
-  $("#kstat").innerHTML = `<div><b>${live.length}</b><span>${lab} · fiş</span></div><div><b>${tk}</b><span>Bilet</span></div><div><b>${money(sum)}</b><span>Toplam tutar</span></div>${ref ? `<div><b>${ref}</b><span>İade</span></div>` : ""}`;
-  const byDay = {}; live.forEach(s => { const k = s.bday; (byDay[k] = byDay[k] || { n: 0, t: 0, m: 0 }); byDay[k].n++; byDay[k].t += nTickets(s); byDay[k].m += s.total; });
+  const T = types(), cnt = list => { const c = { dav: 0 }; list.forEach(s => { for (const [k, v] of Object.entries(s.counts || {})) c[k] = (c[k] || 0) + v; c.dav += s.dav || 0; }); return c; }, C = cnt(live);
+  $("#kstat").innerHTML = `<div><b>${live.length}</b><span>${lab} · fiş</span></div><div><b>${tk}</b><span>Bilet</span></div>`
+    + T.map(t => `<div class="tcnt"><b>${C[t.id] || 0}</b><span>${esc(t.name)}</span></div>`).join("") + `<div class="tcnt dv"><b>${C.dav}</b><span>Davetiye</span></div>`
+    + `<div><b>${money(sum)}</b><span>Toplam tutar</span></div>${ref ? `<div><b>${ref}</b><span>İade</span></div>` : ""}`;
+  const byDay = {}; live.forEach(s => { (byDay[s.bday] = byDay[s.bday] || []).push(s); });
   const days = Object.keys(byDay).sort().reverse();
-  $("#kdays").innerHTML = (KP === "today" || KP === "yest" || !days.length) ? "" : `<table style="max-width:900px"><thead><tr><th>Gün</th><th>Fiş</th><th>Bilet</th><th>Tutar</th></tr></thead><tbody>${days.map(k => `<tr><td>${new Date(k + "T12:00").toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</td><td>${byDay[k].n}</td><td>${byDay[k].t}</td><td><b>${money(byDay[k].m)}</b></td></tr>`).join("")}</tbody></table>`;
+  $("#kdays").innerHTML = (KP === "today" || KP === "yest" || !days.length) ? "" : `<table style="max-width:1100px"><thead><tr><th>Gün</th><th>Fiş</th><th>Bilet</th>${T.map(t => `<th>${esc(t.name)}</th>`).join("")}<th>Davetiye</th><th>Tutar</th></tr></thead><tbody>${days.map(k => { const L = byDay[k], c = cnt(L);
+    return `<tr><td>${new Date(k + "T12:00").toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" })}</td><td>${L.length}</td><td>${L.reduce((a, s) => a + nTickets(s), 0)}</td>${T.map(t => `<td>${c[t.id] || 0}</td>`).join("")}<td>${c.dav}</td><td><b>${money(L.reduce((a, s) => a + s.total, 0))}</b></td></tr>`; }).join("")}</tbody></table>`;
   $("#ktb").innerHTML = rows.map(s => `<tr class="${s.refundedAt ? "ref" : ""}"><td>${dd(s.bday)}</td><td>${new Date(s.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(s.hallName)}</td><td>${s.time}</td><td>${esc(s.film || "")}</td><td>${s.seats.join(" ")}</td>
    <td>${esc(countsText(s.counts, s.dav, s.davCode))}</td><td>${esc(s.tariff)}</td><td><b>${money(s.total)}</b>${s.refundedAt ? `<div class="small"><span class="pill p-iade">İADE</span> ${dt(s.refundedAt)}</div>` : ""}</td>
    <td style="white-space:nowrap">${s.refundedAt ? "" : `<a class="lnk" data-rp="${s.id}">Yazdır</a><a class="lnk" data-rf="${s.id}" style="color:#c8102e">İade</a>`}</td></tr>`).join("") || `<tr><td colspan="10" class="small" style="padding:20px;text-align:center">Kayıt yok</td></tr>`;

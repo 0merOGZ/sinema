@@ -10,6 +10,7 @@ async function showAbout() {
    <div class="ab-box"><b>Lisans</b><p>PolyForm Noncommercial 1.0.0: ticari olmayan amaçlarla ücretsiz kullanılabilir, değiştirilebilir ve paylaşılabilir; satılamaz.</p></div>
    <div class="ab-box ab-me"><b>Geliştiren</b><div class="ab-author">${ABOUT.author}</div>
      <p>İletişim ve iş birliği için:</p><a class="ab-link" id="ab_site">${ABOUT.site.replace(/^https:\/\//, "").replace(/\/$/, "")} ↗</a></div>
+   <div class="ab-box"><b>Sürüm geçmişi</b>${surumHTML()}</div>
    <div class="ab-up"><button class="btn" id="ab_up">${ic("update")}Güncellemeleri kontrol et</button><span class="small" id="ab_upr">İnternet yalnızca bu düğmeye basınca kullanılır.</span></div>
    <div class="small" style="margin-top:12px">Çalışma ortamı: Electron ${esc(info.electron || "")} · ${esc(info.arch || "")} · Kayıtlar: ${esc(D.meta.dataDir || "")}</div>
    <div class="row2" style="margin-top:14px"><button class="btn dark" onclick="closeModal()">Kapat</button></div></div>`, 620);
@@ -19,9 +20,10 @@ async function showAbout() {
     const r = await window.db.checkUpdate();
     if (!r.ok) { out.innerHTML = `${esc(r.err || "Kontrol edilemedi")}. <a class="lnk" id="ab_rel">Sürümler sayfası</a>`; }
     else if (r.none) { out.innerHTML = `Henüz yayınlanmış sürüm yok. <a class="lnk" id="ab_rel">Sürümler sayfası</a>`; }
-    else if (r.newer) { out.innerHTML = `<b>Yeni sürüm var: ${esc(r.latest)}</b> (sizdeki ${esc(r.current)}). <a class="lnk" id="ab_rel">İndirme sayfasını aç</a> — kurulum için kılavuzdaki "Yeni sürüme geçiş" bölümüne bakın.`; }
+    else if (r.newer) { out.innerHTML = `<b>Yeni sürüm var: ${esc(r.latest)}</b> (sizdeki ${esc(r.current)}). <a class="lnk" id="ab_go">Ayarlar → Güncelleme'den indir ve kur</a>`; }
     else { out.textContent = `Güncelsiniz (sürüm ${r.current}).`; }
     const a = $("#ab_rel"); if (a) a.onclick = () => window.db.openExternal(r.url || r.page);
+    const g = $("#ab_go"); if (g) g.onclick = () => { closeModal(); go("ayar"); ATAB = "guncel"; drawSet(); };
   };
 }
 $("#aboutBtn").onclick = () => { closeMore(); showAbout(); };

@@ -15,7 +15,9 @@ const AT = {};
 /* ---------- Genel ---------- */
 AT.genel = () => {
   const B = ST().brand;
-  $("#abody").innerHTML = box("Marka ve metinler", `<div class="sgrid fl">
+  $("#abody").innerHTML = box("Görünüm (tema)", `<div class="themes">${THEMES.map(t => `<button class="thc ${ST().ui.theme === t.id ? "on" : ""}" data-th="${t.id}"><span class="sw sw-${t.id}"><i></i><i></i><i></i><i></i></span><b>${t.name}${t.id === "sade" ? " <small>(varsayılan)</small>" : ""}</b><span class="small">${t.desc}</span></button>`).join("")}</div>
+     <div class="hint">Tema yalnızca ekran görünümünü değiştirir; fişler ve raporlar her temada aynı (siyah-beyaz) basılır. Seçim kayıtlarla birlikte saklanır.</div>`)
+  + box("Marka ve metinler", `<div class="sgrid fl">
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
     <div><label>Sinema adı</label><input data-b="cinema" value="${esc(B.cinema)}"></div>
     <div><label>Şube / konum</label><input data-b="branch" value="${esc(B.branch)}"></div></div>
@@ -27,6 +29,7 @@ AT.genel = () => {
      <div class="hint">Gece yarısından sonraki seanslar (örn. 00:30) ve satışlar bu saate kadar önceki günün kaydına yazılır.</div>`)
   + box("Ekran", `<div class="hint" style="margin-top:0">Program tam ekran (büyütülmüş) açılır. <span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan çık.</div>
      <div class="row2" style="margin-top:10px;max-width:420px"><button class="btn" id="wz_open">İlk kurulum sihirbazını aç</button></div>`);
+  bind("[data-th]", "onclick", e => { ST().ui.theme = e.dataset.th; saveST(); applyTheme(e.dataset.th); logAct("ayar", `Tema: ${e.dataset.th}`); AT.genel(); });
   bind("[data-b]", "onchange", e => { ST().brand[e.dataset.b] = e.value.trim(); saveST(); refreshBrand(); logAct("ayar", `Marka: ${e.dataset.b} = ${e.value.trim()}`); });
   $("#lg_c").onclick = async () => { const u = await window.db.chooseLogo(); if (u) { LOGO = u; D.meta.customLogo = true; refreshBrand(); AT.genel(); toast("Logo kaydedildi"); logAct("ayar", "Logo değiştirildi"); } };
   if ($("#lg_r")) $("#lg_r").onclick = async () => { LOGO = await window.db.removeLogo(); D.meta.customLogo = false; refreshBrand(); AT.genel(); };
@@ -314,6 +317,8 @@ AT.yedek = async () => {
      <div class="hint">Tüm kayıtlar programın yanındaki <b>Data</b> klasöründe durur (settings, sales, invites, notes, tasks, log .json). Belleği hangi bilgisayara takarsanız kayıtlar onunla gelir. Değişiklik olduğunda günlük ve haftalık yedek kendiliğinden alınır (en fazla 10 dakikada bir; son 14 gün + 12 hafta). Programı kapatınca ve "Şimdi yedekle" ile hemen yedek alınır.</div>`)
   + box("İkinci yedek konumu", `<div class="inl"><span style="word-break:break-all;flex:1">${ST().backup2 ? esc(ST().backup2) : `<span class="small">Seçilmedi</span>`}</span><button class="btn" id="b2_c">Klasör seç…</button>${ST().backup2 ? `<button class="btn danger" id="b2_x">Kaldır</button>` : ""}</div>
      <div class="hint">İsteğe bağlı: bilgisayarın diski, ağ klasörü veya ikinci bir bellek. Klasör o an erişilebilirse yedekler oraya da kopyalanır.</div>`)
+  + box("Kayıtları taşı (başka bilgisayar / bellek)", `<div class="row2" style="max-width:760px"><button class="btn dark" id="dt_x">${ic("download")}Kayıtları başka konuma kaydet…</button><button class="btn" id="dt_i">${ic("repeat")}Başka konumdan kayıt al…</button></div>
+     <div class="hint"><b>Kaydet:</b> tüm kayıtlar (satışlar, davetiyeler, ayarlar, görevler, notlar, logo, anons sesleri) seçtiğiniz yerde "Sinema Bilet Veri &lt;tarih&gt;" klasörüne kopyalanır. <b>Al:</b> başka bilgisayarda bu klasörü (ya da eski sürümün program klasörünü / Data klasörünü) seçin; önizlemeden sonra kayıtlar bu programa alınır ve aynı kayıtlarla devam edilir. Almadan önce şu anki kayıtların kopyası Yedek klasörüne konur.</div>`)
   + box("Kişisel veriler (KVKK)", `<div class="inl"><span>İşi biten davetiyelerin (kullanıldı, süresi doldu, iptal) telefon numarasını</span><select id="kv_d">${[[30, "30 gün"], [90, "90 gün"], [180, "180 gün"], [365, "1 yıl"], [0, "hiç silme"]].map(([v, l]) => `<option value="${v}" ${ST().privacy.phoneDays === v ? "selected" : ""}>${l}</option>`).join("")}</select><span>sonra sil.</span><button class="btn sm" id="kv_now">Şimdi uygula</button></div>
      <div class="hint">Telefon isteğe bağlıdır; yalnızca gerekliyse alın. Ad, kod ve kullanım bilgileri kayıt için kalır; telefon numarası belirtilen süre sonunda kalıcı olarak silinir (yedeklerden de 12 hafta içinde çıkar). Kayıtlar USB bellekte şifresiz durur: belleği güvenli yerde saklayın.</div>`)
   + box("Excel'e aktar", `<div class="row2" style="max-width:420px"><button class="btn dark" id="ex_o">${ic("download")}Masaüstüne Excel kaydet…</button></div>`)
@@ -323,10 +328,48 @@ AT.yedek = async () => {
   $("#b2_c").onclick = async () => { const p = await window.db.chooseBackup2(); if (p) { ST().backup2 = p; await save("settings", true); await window.db.backupNow(); toast("İkinci konuma da yedeklendi"); AT.yedek(); } };
   if ($("#b2_x")) $("#b2_x").onclick = () => { ST().backup2 = ""; saveST(); AT.yedek(); };
   $("#ex_o").onclick = () => exportDialog({ period: "m1" });
+  $("#dt_x").onclick = exportDataUI; $("#dt_i").onclick = importDataUI;
   $("#kv_d").onchange = e => { ST().privacy.phoneDays = +e.target.value; saveST(); logAct("ayar", `KVKK: telefon saklama ${e.target.value === "0" ? "süresiz" : e.target.value + " gün"}`); };
   $("#kv_now").onclick = () => { const n = purgePhones(ST().privacy.phoneDays); if (n) { save("invites", true); logAct("kvkk", `${n} davetiyenin telefon numarası silindi`); } toast(n ? `${n} telefon numarası silindi` : "Silinecek telefon numarası yok"); };
   bind("[data-rs]", "onclick", e => confirmBox(`"${e.dataset.rs}" yedeği geri yüklensin mi?\nŞu anki kayıtlar önce ayrıca yedeklenir, sonra yedekteki hâl yüklenir ve program yenilenir.`, async () => {
     const r = await window.db.restoreBackup(e.dataset.rs); if (r.ok) { toast("Yedek yüklendi, yenileniyor…"); setTimeout(() => location.reload(), 600); } else toast("Yedek okunamadı"); }, { yes: "Geri yükle", cls: "dark" }));
+};
+
+/* ---------- Güncelleme (USB paketi, eski sürüme dönme) ---------- */
+AT.guncel = async () => {
+  const info = await window.db.appInfo(), olds = D.meta.packaged ? await window.db.updList() : [];
+  if (ATAB !== "guncel") return;
+  $("#abody").innerHTML = box("Sürüm", `<div class="det" style="grid-template-columns:170px 1fr;margin-top:0"><b>Kurulu sürüm</b><span><b>${esc(info.version)}</b></span><b>Çalışma zamanı</b><span>Electron ${esc(info.electron)} · ${esc(info.arch)}</span><b>Program klasörü</b><span style="word-break:break-all">${esc(D.meta.dataDir.replace(/[\\/]Data$/, ""))}</span></div>`)
+  + box("İnternetsiz güncelleme (USB)", `${D.meta.packaged ? "" : `<div class="banner" style="margin-bottom:10px">Geliştirme modunda (npm start) güncelleme ve geri dönme kapalıdır.</div>`}
+     <ol class="olst"><li>Güncelleme paketini (<b>Sinema_Bilet_v…_guncelleme.zip</b>, ~1 MB) belleğe ya da bilgisayara kopyalayın.</li><li><b>Güncelleme paketini seç…</b> ile seçin, sürüm notlarını okuyun, <b>Güncelle</b> deyin.</li><li>Program kendini yeniden başlatır. Kayıtlar (Data) ve yedekler değişmez.</li></ol>
+     <div class="row2" style="max-width:520px;margin-top:10px"><button class="btn dark" id="up_p" ${D.meta.packaged ? "" : "disabled"}>${ic("update")}Güncelleme paketini seç…</button></div><div id="up_r"></div>
+     <div class="hint">Her güncellemeden önce kullandığınız sürüm <b>Yedek\\Surum</b> klasörüne kopyalanır; sorun olursa aşağıdan geri dönebilirsiniz. Paket yalnızca aynı çalışma zamanıyla (Electron ${esc(String(info.electron).split(".")[0])}) uyumludur; büyük güncellemeler için tam ZIP gerekir.</div>`)
+  + box("Önceki sürüme dön", olds.length ? `<table class="ed"><thead><tr><th>Sürüm</th><th>Yedeklenme</th><th></th></tr></thead><tbody>${olds.map((v, i) => `<tr><td><b>${esc(v.version)}</b></td><td>${dt(v.at)}</td><td><button class="btn sm" data-rb="${i}">Bu sürüme dön</button></td></tr>`).join("")}</tbody></table>
+     <div class="hint">Geri dönülen sürüm, yeni sürümün kayıtlarını açabilir; yeni sürümde eklenen ayarlar eski sürümde görünmez ama silinmez.</div>` : `<div class="small">Henüz yedeklenmiş eski sürüm yok. İlk güncellemeden sonra burada görünür.</div>`)
+  + box("İnternetten güncelle", `<div class="small" style="margin-bottom:10px">Yeni sürüm GitHub'da yayınlandıysa küçük güncelleme paketi indirilir, gösterilir ve onaylarsanız kurulur. Git ya da başka bir program gerekmez; yalnızca internet. İnternet yalnızca bu düğmeye basınca kullanılır.</div>
+     <div class="row2" style="max-width:520px"><button class="btn dark" id="up_o">${ic("update")}Yeni sürüm var mı? (indir ve kur)</button></div><div id="up_or"></div>`);
+  /* paket önizleme + kurulum (USB ya da internet) */
+  const showPack = (r, el, how) => {
+    if (!r) return;
+    if (!r.ok) { el.innerHTML = `<div class="banner red" style="margin-top:10px">${esc(r.err)}${r.full && r.url ? ` <a class="lnk" id="up_full">İndirme sayfasını aç</a> — tam ZIP'i yeni bir klasöre ayıklayıp açın; ilk açılışta "kayıtlarıyla devam et" deyin.` : ""}</div>`;
+      const a = $("#up_full"); if (a) a.onclick = () => window.db.openExternal(r.url); return; }
+    if (r.none) { el.innerHTML = `<div class="banner" style="margin-top:10px">Henüz yayınlanmış sürüm yok.</div>`; return; }
+    if (r.uptodate) { el.innerHTML = `<div class="banner okb" style="margin-top:10px">${ic("check")} Güncelsiniz (kurulu ${esc(r.current)}, son sürüm ${esc(r.latest)}).</div>`; return; }
+    el.innerHTML = `<div class="banner ${r.newer >= 0 ? "okb" : ""}" style="margin-top:10px">${ic("update")} <b>${esc(r.file)}</b>: sürüm <b>${esc(r.version)}</b> (kurulu ${esc(r.current)})${r.newer < 0 ? " — <b>bu paket daha eski</b>" : r.newer === 0 ? " — aynı sürüm" : ""}${r.date ? ` · ${esc(r.date)}` : ""}
+      ${r.notes.length ? `<ul style="margin:8px 0 0">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div><div class="row2" style="max-width:520px;margin-top:10px"><button class="btn green big1" id="up_go_${how}">Güncelle ve yeniden başlat</button></div>`;
+    $(`#up_go_${how}`).onclick = async () => { await flushAll(); logAct("güncelleme", `${r.current} → ${r.version} (${how === "net" ? "internet" : "USB paketi"})`); await save("log", true);
+      const a = await window.db.updApply(r.appDir); if (a.ok) toast("Güncellendi, program yeniden başlıyor…", 8000); else toast("Güncellenemedi: " + a.err, 6000); };
+  };
+  if ($("#up_p")) $("#up_p").onclick = async () => showPack(await window.db.updPick(), $("#up_r"), "usb");
+  bind("[data-rb]", "onclick", e => { const v = olds[+e.dataset.rb]; confirmBox(`${info.version} sürümünden ${v.version} sürümüne dönülsün mü?\nKullandığınız sürüm de yedeklenir; istediğinizde yeniden ona geçebilirsiniz. Program yeniden başlar.`, async () => {
+    await flushAll(); logAct("güncelleme", `${info.version} → ${v.version} (geri dönüş)`); await save("log", true);
+    const a = await window.db.updRollback(v.dir); if (a.ok) toast("Geri dönülüyor, program yeniden başlıyor…", 8000); else toast("Geri dönülemedi: " + a.err, 6000); }, { yes: "Geri dön", cls: "dark" }); });
+  $("#up_o").onclick = async () => {
+    const o = $("#up_or"); o.innerHTML = `<div class="small" style="margin-top:10px">Kontrol ediliyor…</div>`;
+    if (!D.meta.packaged) {                     // geliştirme modunda yalnızca kontrol
+      const r = await window.db.checkUpdate(); o.innerHTML = `<div class="banner" style="margin-top:10px">${!r.ok ? esc(r.err) : r.none ? "Henüz yayınlanmış sürüm yok." : r.newer ? `Yeni sürüm: <b>${esc(r.latest)}</b> (geliştirme modunda kurulmaz)` : `Güncelsiniz (${esc(r.current)}).`}</div>`; return; }
+    showPack(await window.db.updOnline(), o, "net");
+  };
 };
 
 /* ---------- İşlem geçmişi ---------- */

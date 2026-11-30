@@ -143,6 +143,10 @@
 
 <!-- ================= RAPOR ================= -->
 <section class="tab pad" id="rapor">
+  <div class="subnav" id="rnav"><button data-r="pano" class="on"><i class="ic" data-ic="chart"></i>Pano</button><button data-r="aylik"><i class="ic" data-ic="calendar"></i>Aylık rapor</button><button data-r="hazir"><i class="ic" data-ic="printer"></i>Hazır raporlar (PDF / Excel)</button></div>
+  <div class="rpane" id="rp_pano"></div>
+  <div class="rpane" id="rp_hazir" style="display:none"></div>
+  <div class="rpane" id="rp_aylik" style="display:none">
   <div class="mnav"><button class="btn" id="mprev" aria-label="Önceki ay">◀</button><b id="mname"></b><button class="btn" id="mnext" aria-label="Sonraki ay">▶</button><span style="flex:1"></span><button class="btn" id="mexp"><i class="ic" data-ic="download"></i>Bu ayı masaüstüne Excel kaydet</button></div>
   <div class="stat" id="mstat"></div>
   <div class="rgrid">
@@ -151,14 +155,15 @@
     <div class="card"><h3>Filmlere göre</h3><table id="mfilm"></table></div>
     <div class="card"><h3>Davetiyeler</h3><div class="stat" id="minv" style="margin-bottom:10px"></div><table id="mreason"></table></div>
   </div>
-  <div class="card"><h3>Günlere göre</h3><table id="mdays"></table></div>
+  <div class="card" style="margin-top:14px"><h3>Günlere göre</h3><table id="mdays"></table></div>
+  </div>
 </section>
 
 <!-- ================= AYARLAR ================= -->
 <section class="tab pad" id="ayar">
   <div class="subnav" id="anav">
     <button data-a="genel" class="on">Genel</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="film">Film & Seans</button><button data-a="salon">Salonlar</button>
-    <button data-a="fis">Fiş & Mola</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="gecmis">İşlem geçmişi</button>
+    <button data-a="fis">Fiş & Mola</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="guncel">Güncelleme</button><button data-a="gecmis">İşlem geçmişi</button>
   </div>
   <div id="abody"></div>
 </section>
@@ -179,6 +184,9 @@
 <script src="js/ayarlar.js"></script>
 <script src="js/gorev.js"></script>
 <script src="js/anons.js"></script>
+<script src="js/surumler.js"></script>
 <script src="js/hakkinda.js"></script>
+<script src="js/veri.js"></script>
+<script src="js/rapor.js"></script>
 <script src="js/boot.js"></script>
 </body></html>

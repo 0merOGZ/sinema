@@ -2,8 +2,10 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), { execFile } = require("child_process");
 const XLSX = require("./xlsx.js");
+const DEPO = require("./depo.js"), GNC = require("./guncelle.js");
 
 const APP_TITLE = "Sinema Bilet";
+const APP_VERSION = require("./package.json").version;   // geliştirme modunda da doğru sürüm
 const REPO = "0merOGZ/sinema";                 // güncelleme kontrolü (yalnızca kullanıcı isteyince)
 
 /* ---------------- taşınabilir klasörler ---------------- */
@@ -24,7 +26,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 const PARTS = { settings: "settings.json", sales: "sales.json", invites: "invites.json", notes: "notes.json", tasks: "tasks.json", log: "log.json" };
 const EMPTY = { settings: null, sales: { sales: [], occupied: {} }, invites: { seq: 0, tickets: [] }, notes: {}, tasks: null, log: [] };
-let STORE = {}, META = { migrated: false, recovered: [], firstRun: false }, win = null, quitting = false;
+let STORE = {}, META = { migrated: false, recovered: [], empty: false }, win = null, quitting = false;
 const pad = n => String(n).padStart(2, "0");
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 function isoWeek(d = new Date()) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const dn = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - dn);
@@ -59,21 +61,49 @@ function loadAll() {
     }
     STORE[k] = v;
   }
-  if (!anyFile) migrate();
+  // kayıt yoksa kendiliğinden hiçbir şey aktarılmaz: arayüz "v3'ten devam / başka konum / v2 / sıfırdan" diye sorar
+  META.empty = !anyFile;
 }
-function migrate() {                              // v2 (AppData) kayıtlarını tek seferlik aktar
+/* v2 (bilgisayara kurulu eski sürüm, AppData) kayıtları */
+function readV2() {
   const ad = app.getPath("appData");
   const v2 = readJSON(path.join(ad, "Max Sinema Bilet", "max-sinema-bilet.json"));
   const k = v2 ? null : readJSON(path.join(ad, "Koltuk Fisi", "koltuk-fisi.json"));
   const d = v2 ? null : readJSON(path.join(ad, "Davetiye Bilet", "davetiyeler.json"));
-  const src = v2 || (k || d ? { settings: k && k.settings, occupied: k && k.occupied, sales: k && k.sales, inv: d ? { seq: d.seq || d.tickets.length, tickets: d.tickets } : null } : null);
-  if (!src) { META.firstRun = true; return; }
+  return v2 || (k || d ? { settings: k && k.settings, occupied: k && k.occupied, sales: k && k.sales, inv: d ? { seq: d.seq || (d.tickets || []).length, tickets: d.tickets || [] } : null } : null);
+}
+function importV2() {
+  const src = readV2(); if (!src) return false;
   STORE.settings = { legacy: src.settings || {} };          // arayüz eski ayarları yeni biçime çevirir
   STORE.sales = { sales: src.sales || [], occupied: src.occupied || {} };
-  if (src.inv) STORE.invites = src.inv;
-  STORE.notes = src.notes || {};
-  META.migrated = true;
+  STORE.invites = src.inv || JSON.parse(JSON.stringify(EMPTY.invites));
+  STORE.notes = src.notes || {}; STORE.tasks = null; STORE.log = [];
   for (const kk of Object.keys(PARTS)) writeSafe(path.join(DATA, PARTS[kk]), STORE[kk]);
+  return true;
+}
+/* içe aktarma için kaynaklar: yandaki eski sürüm klasörleri + bu bilgisayardaki v2 */
+function sources() {
+  const list = DEPO.findCandidates(BASE).filter(c => path.resolve(c.dataDir) !== path.resolve(DATA));
+  const v2 = readV2();
+  if (v2) list.push({ kind: "v2", name: "Bu bilgisayardaki v2 kayıtları", dir: app.getPath("appData"),
+    summary: DEPO.summarize({ settings: { legacy: v2.settings || {} }, sales: { sales: v2.sales || [] }, invites: v2.inv || { tickets: [] }, notes: v2.notes || {} }) });
+  return list;
+}
+function stamp() { const n = new Date(); return `${ymd(n)}_${pad(n.getHours())}${pad(n.getMinutes())}`; }
+/** içe aktar: önce mevcut kayıtların güvenlik kopyası, sonra tam değiştirme; ana süreçteki kayıtlar yeniden okunur */
+function importData(kind, dir) {
+  const hadData = DEPO.isDataDir(DATA);
+  if (hadData) { backup(); DEPO.safetyCopy(DATA, BACK, `Ice_aktarma_oncesi_${stamp()}`); }
+  if (kind === "v2") { if (!importV2()) return { ok: false, err: "v2 kayıtları bulunamadı" }; META.migrated = true; }
+  else {
+    const src = DEPO.resolveDataDir(dir); if (!src) return { ok: false, err: "Seçilen klasörde kayıt bulunamadı" };
+    if (path.resolve(src) === path.resolve(DATA)) return { ok: false, err: "Bu zaten programın kendi kayıt klasörü" };
+    DEPO.replaceData(src, DATA);
+    const yed = path.join(path.dirname(src), "Yedek");          // program klasöründen geliyorsa yedekleri de al (mevcutlar korunur)
+    if (path.basename(src) === "Data" && fs.existsSync(yed) && path.resolve(yed) !== path.resolve(BACK)) DEPO.copyDir(yed, BACK, false);
+  }
+  STORE = {}; META.recovered = []; loadAll(); META.imported = { kind, from: dir };
+  return { ok: true };
 }
 
 /* ---------------- yedek (USB'yi yormamak için en fazla 10 dakikada bir) ---------------- */
@@ -171,7 +201,7 @@ async function checkUpdate() {
     if (r.status === 404) return { ok: true, none: true, page };
     if (!r.ok) return { ok: false, err: `GitHub yanıtı: ${r.status}`, page };
     const j = await r.json();
-    return { ok: true, latest: j.tag_name, current: app.getVersion(), newer: newer(j.tag_name, app.getVersion()), url: j.html_url || page, page };
+    return { ok: true, latest: j.tag_name, current: APP_VERSION, newer: newer(j.tag_name, APP_VERSION), url: j.html_url || page, page };
   } catch (e) { return { ok: false, err: "İnternete bağlanılamadı", page }; }
 }
 
@@ -191,7 +221,64 @@ app.whenReady().then(() => {
   loadAll();
   if (!lockCheck()) { app.quit(); return; }
 
-  ipcMain.handle("load", () => { const m = { ...META }; META.recovered = []; META.migrated = false; META.firstRun = false; return { ...STORE, meta: { ...m, dataDir: DATA, backupDir: BACK, portable: PORTABLE, host: os.hostname(), logo: logoURL(), customLogo: fs.existsSync(logoPath()), platform: process.platform } }; });
+  ipcMain.handle("load", () => { const m = { ...META }; META.recovered = []; META.migrated = false; META.imported = null; return { ...STORE, meta: { ...m, sources: m.empty ? sources() : [], dataDir: DATA, backupDir: BACK, portable: PORTABLE, packaged: app.isPackaged, host: os.hostname(), logo: logoURL(), customLogo: fs.existsSync(logoPath()), platform: process.platform } }; });
+  /* veri taşıma */
+  ipcMain.handle("sources", () => sources());
+  ipcMain.handle("currentSummary", () => DEPO.inspectDir(DATA));
+  ipcMain.handle("pickDataDir", async () => { const r = await dialog.showOpenDialog(win, { title: "Kayıtların bulunduğu klasörü seçin (program klasörü, Data klasörü ya da dışa aktarılan klasör)", properties: ["openDirectory"] });
+    if (r.canceled) return null; const d = DEPO.resolveDataDir(r.filePaths[0]); return d ? { kind: "dir", dir: r.filePaths[0], dataDir: d, name: path.basename(r.filePaths[0]), summary: DEPO.inspectDir(d) } : { err: "Bu klasörde Sinema Bilet kaydı bulunamadı. Program klasörünü, içindeki Data klasörünü ya da \"Sinema Bilet Veri …\" klasörünü seçin." }; });
+  ipcMain.handle("importData", (_e, kind, dir) => { try { return importData(kind, dir); } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; } });
+  ipcMain.handle("exportData", async () => { const r = await dialog.showOpenDialog(win, { title: "Kayıtların kaydedileceği yeri seçin (ör. USB bellek, masaüstü)", properties: ["openDirectory", "createDirectory"] });
+    if (r.canceled) return null; try { const out = DEPO.exportTo(DATA, r.filePaths[0], stamp(), `Bilgisayar: ${os.hostname()} · Sürüm: ${APP_VERSION}`); shell.showItemInFolder(path.join(out, "BILGI.txt")); return { ok: true, path: out }; }
+    catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; } });
+  ipcMain.handle("savePdf", async (_e, html, label, landscape) => {
+    let desk = app.getPath("desktop"); try { fs.mkdirSync(desk, { recursive: true }); } catch (e) { desk = os.homedir(); }
+    const file = path.join(desk, `${String(label || "Rapor").replace(/[\\/:*?"<>|]/g, "_")}_${stamp()}.pdf`);
+    const r = await htmlPrint(html, { a4: true, landscape: !!landscape, pdf: file }); if (r.ok) shell.showItemInFolder(file); return { ...r, file }; });
+  /* USB güncelleme */
+  const SURUM = path.join(BACK, "Surum"), APPDIR = __dirname;
+  const updCtx = () => ({ version: APP_VERSION, electron: process.versions.electron });
+  const canUpdate = () => app.isPackaged && PORTABLE;
+  ipcMain.handle("updPick", async () => {
+    if (!canUpdate()) return { ok: false, err: app.isPackaged ? "Uygulama klasörüne yazılamıyor." : "Geliştirme modunda güncelleme yapılmaz." };
+    const r = await dialog.showOpenDialog(win, { title: "Güncelleme paketini seçin (Sinema_Bilet_…_guncelleme.zip)", filters: [{ name: "Güncelleme paketi", extensions: ["zip"] }], properties: ["openFile"] });
+    if (r.canceled) return null;
+    const tmp = path.join(os.tmpdir(), `sinema-bilet-guncelleme-${Date.now()}`);
+    try { GNC.extractZip(r.filePaths[0], tmp); } catch (e) { return { ok: false, err: "Zip açılamadı: " + String(e.message || e).slice(0, 150) }; }
+    const p = GNC.readPack(tmp, updCtx()); return { ...p, current: APP_VERSION, file: path.basename(r.filePaths[0]) };
+  });
+  /* internetten: GitHub Releases'teki son sürümün ~1 MB'lık güncelleme paketini indirir ve doğrular (kurulum updApply ile) */
+  ipcMain.handle("updOnline", async () => {
+    if (!canUpdate()) return { ok: false, err: app.isPackaged ? "Uygulama klasörüne yazılamıyor." : "Geliştirme modunda güncelleme yapılmaz." };
+    const page = `https://github.com/${REPO}/releases`;
+    let j; try { const r = await net.fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { "User-Agent": "sinema-bilet", Accept: "application/vnd.github+json" } });
+      if (r.status === 404) return { ok: true, none: true, page }; if (!r.ok) return { ok: false, err: `GitHub yanıtı: ${r.status}`, page }; j = await r.json(); }
+    catch (e) { return { ok: false, err: "İnternete bağlanılamadı", page }; }
+    if (!newer(j.tag_name, APP_VERSION)) return { ok: true, uptodate: true, latest: j.tag_name, current: APP_VERSION };
+    const asset = (j.assets || []).find(a => /_guncelleme\.zip$/i.test(a.name) && !/_ozel/i.test(a.name));
+    if (!asset) return { ok: false, full: true, latest: j.tag_name, url: j.html_url || page, err: `${j.tag_name} için güncelleme paketi yok; tam sürüm ZIP'i gerekiyor.` };
+    if (asset.size > 50 * 1024 * 1024) return { ok: false, err: "Güncelleme paketi beklenenden büyük." };
+    const tmp = path.join(os.tmpdir(), `sinema-bilet-guncelleme-${Date.now()}`), zip = tmp + ".zip";
+    try { const r = await net.fetch(asset.browser_download_url, { headers: { "User-Agent": "sinema-bilet" } }); if (!r.ok) throw new Error("indirme " + r.status);
+      fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer())); GNC.extractZip(zip, tmp); }
+    catch (e) { return { ok: false, err: "İndirilemedi: " + String(e.message || e).slice(0, 150) }; }
+    finally { try { fs.unlinkSync(zip); } catch (e) {} }
+    const p = GNC.readPack(tmp, updCtx());
+    if (!p.ok && /çalışma zamanı/.test(p.err)) return { ok: false, full: true, latest: j.tag_name, url: j.html_url || page, err: p.err };
+    return { ...p, current: APP_VERSION, file: asset.name, online: true, notes: p.notes && p.notes.length ? p.notes : String(j.body || "").split(/\r?\n/).map(s => s.replace(/^[-*#\s]+/, "").trim()).filter(Boolean).slice(0, 12) };
+  });
+  const relaunch = () => { backup(); lockRelease(); quitting = true; app.relaunch(); app.exit(0); };
+  ipcMain.handle("updApply", (_e, appDir) => {
+    if (!canUpdate()) return { ok: false, err: "Güncelleme yapılamaz" };
+    try { GNC.installApp(appDir, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
+  });
+  ipcMain.handle("updList", () => GNC.listVersions(SURUM).filter(v => v.version !== APP_VERSION));
+  ipcMain.handle("updRollback", (_e, dir) => {
+    if (!canUpdate()) return { ok: false, err: "Geri dönülemez" };
+    const v = GNC.listVersions(SURUM).find(x => path.resolve(x.dir) === path.resolve(dir)); if (!v) return { ok: false, err: "Sürüm bulunamadı" };
+    try { const tmp = path.join(os.tmpdir(), `sinema-bilet-geri-${Date.now()}`); GNC.copyTree(v.dir, tmp);    // kendi klasörü yedeklenirken üzerine yazılmasın
+      GNC.installApp(tmp, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true, version: v.version }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
+  });
   ipcMain.handle("save", (_e, part, obj) => { if (!PARTS[part]) return false; STORE[part] = obj; save(part); return true; });
   ipcMain.handle("flushed", () => { finishClose(); return true; });
   ipcMain.handle("backupNow", () => backup());
@@ -216,7 +303,7 @@ app.whenReady().then(() => {
     const dst = path.join(ANONS, key + ext); fs.copyFileSync(r.filePaths[0], dst); return { name: path.basename(r.filePaths[0]), url: fileURL(dst) + "?" + Date.now() }; });
   ipcMain.handle("anonsUrl", (_e, key) => { const f = fs.existsSync(ANONS) && fs.readdirSync(ANONS).find(x => x.startsWith(key + ".")); return f ? fileURL(path.join(ANONS, f)) : null; });
   ipcMain.handle("openExternal", (_e, u) => { if (/^https:\/\/[^\s]+$/i.test(String(u))) { shell.openExternal(u); return true; } return false; });
-  ipcMain.handle("appInfo", () => ({ version: app.getVersion(), electron: process.versions.electron, chrome: process.versions.chrome, arch: process.arch, os: os.release() }));
+  ipcMain.handle("appInfo", () => ({ version: APP_VERSION, electron: process.versions.electron, chrome: process.versions.chrome, arch: process.arch, os: os.release() }));
   ipcMain.handle("checkUpdate", () => checkUpdate());
   ipcMain.handle("setTitle", (_e, t) => { if (win) win.setTitle(t); return true; });
 

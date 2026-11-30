@@ -18,13 +18,15 @@ Gerçek bir sinema gişesinde geliştirildi ve kullanılıyor. İlk kurulum sihi
 
 ## İndirme
 
-Hazır Windows paketi [Releases](https://github.com/0merOGZ/sinema/releases) sayfasındadır. ZIP'i ayıklayın, `Sinema Bilet` klasörünü belleğe kopyalayın, `Sinema Bilet.exe`'yi çalıştırın. Ayrıntılar ve v3'ten geçiş: [docs/KULLANIM_KILAVUZU.pdf](docs/KULLANIM_KILAVUZU.pdf).
+Hazır Windows paketi [Releases](https://github.com/0merOGZ/sinema/releases) sayfasındadır. ZIP'i ayıklayın, `Sinema Bilet` klasörünü belleğe kopyalayın, `Sinema Bilet.exe`'yi çalıştırın. İlk açılışta eski sürüm klasörü (ör. v3) yanındaysa kayıtlarla devam etmeyi önerir. Ayrıntılar: [docs/KULLANIM_KILAVUZU.pdf](docs/KULLANIM_KILAVUZU.pdf).
+
+Her sürümde iki dosya yayınlanır: tam paket (`Sinema_Bilet_v…_Windows.zip`, ~100 MB) ve küçük güncelleme paketi (`Sinema_Bilet_v…_guncelleme.zip`, ~1 MB). Kurulu program Ayarlar → Güncelleme'den güncelleme paketini **internetten indirip kurabilir** ya da USB'den alabilir.
 
 **Sistem gereksinimi:** Windows 10 veya 11, 64 bit. USB bellek en az 4 GB (8 GB önerilir). Program yaklaşık 230 MB yer kaplar. "Doğrudan" yazdırma yönteminde Excel gerekmez.
 
 Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
-## Özellikler (v4)
+## Özellikler (v4.1)
 
 | Alan | Neler var |
 |---|---|
@@ -37,7 +39,10 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Anons | Her salona ses dosyası; seans saatlerinde otomatik çalar, yeniden açılışta tekrar çalmaz |
 | Veri | `Data\` (JSON) ve `Yedek\` (14 günlük + 12 haftalık, en fazla 10 dakikada bir), ikinci yedek konumu, bozuk dosya onarımı, tek gişe kilidi, kapanışta bekleyen kayıtların yazılması, `.xlsx` dışa aktarma |
 | KVKK | Davetiye telefonu isteğe bağlı; işi biten davetiyelerin telefonu ayarlanan süre sonra (varsayılan 90 gün) otomatik silinir |
-| Güncelleme | Hakkında → "Güncellemeleri kontrol et" (yalnızca basınca GitHub'a bağlanır) |
+| Kayıt taşıma | İlk açılışta seçim: eski sürüm klasörüyle devam / v2 / başka konum / sıfırdan; önizleme ve veri sürümü ekranı; kayıtları başka konuma kaydet ve başka bilgisayarda al |
+| Rapor | Pano (ciro, bilet türleri, doluluk, en çok satan film ve seans, davetiye kullanımı, salon performansı), bu hafta / geçen hafta ve bu ay / geçen ay karşılaştırması; Günlük kapanış, Aylık özet, Davetiye kullanımı raporları (PDF / Excel / yazdır) |
+| Güncelleme | İnternetten indir ve kur (GitHub Releases, yalnızca basınca) ya da USB paketi; her güncellemede eski sürüm `Yedek\Surum`'a alınır, tek tıkla geri dönülür; sinemaya özel logo ve şablon korunur |
+| Görünüm | Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu) |
 
 ## Proje yapısı
 
@@ -48,15 +53,17 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 │   ├── index.html, app.css
 │   ├── defaults.js       Genel şablon (örnek 5 salon, tarifeler, marka)
 │   ├── xlsx.js           Bağımlılıksız .xlsx üretici (fiş, davetiye, tablolar)
+│   ├── depo.js           Kayıt klasörü işlemleri: eski sürümü bulma, önizleme, içe / dışa aktarma
+│   ├── guncelle.js       Güncelleme paketi: doğrulama, kurulum, sürüme dönme
 │   ├── logo.png          Genel logo
-│   └── js/               Arayüz: icons, core, fis, satis, kayit, davetiye, ayarlar, gorev, anons, hakkinda, boot
+│   └── js/               Arayüz: icons, core, fis, satis, kayit, davetiye, ayarlar, gorev, anons, surumler, hakkinda, veri, rapor, boot
 ├── test/                 node:test birim testleri (ek paket gerektirmez)
 ├── scripts/
 │   ├── paketle.js        Windows x64 paketi ve zip'i (ozel/ şablonuyla ya da --genel)
 │   ├── kilavuz.js        Ekran görüntülü kullanım kılavuzunu üretir (uçtan uca duman testi)
 │   └── kontrol.js        JS sözdizimi kontrolü
 ├── docs/
-│   ├── KULLANIM_KILAVUZU.pdf    29 sayfalık kılavuz (npm run kilavuz ile üretilir)
+│   ├── KULLANIM_KILAVUZU.pdf    Ekran görüntülü kılavuz (npm run kilavuz ile üretilir)
 │   ├── kilavuz/kilavuz.html     Kılavuzun kaynağı
 │   ├── PLAN_V3.md               v3 özellik planı
 │   └── SOHBET_OZETI.md          Projenin geliştirilme süreci
@@ -92,12 +99,19 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 
 ## Sürüm yayınlama
 
+1. `src/package.json` içindeki `version` ve `surumNotlari`'nı, `src/js/surumler.js`'deki sürüm geçmişini güncelleyin.
+2. Etiketi gönderin:
+
 ```powershell
-git tag v4.0.0
-git push origin v4.0.0
+git tag v4.1.0
+git push origin v4.1.0
 ```
 
-GitHub Actions testleri çalıştırır, genel şablonla Windows paketini derler ve zip'i Releases sayfasına ekler.
+GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
+
+## Planlanan
+
+- Salon düzenleyicide **ikili (birleşik / çift) koltuk** ve **yataklı koltuk** tipleri: haritada ve fişte farklı şekil, tek dokunuşla iki koltuk birden seçme.
 
 ## Lisans
 
@@ -105,7 +119,8 @@ GitHub Actions testleri çalıştırır, genel şablonla Windows paketini derler
 
 ## Sürüm geçmişi
 
+- **v4.1.0:** İlk açılışta eski sürüm klasörünü bulup önizlemeyle kayıtları alma, sıfırdan başlama seçeneği; kayıtları başka konuma kaydetme / başka konumdan alma; rapor panosu, doluluk, karşılaştırma ve hazır raporlar (Günlük kapanış, Aylık özet, Davetiye kullanımı); Satış Kayıt'ta bilet türü adetleri; 2 aylık görev listesi; internetten ya da USB'den güncelleme ve sürüme dönme; üç tema (Sade, Klasik, Gece); Hakkında'da sürüm geçmişi.
 - **v4.0.0:** Genel ad (Sinema Bilet) ve şablon/özel ayrımı; dar ekranda "Diğer" menüsü, tek ikon ailesi, büyütülmüş yardımcı yazılar, klavye ve ekran okuyucuyla koltuk haritası; davetiye hakkı fiş basılınca düşer; sıra adı değişikliği hataları, ay sonu taşması, kapanışta kayıt kaybı riski, anons tekrar çalma düzeltildi; 2 haftada 1 / ayda 1 görevler; KVKK telefon silme; yedekler en fazla 10 dakikada bir; güncelleme kontrolü; birim testleri, CI ve ekran görüntülü kılavuz üretici; lisans.
 - **v3.0.0:** Taşınabilir yapı, tarife yönetimi, salon sihirbazı, görev listesi, anons sekmesi, ilk kurulum sihirbazı, Hakkında penceresi, PDF kılavuz.
 - **v2:** Koltuk Fişi ve Davetiye Bilet uygulamaları birleştirildi; aylık rapor ve otomatik yedek eklendi.
-- **v1:** Ayrı uygulamalar: Koltuk Fişi, Davetiye Bilet, Anons Otomasyonu.
+- **v1:** Aslında tek program değil, 2–3 ayrı programdı: Koltuk Fişi, Davetiye Bilet ve ayrıca Anons Otomasyonu.

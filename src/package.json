@@ -1,9 +1,19 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "4.0.0",
+ "version": "4.1.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
- "license": "PolyForm-Noncommercial-1.0.0"
+ "license": "PolyForm-Noncommercial-1.0.0",
+ "surumNotlari": [
+  "İlk açılışta eski sürüm (v3) klasörünü bulup kayıtları önizlemeyle alır; sıfırdan başlama seçeneği",
+  "Kayıtları başka konuma kaydetme ve başka konumdan alma (başka bilgisayarda aynı kayıtlarla devam)",
+  "Rapor panosu: ciro, doluluk, en çok satan film/seans, davetiye kullanımı, salon performansı, haftalık/aylık karşılaştırma",
+  "Hazır raporlar: Günlük kapanış, Aylık özet, Davetiye kullanımı (PDF / Excel / yazdır)",
+  "Satış Kayıt'ta bilet türü adetleri (Tam / Öğrenci / İndirim / Davetiye)",
+  "Görev listesi 2 aylık da oluşturulabilir",
+  "Güncelleme: internetten indir ve kur ya da USB paketiyle; önceki sürüme dönme",
+  "Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu)"
+ ]
 }
