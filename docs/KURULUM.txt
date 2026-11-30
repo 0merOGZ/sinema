@@ -1,0 +1,105 @@
+﻿SİNEMA BİLET — KURULUM TALİMATI
+================================
+
+Sinema Bilet kurulum gerektirmeyen (taşınabilir) bir Windows programıdır.
+Ayrıntılı kullanım için bu klasördeki KULLANIM_KILAVUZU.pdf dosyasına bakın.
+
+
+GEREKSİNİMLER
+-------------
+- Windows 10 veya 11 (64 bit)
+- Yaklaşık 300 MB boş yer (bilgisayarda ya da USB bellekte)
+- Fiş için: termal fiş yazıcısı (5, 7 veya 9 cm) ya da normal yazıcı
+- İnternet gerekmez (yalnızca internetten güncelleme için gerekir)
+
+
+1) İLK KEZ KURULUM
+------------------
+1. İndirdiğiniz ZIP dosyasına sağ tıklayın → "Tümünü ayıkla..." deyin.
+   ÖNEMLİ: Programı ZIP'in içinden çift tıklayarak açmayın; önce mutlaka ayıklayın.
+2. Ortaya çıkan "Sinema Bilet" klasörünü istediğiniz yere taşıyın:
+   - USB belleğe (önerilen: kayıtlar bellekle birlikte taşınır), ya da
+   - Masaüstüne / D:\ gibi bir klasöre.
+   "C:\Program Files" içine KOYMAYIN: oraya yazılamadığı için kayıtlar tutulamaz.
+3. "Sinema Bilet" klasöründeki "Sinema Bilet.exe" dosyasını çift tıklayın.
+   İsterseniz sağ tık → "Gönder" → "Masaüstü (kısayol oluştur)" ile kısayol yapın.
+4. Windows "Windows bilgisayarınızı korudu" (SmartScreen) uyarısı gösterirse:
+   "Ek bilgi" → "Yine de çalıştır" deyin. Program imzasız olduğu için bu uyarı
+   yalnızca ilk açılışta çıkar.
+5. İlk açılışta "Sıfırdan başla" seçin; kurulum sihirbazı sinema adı, salonlar,
+   fiyatlar ve yazıcı ayarlarını adım adım sorar.
+
+Kayıtlar programın yanındaki "Data" klasöründe, yedekler "Yedek" klasöründe durur.
+Bu iki klasörü SİLMEYİN.
+
+
+2) ESKİ SÜRÜMDEN (v3) GEÇİŞ
+---------------------------
+Eski sürümün klasörünün ÜZERİNE KOPYALAMAYIN, "dosyaları değiştir" demeyin.
+Yeni sürümün klasör adı farklıdır; ikisi yan yana durur.
+
+1. Eski programı kapatın.
+2. ZIP'i ayıklayın ve "Sinema Bilet" klasörünü, eski sürümün klasörünün
+   bulunduğu yere (aynı USB belleğe / aynı klasöre) YANINA koyun. Örnek:
+       E:\Eski Sürüm Klasörü\      (v3, olduğu gibi kalır)
+       E:\Sinema Bilet\            (yeni sürüm)
+3. "Sinema Bilet.exe" dosyasını açın. Program yandaki eski sürümü kendisi bulur
+   ve "... kayıtlarıyla devam et" seçeneğini önerir.
+4. Seçin; önizleme ekranında satış, davetiye ve salon sayılarını kontrol edip
+   onaylayın. Kayıtlar kopyalanır ve yeni sürüme uyarlanır.
+5. Eski klasöre dokunulmaz. Birkaç gün sorunsuz çalıştıktan sonra eski programı
+   kullanmayı bırakın (iki programı birlikte kullanmayın; satışlar ikiye bölünür).
+
+Eski sürüm başka bir yerdeyse: ilk açılışta "Başka konumdan veri al…" seçip eski
+programın klasörünü (ya da içindeki Data klasörünü) gösterin.
+
+
+3) v4 KULLANIRKEN YENİ SÜRÜME GEÇMEK
+-----------------------------------
+Kayıtlar korunur; üç yoldan biri yeterlidir:
+
+a) İnternet varsa: Ayarlar → Güncelleme → "Yeni sürüm var mı? (indir ve kur)".
+   Yeni sürüm varsa indirip kurar, program yeniden açılır.
+b) İnternet yoksa: başka bir bilgisayardan "..._guncelleme.zip" dosyasını belleğe
+   alın; Ayarlar → Güncelleme → "Güncelleme paketini seç…" ile gösterin.
+c) Tam ZIP ile: yeni ZIP'i ayıklayın; eski "Sinema Bilet" klasöründeki "Data"
+   klasörünü yeni klasörün içine kopyalayın.
+
+Her güncellemeden önce kayıtların kopyası Yedek klasörüne alınır. Sorun olursa
+Ayarlar → Güncelleme → "Önceki sürüme dön" bölümü kullanılabilir.
+
+
+4) BAŞKA BİLGİSAYARA TAŞIMAK
+----------------------------
+- USB bellekte kullanıyorsanız belleği takıp "Sinema Bilet.exe"yi açmanız yeter.
+- Ya da: Ayarlar → Yedek & Veri → "Kayıtları başka konuma kaydet"; diğer
+  bilgisayarda "Başka konumdan kayıt al" ile o klasörü seçin.
+
+
+5) YAZICI
+---------
+Ayarlar → Yazdırma: yazıcıyı seçin, "Test fişi (doğrudan)" ile deneyin. Fiş genişliği
+(5 / 7 / 9 cm) Ayarlar → Fiş & Mola'dan ayarlanır. "Test fişi paketi" tüm fiş
+türlerini tek seferde basar.
+
+
+6) SIK KARŞILAŞILAN DURUMLAR
+----------------------------
+- "Bu kayıtlar şu anda ... bilgisayarında açık görünüyor" uyarısı: aynı bellek
+  başka bir bilgisayarda açık. Orada programı kapatın; kapalıysa "Yine de aç" deyin.
+- "Kayıtlar geçici konumda" uyarısı: klasöre yazılamıyor (ör. Program Files,
+  salt okunur bellek). Klasörü yazılabilir bir yere taşıyın.
+- Belleği çıkarmadan önce programı kapatın ve Windows'ta "Donanımı güvenle
+  kaldır" deyin.
+- Bir hata olursa: Ayarlar → Yedek & Veri → Hata günlüğü → "Masaüstüne kaydet"
+  ile oluşan dosyayı geliştiriciye gönderin.
+
+
+KALDIRMA
+--------
+Programı kaldırmak için "Sinema Bilet" klasörünü silmeniz yeterlidir.
+Kayıtları saklamak istiyorsanız önce içindeki "Data" klasörünü bir yere kopyalayın.
+
+
+Lisans: PolyForm Noncommercial 1.0.0 (LICENSE.md). Ücretsizdir, satılamaz.
+Geliştirici: Ömer Yasir Oğuz — https://omeryasiroguz.com/

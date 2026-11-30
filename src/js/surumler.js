@@ -1,5 +1,8 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v4.2.1", t: "Fiş repliği", items: [
+    "Koltuk fişinin altında her bilette farklı, kısa bir film repliği (100 replik); Ayarlar → Genel → Marka ve metinler'den kapatılabilir",
+    "İlk açılış ekranında pencere boyutu değişince oluşan hata düzeltildi; zip'te KURULUM.txt"] },
   { v: "v4.2", t: "Hız, güvenlik ve düzeltmeler", items: [
     "Satış ekranında F1 yazdır, F2 yeni, F3 seçimi temizle, F4 önizle, F5 son fiş; Adım 1 / 2 / 3 ile grup biletleri",
     "Seçili koltuk her temada belirgin; dolu koltuğun üzerinde gişeden mi satıldığı, 'Dolu işaretle' mi olduğu görünür",

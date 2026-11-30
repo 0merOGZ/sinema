@@ -22,7 +22,8 @@ AT.genel = () => {
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
     <div><label>Sinema adı</label><input data-b="cinema" value="${esc(B.cinema)}"></div>
     <div><label>Şube / konum</label><input data-b="branch" value="${esc(B.branch)}"></div></div>
-    <div class="fl"><label>Fişteki karşılama yazısı</label><input data-b="welcome" value="${esc(B.welcome)}"><label>Fiş alt yazısı</label><input data-b="footer" value="${esc(B.footer)}"></div>`)
+    <div class="fl"><label>Fişteki karşılama yazısı</label><input data-b="welcome" value="${esc(B.welcome)}"><label>Fiş alt yazısı</label><input data-b="footer" value="${esc(B.footer)}"></div>
+    <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="qt_on" ${ST().quoteOnTicket !== false ? "checked" : ""}> Koltuk fişinin altına rastgele bir film repliği yaz (${REPLIKLER.length} kısa replik, her fişte farklı)</label></div>`)
   + box("Logo", `<div class="inl"><div style="background:#141414;padding:10px;border-radius:8px"><img src="${LOGO}" style="height:40px;max-width:220px;object-fit:contain;${D.meta.customLogo ? "" : "filter:invert(1)"}"></div>
      <button class="btn" id="lg_c">PNG logo seç…</button>${D.meta.customLogo ? `<button class="btn danger" id="lg_r">Varsayılan logoya dön</button>` : ""}</div>
      <div class="hint">Önerilen: <b>600 × 200 piksel</b> (3:1), şeffaf veya beyaz arka planlı, <b>siyah</b> logo PNG. Termal yazıcıda en net sonuç tek renk siyah logoyla alınır. Logo, uygulama klasöründeki Data\\logo.png olarak saklanır. Koltuk fişinde gösterilmesi: Fiş & Mola sekmesi.</div>`)
@@ -35,6 +36,7 @@ AT.genel = () => {
   bind("[data-b]", "onchange", e => { ST().brand[e.dataset.b] = e.value.trim(); saveST(); refreshBrand(); logAct("ayar", `Marka: ${e.dataset.b} = ${e.value.trim()}`); });
   $("#lg_c").onclick = async () => { const u = await window.db.chooseLogo(); if (u) { LOGO = u; D.meta.customLogo = true; refreshBrand(); AT.genel(); toast("Logo kaydedildi"); logAct("ayar", "Logo değiştirildi"); } };
   if ($("#lg_r")) $("#lg_r").onclick = async () => { LOGO = await window.db.removeLogo(); D.meta.customLogo = false; refreshBrand(); AT.genel(); };
+  $("#qt_on").onchange = e => { ST().quoteOnTicket = e.target.checked; saveST(); logAct("ayar", `Fiş repliği: ${e.target.checked ? "açık" : "kapalı"}`); };
   $("#bdh").onchange = e => { ST().businessDayHour = +e.target.value; saveST(); };
   $("#wz_open").onclick = () => setupWizard();
 };

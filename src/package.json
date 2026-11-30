@@ -1,20 +1,14 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "4.2.0",
+ "version": "4.2.1",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "Satış: F1–F5 kısayolları, Adım 1/2/3, daha belirgin seçili koltuk, dolu koltuk ipucu (gişe / Dolu işaretle)",
-  "Basmadan önce kontrol: koltuk ≠ bilet, 'dolu yap' kapalı; isteğe bağlı dolu işaret onayı",
-  "Koltuk farkında birim fiyat; büyük koltuk (dokunmatik) modu; iade nedeni zorunlu",
-  "Rapor panosunda salon ve film filtresi, ortalama bilet fiyatı, boş günler kesik çizgi",
-  "Düzeltmeler: sıfırlanan seansın doluluğu, kapalı koltuk ve çift koltuk, tek sayılı sıra, dolu + yataklı deseni, eksi ek ücret",
-  "Excel fişinde yataklı / çift koltuk şekli; ek ücretler fiyat geçmişinde",
-  "Güncelleme: SHA-256 denetimi, öncesinde kayıt kopyası, internet yoksa USB yönlendirmesi; geçici dosyalar temizlenir",
-  "Hata günlüğü, geçmiş yılları arşivleme, test fişi paketi, görsel envanter V2",
-  "Gece ve Klasik tema iyileştirmeleri; dar pencere düzeni"
+  "Koltuk fişinin altında her bilette farklı, kısa bir film repliği (100 replik; Ayarlar → Genel → Marka ve metinler'den kapatılabilir)",
+  "İlk açılış ekranında pencere boyutu değişince oluşan hata düzeltildi",
+  "Zip'e KURULUM.txt (kurulum ve eski sürümden geçiş talimatı) eklendi"
  ]
 }

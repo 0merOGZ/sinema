@@ -25,6 +25,7 @@ const RCSS = `.rc,.dv{--k:1;background:#fff;color:#000;font-family:Arial,Carlito
 .rc .ks{margin-top:1.6mm;border:2px solid #000;border-radius:1.6mm;padding:.9mm 1.5mm;text-align:center}
 .rc .ks span{font-size:calc(var(--k)*6.6pt);font-weight:700;letter-spacing:.8pt;display:block}.rc .ks b{display:block;font-size:calc(var(--k)*12.5pt);font-weight:900;line-height:1.15;word-break:break-word}
 .rc .nt{margin-top:1.6mm;font-size:calc(var(--k)*8pt);font-weight:900;line-height:1.3;border:1.3px dashed #000;border-radius:1.4mm;padding:1mm 1.4mm;text-align:center;white-space:pre-line}
+.rc .qt{margin-top:1.4mm;font-size:calc(var(--k)*7.4pt);font-style:italic;font-weight:700;text-align:center;line-height:1.25}.rc .qt span{display:block;font-style:normal;font-weight:400;font-size:calc(var(--k)*6.2pt);margin-top:.2mm}
 .rc .ft{margin-top:1.2mm;font-size:calc(var(--k)*7.6pt);font-weight:700;text-align:center}
 .dv{padding:3mm 3mm 4mm}
 .dv .c{text-align:center}
@@ -71,6 +72,8 @@ function barcodeSVG(text, maxWMm, hMm) {
 
 /* ---------- koltuk fişi ----------
    o = { hall, time, film, seats:[ids], ticketsText, totalText, date(ymd) } */
+/** fişin repliği: bir kez seçilir, aynı fişin ekran / Excel / yazıcı hâli aynı repliği gösterir */
+const quoteOf = o => { if (!("quote" in o)) o.quote = randomReplik(); return o.quote; };
 function seatReceipt(o) {
   const h = o.hall, rows = hallRows(h), W = tW(), k = tK(), T = ST().ticket, B = ST().brand;
   const sel = new Set(o.seats), blk = new Set(h.blocked || []);
@@ -98,7 +101,7 @@ ${o.ticketsText ? `<div class="tk">${esc(o.ticketsText)}</div>` : ""}
 ${m}<div class="pd" style="width:${mw}mm;margin-left:auto;margin-right:auto">PERDE</div>
 <div class="sn" style="width:${mw}mm;margin:0 auto;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>
 <div class="ks"><span>KOLTUKLARINIZ</span><b>${seatSort(h, o.seats).join(" · ")}</b>${ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? `<div class="tt">${esc(seatTypeText(h, o.seats))}</div>` : ""}</div>
-${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${B.footer ? `<div class="ft">${esc(B.footer)}</div>` : ""}</div>`;
+${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"<span>${esc(o.quote.f)}</span></div>` : ""}${B.footer ? `<div class="ft">${esc(B.footer)}</div>` : ""}</div>`;
 }
 function seatExcel(o) {
   const h = o.hall, sel = new Set(o.seats), blk = new Set(h.blocked || []), B = ST().brand, grid = [];
@@ -112,7 +115,7 @@ function seatExcel(o) {
   return { title: h.name.toLocaleUpperCase("tr-TR"), film: o.film || "", welcome: B.welcome || "",
     dateText: new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }),
     time: o.time, totalText: o.totalText, ticketsText: o.ticketsText, seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),
-    stairsText: stairsText(h), stairsSide: h.stairs, molaText: molaText(o.time).replace(/\n/g, " "), footer: B.footer || "", grid };
+    stairsText: stairsText(h), stairsSide: h.stairs, molaText: molaText(o.time).replace(/\n/g, " "), quote: quoteOf(o) ? `"${o.quote.q}" — ${o.quote.f}` : "", footer: B.footer || "", grid };
 }
 
 /* ---------- davetiye fişi ---------- */

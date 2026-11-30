@@ -111,7 +111,7 @@ function sheetBuilder(N) {
   return api;
 }
 
-/** Koltuk fişi. f = { title, film, welcome, dateText, time, totalText, ticketsText, seatsText, stairsText, stairsSide, molaText, footer, grid } */
+/** Koltuk fişi. f = { title, film, welcome, dateText, time, totalText, ticketsText, seatsText, stairsText, stairsSide, molaText, quote, footer, grid } */
 function build(f) {
   const N = f.grid.find(g => !g.gap).length, b = sheetBuilder(N);
   b.full(f.title, "title", 32);
@@ -132,6 +132,7 @@ function build(f) {
   b.full(f.seatsText, "seatsv", 25);
   if (f.molaText || f.footer) b.full("", "dash", 4);
   if (f.molaText) b.full(f.molaText, "note", 30);
+  if (f.quote) { const n = Math.ceil(f.quote.length / (N * 1.5)); b.full(f.quote, "note", 6 + 11 * Math.max(1, n)); }
   if (f.footer) b.full(f.footer, "date", 16);
   return b.xlsx("3.1");
 }

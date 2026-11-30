@@ -62,6 +62,7 @@ const GENEL = process.argv.includes("--genel");
   const guide = path.join(ROOT, "docs", "KULLANIM_KILAVUZU.pdf");
   if (fs.existsSync(guide)) fs.copyFileSync(guide, path.join(target, "KULLANIM_KILAVUZU.pdf"));
   else console.warn("UYARI: docs/KULLANIM_KILAVUZU.pdf yok (npm run kilavuz ile üretin).");
+  fs.copyFileSync(path.join(ROOT, "docs", "KURULUM.txt"), path.join(target, "KURULUM.txt"));   // zipten indirenler için kurulum talimatı
   fs.renameSync(path.join(target, "LICENSE"), path.join(target, "LICENSE.electron.txt"));
   fs.copyFileSync(path.join(ROOT, "LICENSE.md"), path.join(target, "LICENSE.md"));
   console.log("Hazır:", target);
