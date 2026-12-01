@@ -1,4 +1,5 @@
-/* ===== Fiş repliği: her koltuk fişinin altında rastgele, kısa bir film repliği (Ayarlar → Genel → Marka ve metinler) ===== */
+/* ===== Fiş repliği: her koltuk fişinin altında rastgele, kısa bir film repliği (Ayarlar → Fiş & Mola → Fiş repliği)
+   REPLIKLER varsayılan havuzdur; kullanıcı ekler / silerse kendi listesi ST().quotes'a yazılır ===== */
 const REPLIKLER = [
   ["Güç seninle olsun.", "Yıldız Savaşları"], ["Ben senin babanım.", "İmparator'un Saldırısı"], ["Yap ya da yapma. Denemek yok.", "İmparator'un Saldırısı"],
   ["Bu aradığınız droidler değil.", "Yıldız Savaşları"], ["Seni seviyorum. – Biliyorum.", "İmparator'un Saldırısı"], ["Bu bir tuzak!", "Jedi'ın Dönüşü"],
@@ -35,10 +36,14 @@ const REPLIKLER = [
   ["Hayat çok hızlı akıp gidiyor.", "Ferris Bueller'le Bir Gün"], ["Bugün bizim bağımsızlık günümüz!", "Kurtuluş Günü"], ["Sevgi, zamanı ve mekânı aşar.", "Yıldızlararası"],
   ["Biraz daha büyük hayal etmekten korkma.", "Başlangıç"],
 ];
+const REPLIK_MAX = 60, REPLIK_FILM_MAX = 40;
+const quotePool = () => Array.isArray(ST().quotes) ? ST().quotes : REPLIKLER;
+/** havuzu düzenlemeden önce: varsayılan listeyi ayara kopyalar (kendi listesi yoksa) */
+const ownQuotes = () => { if (!Array.isArray(ST().quotes)) ST().quotes = REPLIKLER.map(r => [...r]); return ST().quotes; };
 let replikSon = -1;
 /** rastgele replik { q, f } (art arda aynısı gelmez); ayar kapalıysa null */
 function randomReplik() {
-  if (ST().quoteOnTicket === false || !REPLIKLER.length) return null;
-  let i; do { i = Math.floor(Math.random() * REPLIKLER.length); } while (i === replikSon && REPLIKLER.length > 1);
-  replikSon = i; return { q: REPLIKLER[i][0], f: REPLIKLER[i][1] };
+  const P = quotePool(); if (ST().quoteOnTicket === false || !P.length) return null;
+  let i; do { i = Math.floor(Math.random() * P.length); } while (i === replikSon && P.length > 1);
+  replikSon = i; return { q: P[i][0], f: P[i][1] || "" };
 }

@@ -26,3 +26,14 @@ test("fiş: ekran ve Excel hâli aynı repliği gösterir", () => {
     const html = seatReceipt(o), x = seatExcel(o); return { html: html.includes('class="qt"') && html.includes(o.quote.q), x: x.quote.includes(o.quote.q) }; })()`);
   assert.deepEqual({ ...r }, { html: true, x: true });
 });
+
+test("replik havuzu: kendi listesi kullanılır, ayarlar yeniden yüklense de kalır", () => {
+  const ev = cekirdek();
+  ev(`ownQuotes().length = 0; ownQuotes().push(["Benim repliğim", ""]);`);
+  assert.equal(ev(`REPLIKLER.length`), 100, "varsayılan liste değişmez");
+  assert.equal(ev(`randomReplik().q`), "Benim repliğim");
+  ev(`D.settings = JSON.parse(JSON.stringify(D.settings)); normSettings();`);
+  assert.equal(ev(`quotePool().length`), 1);
+  ev(`ST().quotes = []`); assert.equal(ev(`randomReplik()`), null, "havuz boşsa fişe replik yazılmaz");
+  ev(`delete ST().quotes`); assert.equal(ev(`quotePool().length`), 100);
+});

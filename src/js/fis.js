@@ -101,7 +101,7 @@ ${o.ticketsText ? `<div class="tk">${esc(o.ticketsText)}</div>` : ""}
 ${m}<div class="pd" style="width:${mw}mm;margin-left:auto;margin-right:auto">PERDE</div>
 <div class="sn" style="width:${mw}mm;margin:0 auto;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>
 <div class="ks"><span>KOLTUKLARINIZ</span><b>${seatSort(h, o.seats).join(" · ")}</b>${ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? `<div class="tt">${esc(seatTypeText(h, o.seats))}</div>` : ""}</div>
-${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"<span>${esc(o.quote.f)}</span></div>` : ""}${B.footer ? `<div class="ft">${esc(B.footer)}</div>` : ""}</div>`;
+${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"${o.quote.f ? `<span>${esc(o.quote.f)}</span>` : ""}</div>` : ""}${B.footer ? `<div class="ft">${esc(B.footer)}</div>` : ""}</div>`;
 }
 function seatExcel(o) {
   const h = o.hall, sel = new Set(o.seats), blk = new Set(h.blocked || []), B = ST().brand, grid = [];
@@ -115,7 +115,7 @@ function seatExcel(o) {
   return { title: h.name.toLocaleUpperCase("tr-TR"), film: o.film || "", welcome: B.welcome || "",
     dateText: new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }),
     time: o.time, totalText: o.totalText, ticketsText: o.ticketsText, seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),
-    stairsText: stairsText(h), stairsSide: h.stairs, molaText: molaText(o.time).replace(/\n/g, " "), quote: quoteOf(o) ? `"${o.quote.q}" — ${o.quote.f}` : "", footer: B.footer || "", grid };
+    stairsText: stairsText(h), stairsSide: h.stairs, molaText: molaText(o.time).replace(/\n/g, " "), quote: quoteOf(o) ? `"${o.quote.q}"${o.quote.f ? " — " + o.quote.f : ""}` : "", footer: B.footer || "", grid };
 }
 
 /* ---------- davetiye fişi ---------- */

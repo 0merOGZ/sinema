@@ -107,8 +107,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v4.2.1
-git push origin v4.2.1
+git tag v4.2.2
+git push origin v4.2.2
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -120,6 +120,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v4.2.2:** Ayarlar → Fiş & Mola'da düzenlenebilir replik havuzu (ara, ekle, sil, varsayılana dön); üst menüde yer oldukça bütün sekmeler, "Diğer" yalnızca sığmadığında.
 - **v4.2.1:** Koltuk fişinin altında rastgele kısa film repliği (100 replik, ayardan kapatılabilir); ilk açılış ekranındaki yeniden boyutlama hatası düzeltildi; zip'te `KURULUM.txt`.
 - **v4.2.0:** Satışta F1–F5 kısayolları, Adım 1/2/3, belirgin seçili koltuk, dolu koltuk ipucu, basmadan önce kontrol; panoda salon / film filtresi ve ortalama bilet; iade nedeni zorunlu; büyük koltuk modu; doluluk geçmişi, çift / kapalı koltuk, dolu + yataklı ve eksi ek ücret düzeltmeleri; Excel fişinde koltuk şekilleri; güncellemede SHA-256 ve öncesinde kayıt kopyası; hata günlüğü; yıl arşivi; test fişi paketi; görsel envanter V2; hesaplama kodu `src/mantik/` modüllerinde.
 - **v4.1.0:** İlk açılışta eski sürüm klasörünü bulup önizlemeyle kayıtları alma, sıfırdan başlama seçeneği; kayıtları başka konuma kaydetme / başka konumdan alma; rapor panosu, doluluk, karşılaştırma ve hazır raporlar (Günlük kapanış, Aylık özet, Davetiye kullanımı); Satış Kayıt'ta bilet türü adetleri; 2 aylık görev listesi; internetten ya da USB'den güncelleme ve sürüme dönme; üç tema (Sade, Klasik, Gece); yataklı ve çift koltuk tipleri (şekil, birlikte satış, ek ücret); Hakkında'da sürüm geçmişi.

@@ -1,14 +1,13 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "4.2.1",
+ "version": "4.2.2",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "Koltuk fişinin altında her bilette farklı, kısa bir film repliği (100 replik; Ayarlar → Genel → Marka ve metinler'den kapatılabilir)",
-  "İlk açılış ekranında pencere boyutu değişince oluşan hata düzeltildi",
-  "Zip'e KURULUM.txt (kurulum ve eski sürümden geçiş talimatı) eklendi"
+  "Fiş repliği havuzu: Ayarlar → Fiş & Mola → Fiş repliği; replikler listelenir, aranır, eklenir, silinir; varsayılan 100 repliğe dönülebilir",
+  "Üst menü: yer oldukça bütün sekmeler (Görevler, Anons, Rapor, Ayarlar, Hakkında) görünür; 'Diğer' yalnızca sığmadığında açılır"
  ]
 }

@@ -208,7 +208,7 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 
 <div class="page sec" id="ekran">
   <div class="ph"><span class="no"></span><h2>Ekran ve menü</h2></div>
-  <p class="lead">Sık kullanılan sekmeler her zaman büyük ve okunaklı durur. Ekran 1450 pikselden darsa <b>Görevler, Anons, Rapor, Ayarlar</b> ve <b>Hakkında</b> sağdaki <b>Diğer</b> menüsünde toplanır.</p>
+  <p class="lead">Yer oldukça bütün sekmeler üst menüde yan yana durur. Pencere daraldığında ya da sinema adı uzun olduğunda sekmeler sığmazsa <b>Görevler, Anons, Rapor, Ayarlar</b> ve <b>Hakkında</b> sağdaki <b>Diğer</b> menüsünde toplanır; yer açılınca kendiliğinden geri gelir.</p>
   <img class="shot" src="img/menu_dar.png" alt="">
   <div class="two">
     <div><h3>Ekran düzeni</h3><ul><li><span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan ve açık pencerelerden çık.</li><li>Tüm ikonlar tek bir çizgi ikon ailesindendir; her ikonun yanında yazılı adı vardır.</li><li>Yardımcı yazılar (doluluk, film adı, tarife günleri) en az 11 piksel.</li></ul></div>
@@ -267,7 +267,7 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
       <p>Durumlar renk, desen ve simgeyle ayrılır: <b>siyah dolgu</b> seçili · <b>çizgili + eğik çizgi</b> dolu · <b>çarpı</b> kapalı · <b>yıldız</b> VIP · <b>tekerlekli sandalye</b> engelli koltuğu.</p>
       <div class="box info"><b class="t">Gün değişimi 04:00</b>Gece yarısından sonraki seanslar ve satışlar 04:00'e kadar önceki iş gününe yazılır (Ayarlar → Genel).</div>
     </div>
-    <div><img class="shot" src="img/fis_koltuk.png" alt="" style="width:100%"><div class="cap">Koltuk fişi (7 cm): salon, film, tarih, seans, tutar, bilet dağılımı, harita, perde, merdiven, koltuklar, mola bilgisi ve altta her fişte farklı kısa bir film repliği (Ayarlar → Genel → Marka ve metinler’den kapatılabilir).</div></div>
+    <div><img class="shot" src="img/fis_koltuk.png" alt="" style="width:100%"><div class="cap">Koltuk fişi (7 cm): salon, film, tarih, seans, tutar, bilet dağılımı, harita, perde, merdiven, koltuklar, mola bilgisi ve altta her fişte farklı kısa bir film repliği (Ayarlar → Fiş &amp; Mola → Fiş repliği; replik eklenip silinebilir).</div></div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
@@ -495,6 +495,7 @@ Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
     <li><b>Fiş genişliği</b> 5 / 7 / 9 cm (varsayılan 7), yazı boyutu, logo, üst / alt boşluk. Canlı önizleme vardır.</li>
     <li>5 cm fişte yazılar okunaksız küçülmez; satırlar gerekirse alt satıra geçer.</li>
     <li><b>Mola:</b> açık / kapalı, 10 / 15 / 20 dk, fişte göster, "şu saatten sonra mola yok".</li>
+    <li><b>Fiş repliği</b> <span class="new">YENİ</span>: koltuk fişinin altında her bilette farklı kısa bir film repliği. Havuzda 100 replik hazır gelir; listede arayabilir, <b>Ekle</b> ile kendi repliğinizi (en çok 60 karakter, film adı isteğe bağlı) ekleyebilir, <b>Sil</b> ile çıkarabilirsiniz. "Varsayılan 100 repliğe dön" listeyi sıfırlar; kutucuk kapatılırsa fişe replik yazılmaz.</li>
   </ul>
   <div class="box warn"><b class="t">Gerçek yazıcıda bir kez kontrol edin</b>Logo eklediyseniz ya da 5 cm fişe geçtiyseniz bir test fişi basın; küçük yazıların ve barkodun okunduğundan emin olun.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
@@ -544,7 +545,7 @@ Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
   <div class="ph"><span class="no"></span><h2>Hakkında ve internetten güncelleme</h2></div>
   <div class="two-r" style="grid-template-columns:1fr 88mm">
     <div>
-      <p>Sağ üstteki <b>Hakkında</b> (dar ekranda Diğer → Hakkında) uygulamanın amacını, lisansını, geliştiricisini ve sürümünü gösterir.</p>
+      <p>Sağ üstteki <b>Hakkında</b> (sekmeler sığmazsa Diğer → Hakkında) uygulamanın amacını, lisansını, geliştiricisini ve sürümünü gösterir.</p>
       <ol class="steps"><li>Hakkında → <b>Güncellemeleri kontrol et</b> (ya da Ayarlar → Güncelleme → Yeni sürüm var mı?). İnternet yalnızca bu düğmeye basınca kullanılır.</li><li>Yeni sürüm varsa <b>İndirme sayfasını aç</b> ile GitHub sürümler sayfası açılır.</li><li>Küçük güncellemede <b>…_guncelleme.zip</b> paketini, büyük güncellemede tam ZIP'i indirin.</li></ol>
       <div class="box info"><b class="t">Kaynak kod</b>github.com/0merOGZ/sinema · Sürümler: github.com/0merOGZ/sinema/releases</div>
     </div>

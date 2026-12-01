@@ -1,7 +1,10 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v4.2.2", t: "Replik havuzu ve üst menü", items: [
+    "Ayarlar → Fiş & Mola → Fiş repliği: replik havuzu listelenir; arama, ekleme, silme, varsayılana dönme, kapatma",
+    "Üst menü: yer oldukça bütün sekmeler görünür; yalnızca sığmadığında 'Diğer' menüsü açılır"] },
   { v: "v4.2.1", t: "Fiş repliği", items: [
-    "Koltuk fişinin altında her bilette farklı, kısa bir film repliği (100 replik); Ayarlar → Genel → Marka ve metinler'den kapatılabilir",
+    "Koltuk fişinin altında her bilette farklı, kısa bir film repliği (100 replik)",
     "İlk açılış ekranında pencere boyutu değişince oluşan hata düzeltildi; zip'te KURULUM.txt"] },
   { v: "v4.2", t: "Hız, güvenlik ve düzeltmeler", items: [
     "Satış ekranında F1 yazdır, F2 yeni, F3 seçimi temizle, F4 önizle, F5 son fiş; Adım 1 / 2 / 3 ile grup biletleri",

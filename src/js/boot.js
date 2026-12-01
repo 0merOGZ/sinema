@@ -11,6 +11,14 @@ function go(tab) {
 $$("nav button[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));
 /* dar ekranda ikincil sekmeler "Diğer" menüsünde */
 function closeMore() { $("#navmore").classList.remove("open"); $("#moreBtn").setAttribute("aria-expanded", "false"); }
+/* sekmeler sığıyorsa hepsi üst menüde; sığmıyorsa (dar pencere) Görevler / Anons / Rapor / Ayarlar / Hakkında "Diğer"e girer */
+function fitNav() {
+  const hd = $("header"), nv = $("#nav"), ck = $(".hclock"); if (!hd || !nv) return;
+  hd.classList.remove("navc");
+  const over = hd.scrollWidth > hd.clientWidth + 1 || nv.scrollWidth > nv.clientWidth + 1 || (ck && nv.getBoundingClientRect().left < ck.getBoundingClientRect().right + 16);
+  hd.classList.toggle("navc", over); if (!over) closeMore();
+}
+window.addEventListener("resize", () => requestAnimationFrame(fitNav));
 $("#moreBtn").onclick = e => { e.stopPropagation(); const o = !$("#navmore").classList.contains("open"); $("#navmore").classList.toggle("open", o); $("#moreBtn").setAttribute("aria-expanded", String(o)); if (o) { const f = $("#navmore button"); f && f.focus(); } };
 document.addEventListener("click", e => { if (!e.target.closest("#navmore") && !e.target.closest("#moreBtn")) closeMore(); });
 $$(".pdlg").forEach(a => a.onclick = () => {
@@ -49,7 +57,7 @@ window.addEventListener("unhandledrejection", e => { try { window.db.logError("a
   for (const r of D.meta.recovered || []) logAct("kurtarma", `${r.file} bozuktu; ${r.from ? r.from + " dosyasından geri yüklendi" : "boş olarak açıldı"}`);
   applyPriceChanges(); dailyChores(); anRestore();
   await save("settings", true); await save("sales", true); await save("invites", true); await save("tasks", true);
-  refreshBrand();
+  refreshBrand(); fitNav(); $("#hlogo").addEventListener("load", fitNav);
   S.hall = ST().halls[0] && ST().halls[0].id; S.time = nextTime(); resetCounts();
   drawAll(); drawNote(); setExp("m1"); tick(); setInterval(tick, 1000);
   if (first || !ST().setupDone) setupWizard(true);

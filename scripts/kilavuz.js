@@ -154,8 +154,8 @@ app.whenReady().then(async () => {
   await step("hakkinda", `showAbout()`);
   await js(`closeModal()`);
   await size(1280, 800);
-  await step("menu_dar", `go("satis"); $("#moreBtn").click();`);
-  await js(`closeMore()`);
+  await step("menu_dar", `go("satis"); $("header").classList.add("navc"); $("#moreBtn").click();`);   // menü sığmadığında görünen hâl
+  await js(`closeMore(); fitNav()`);
 
   // yeniden açılışta veri kaybı olmadığını doğrula (kapanış akışı + diskten okuma)
   const counts = await js(`({ s: SALES().length, i: D.invites.tickets.length })`);

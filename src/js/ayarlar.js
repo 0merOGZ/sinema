@@ -9,6 +9,7 @@ function pushPriceHistory(note) { ST().priceHistory.push({ at: new Date().toISOS
 function refreshBrand() {
   const B = ST().brand; $("#appname").textContent = (B.appName || "Sinema Bilet").toLocaleUpperCase("tr-TR"); $("#branch").textContent = [B.cinema, B.branch].filter(Boolean).join(" · ");
   $("#hlogo").src = LOGO; $("#hlogo").classList.toggle("custom", !!D.meta.customLogo); document.title = B.appName; window.db.setTitle(`${B.appName} — ${B.cinema} ${B.branch}`.trim());
+  if (typeof fitNav === "function") requestAnimationFrame(fitNav);   // ad uzunluğu menünün sığmasını etkiler
 }
 const AT = {};
 
@@ -22,8 +23,7 @@ AT.genel = () => {
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
     <div><label>Sinema adı</label><input data-b="cinema" value="${esc(B.cinema)}"></div>
     <div><label>Şube / konum</label><input data-b="branch" value="${esc(B.branch)}"></div></div>
-    <div class="fl"><label>Fişteki karşılama yazısı</label><input data-b="welcome" value="${esc(B.welcome)}"><label>Fiş alt yazısı</label><input data-b="footer" value="${esc(B.footer)}"></div>
-    <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="qt_on" ${ST().quoteOnTicket !== false ? "checked" : ""}> Koltuk fişinin altına rastgele bir film repliği yaz (${REPLIKLER.length} kısa replik, her fişte farklı)</label></div>`)
+    <div class="fl"><label>Fişteki karşılama yazısı</label><input data-b="welcome" value="${esc(B.welcome)}"><label>Fiş alt yazısı</label><input data-b="footer" value="${esc(B.footer)}"></div>`)
   + box("Logo", `<div class="inl"><div style="background:#141414;padding:10px;border-radius:8px"><img src="${LOGO}" style="height:40px;max-width:220px;object-fit:contain;${D.meta.customLogo ? "" : "filter:invert(1)"}"></div>
      <button class="btn" id="lg_c">PNG logo seç…</button>${D.meta.customLogo ? `<button class="btn danger" id="lg_r">Varsayılan logoya dön</button>` : ""}</div>
      <div class="hint">Önerilen: <b>600 × 200 piksel</b> (3:1), şeffaf veya beyaz arka planlı, <b>siyah</b> logo PNG. Termal yazıcıda en net sonuç tek renk siyah logoyla alınır. Logo, uygulama klasöründeki Data\\logo.png olarak saklanır. Koltuk fişinde gösterilmesi: Fiş & Mola sekmesi.</div>`)
@@ -36,7 +36,6 @@ AT.genel = () => {
   bind("[data-b]", "onchange", e => { ST().brand[e.dataset.b] = e.value.trim(); saveST(); refreshBrand(); logAct("ayar", `Marka: ${e.dataset.b} = ${e.value.trim()}`); });
   $("#lg_c").onclick = async () => { const u = await window.db.chooseLogo(); if (u) { LOGO = u; D.meta.customLogo = true; refreshBrand(); AT.genel(); toast("Logo kaydedildi"); logAct("ayar", "Logo değiştirildi"); } };
   if ($("#lg_r")) $("#lg_r").onclick = async () => { LOGO = await window.db.removeLogo(); D.meta.customLogo = false; refreshBrand(); AT.genel(); };
-  $("#qt_on").onchange = e => { ST().quoteOnTicket = e.target.checked; saveST(); logAct("ayar", `Fiş repliği: ${e.target.checked ? "açık" : "kapalı"}`); };
   $("#bdh").onchange = e => { ST().businessDayHour = +e.target.value; saveST(); };
   $("#wz_open").onclick = () => setupWizard();
 };
@@ -270,6 +269,7 @@ AT.fis = () => {
      <label class="k">Mola süresi</label><div class="inl"><div class="seg" id="mm" style="grid-template-columns:repeat(3,80px)">${[10, 15, 20].map(m => `<button data-m="${m}" class="${M.min === m ? "on" : ""}">${m} dk</button>`).join("")}</div><input type="number" id="mmc" min="1" max="60" value="${M.min}" style="width:80px;flex:none"><span>dk</span></div>
      <label class="k">Şu saatten itibaren başlayan seanslarda mola yok</label><div class="inl"><input id="mna" value="${M.noMolaAfter || ""}" placeholder="21:00" style="width:100px;flex:none"><span class="small">Boş bırakılırsa tüm seanslarda mola olur.</span></div>
      <div class="hint">Fişteki mola yazısı kutu içinde, her zaman ayrı satırdadır; film adı ne kadar uzun olursa olsun kaybolmaz.</div>`)
+  + box("Fiş repliği", `<div id="qbox"></div>`)
   + `</div><div class="sbox" style="position:sticky;top:0"><h3>Önizleme <span class="small">(gerçek boyuta yakın)</span></h3><div style="background:#e9e9e6;padding:12px;border-radius:10px;display:flex;gap:12px;align-items:flex-start"><div class="pvbox" id="tpv"></div><div class="pvbox" id="tpv2"></div></div></div></div>`;
   const sample = () => { if (!h) return ""; const rows = hallRows(h), mid = rows[Math.floor(rows.length / 2)], cs = mid.cells.filter(Boolean); const seats = cs.slice(Math.floor(cs.length / 2) - 1, Math.floor(cs.length / 2) + 1).map(c => c.id);
     const f = ST().films.find(f => f.dur) || { name: "Örnek Uzun Film Adı: İkinci Bölüm Başlıyor", dur: 128 };
@@ -284,8 +284,30 @@ AT.fis = () => {
   $("#mo").onchange = e => { M.on = e.target.checked; up(); }; $("#ms").onchange = e => { M.show = e.target.checked; up(); };
   bind("#mm button", "onclick", e => { M.min = +e.dataset.m; saveST(); AT.fis(); });
   $("#mmc").onchange = e => { M.min = Math.max(1, +e.target.value || 10); saveST(); AT.fis(); };
+  drawQuotes(pv);
   $("#mna").onchange = e => { const v = e.target.value.trim(); if (v && !normT(v)) return toast("Saat biçimi: 21:00"); M.noMolaAfter = v ? normT(v) : ""; up(); };
 };
+
+/* fiş repliği havuzu: listele, ekle, sil, varsayılana dön (Fiş & Mola) */
+function drawQuotes(pv) {
+  const P = quotePool(), own = Array.isArray(ST().quotes), q = (drawQuotes.q || "").toLocaleLowerCase("tr-TR");
+  const rows = P.map((r, i) => [r, i]).filter(([r]) => !q || (r[0] + " " + (r[1] || "")).toLocaleLowerCase("tr-TR").includes(q));
+  $("#qbox").innerHTML = `<div class="inl"><label><input type="checkbox" id="qt_on" ${ST().quoteOnTicket !== false ? "checked" : ""}> Koltuk fişinin altına rastgele bir film repliği yaz</label><span class="small">Havuzda <b>${P.length}</b> replik${own ? "" : " (varsayılan liste)"} · her fişte biri seçilir, art arda aynısı gelmez</span></div>
+    <div class="inl" style="margin-top:10px"><input id="q_new" maxlength="${REPLIK_MAX}" placeholder="Yeni replik (en çok ${REPLIK_MAX} karakter; tırnak koymayın)" style="flex:2"><input id="q_film" maxlength="${REPLIK_FILM_MAX}" placeholder="Film adı (isteğe bağlı)" style="flex:1"><button class="btn dark" id="q_add">${ic("plus")}Ekle</button></div>
+    <div class="inl" style="margin-top:8px"><input id="q_s" placeholder="Havuzda ara…" value="${esc(drawQuotes.q || "")}" style="max-width:280px"><span class="small">${rows.length !== P.length ? rows.length + " sonuç" : ""}</span>${own ? `<button class="btn sm" id="q_def" style="margin-left:auto">Varsayılan ${REPLIKLER.length} repliğe dön</button>` : ""}</div>
+    <div style="max-height:340px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px"><table class="ed" style="margin:0"><tbody>${rows.map(([r, i]) => `<tr><td style="width:1%;color:var(--mute)">${i + 1}</td><td><b>"${esc(r[0])}"</b>${r[1] ? ` <span class="small">${esc(r[1])}</span>` : ""}</td><td style="width:1%"><button class="btn sm danger" data-qx="${i}">Sil</button></td></tr>`).join("") || `<tr><td class="small">${P.length ? "Aramayla eşleşen replik yok." : "Havuz boş: replik ekleyin ya da varsayılana dönün."}</td></tr>`}</tbody></table></div>
+    <div class="hint">Kısa replikler fişte daha düzgün durur. Liste ayarlarla birlikte kaydedilir ve yedeklenir; kayıtlarla başka bilgisayara taşınır.</div>`;
+  const redraw = () => { saveST(); drawQuotes(pv); if (pv) pv(); };
+  $("#qt_on").onchange = e => { ST().quoteOnTicket = e.target.checked; logAct("ayar", `Fiş repliği: ${e.target.checked ? "açık" : "kapalı"}`); redraw(); };
+  const add = () => { const t = $("#q_new").value.trim().replace(/^["“”']+|["“”']+$/g, "").trim(), f = $("#q_film").value.trim();
+    if (!t) return toast("Replik yazın"); if (t.length > REPLIK_MAX) return toast(`Replik en çok ${REPLIK_MAX} karakter olabilir`);
+    const L = ownQuotes(); if (L.some(r => r[0].toLocaleLowerCase("tr-TR") === t.toLocaleLowerCase("tr-TR"))) return toast("Bu replik havuzda zaten var");
+    L.push([t, f]); logAct("ayar", `Replik eklendi: "${t}"`); drawQuotes.q = ""; redraw(); toast("Replik eklendi"); setTimeout(() => $("#q_new") && $("#q_new").focus(), 30); };
+  $("#q_add").onclick = add; $("#q_new").onkeydown = $("#q_film").onkeydown = e => { if (e.key === "Enter") add(); };
+  $("#q_s").oninput = e => { drawQuotes.q = e.target.value; const pos = e.target.selectionStart; drawQuotes(pv); const s = $("#q_s"); s.focus(); s.setSelectionRange(pos, pos); };
+  bind("[data-qx]", "onclick", e => { const L = ownQuotes(), i = +e.dataset.qx, r = L[i]; if (!r) return; L.splice(i, 1); logAct("ayar", `Replik silindi: "${r[0]}"`); redraw(); });
+  if ($("#q_def")) $("#q_def").onclick = () => confirmBox(`Kendi listeniz silinip varsayılan ${REPLIKLER.length} replik geri yüklensin mi?`, () => { delete ST().quotes; logAct("ayar", "Replik havuzu varsayılana döndü"); redraw(); }, { yes: "Varsayılana dön", cls: "dark" });
+}
 
 /* ---------- Yazdırma ---------- */
 AT.yazdir = async () => {
