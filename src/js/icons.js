@@ -39,11 +39,16 @@ const ICONS = {
   bed: '<path d="M3 18.5V7M3 14h18v4.5M21 14v-1.5a3 3 0 0 0-3-3h-7.5V14"/><circle cx="6.8" cy="11.2" r="1.8"/>',
   pair: '<rect x="2.5" y="8" width="19" height="9" rx="2.5"/><path d="M12 8v9M4.5 17v2M19.5 17v2"/>',
   shield: '<path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  home: '<path d="M4 11 12 4.5 20 11"/><path d="M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>',
+  monitor: '<rect x="3" y="4.5" width="18" height="12" rx="1.5"/><path d="M9 20.5h6M12 16.5v4"/>',
+  cash: '<rect x="2.5" y="6.5" width="19" height="11" rx="1.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+  search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
 };
 /* "Klasik" tema: v2/v3'teki emoji ikonları */
 const EMOJI = { ticket: "🎟", list: "📋", mail: "➕", check: "✔", archive: "🗂", tasks: "🧹", sound: "🔊", chart: "📊", settings: "⚙", info: "ⓘ", more: "⋯", down: "▾",
   printer: "🖨", eye: "👁", repeat: "↻", plus: "＋", minus: "－", download: "⬇", trash: "🗑", note: "📝", pointer: "👆", slash: "／", calendar: "📅", users: "👥",
-  film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡", bed: "🛏", pair: "🛋" };
+  film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡", bed: "🛏", pair: "🛋",
+  home: "🏠", monitor: "🖥", cash: "💵", search: "🔍" };
 let ICONSET = "svg";
 const icInner = (name, cls = "") => ICONSET === "emoji" && EMOJI[name] ? `<span class="emo ${cls}" aria-hidden="true">${EMOJI[name]}</span>`
   : `<svg class="svgi ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;

@@ -1,7 +1,7 @@
 /* ===== Çekirdek: yardımcılar, veri, ayar dönüşümü ===== */
 const $ = s => document.querySelector(s), $$ = s => document.querySelectorAll(s);
 /* arayüzden bağımsız hesaplar src/mantik/ altında (Node testlerinde doğrudan require edilir) */
-const MT = MANTIK.tarih, MK = MANTIK.koltuk, MG = MANTIK.gorev, MV = MANTIK.vizyon;
+const MT = MANTIK.tarih, MK = MANTIK.koltuk, MG = MANTIK.gorev, MV = MANTIK.vizyon, MS = MANTIK.satis, MD = MANTIK.denetim;
 const { pad, ymd, toMin, fromMin, normT, isoWeek, addDays, addMonths, dow, monthDays, mondayOf, weeksBetween } = MT;
 const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
 const money = v => "₺" + (+v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -31,25 +31,39 @@ const sortTimes = a => a.sort((x, y) => seansOrder(x) - seansOrder(y));
 
 /* ---------- kaydetme ---------- */
 const saveTimers = {}, PENDING = new Set(), FLUSHERS = [];
+/* kayıt yazılamazsa (bellek çıkarıldı, disk dolu) SAVE_FAIL dolar; üstte kırmızı uyarı çıkar ve fiş basmadan önce sorulur */
+let SAVE_FAIL = null;
+async function dbSave(part) {
+  let r; try { r = await window.db.save(part, D[part]); } catch (e) { r = { ok: false, err: String(e && e.message || e) }; }
+  const ok = r === true || (r && r.ok);
+  if (!ok) { SAVE_FAIL = { at: new Date().toISOString(), part, err: (r && r.err) || "yazılamadı" }; } else if (SAVE_FAIL) SAVE_FAIL = null;
+  if (typeof drawHealth === "function") drawHealth();
+  return ok;
+}
 function save(part, now) {
   clearTimeout(saveTimers[part]);
-  if (now) { PENDING.delete(part); return window.db.save(part, D[part]); }
+  if (now) { PENDING.delete(part); return dbSave(part); }
   PENDING.add(part);
-  return new Promise(res => { saveTimers[part] = setTimeout(() => { PENDING.delete(part); window.db.save(part, D[part]).then(res); }, 150); });
+  return new Promise(res => { saveTimers[part] = setTimeout(() => { PENDING.delete(part); dbSave(part).then(res); }, 150); });
 }
 /** kapanmadan önce: gecikmeli tüm kayıtları (ve not gibi ekran içi bekleyenleri) hemen yaz */
 async function flushAll() {
   for (const f of FLUSHERS) { try { f(); } catch (e) {} }
-  for (const p of [...PENDING]) { clearTimeout(saveTimers[p]); PENDING.delete(p); await window.db.save(p, D[p]); }
+  for (const p of [...PENDING]) { clearTimeout(saveTimers[p]); PENDING.delete(p); await dbSave(p); }
 }
 const saveST = () => save("settings");
-function logAct(type, desc) { D.log.push({ at: new Date().toISOString(), type, desc }); if (D.log.length > 8000) D.log.splice(0, D.log.length - 8000); save("log"); }
+/** denetim kaydı: ne, ne zaman, hangi bilgisayarda; isteğe bağlı önceki / yeni değer (x = { from, to }) */
+function logAct(type, desc, x) { const e = { at: new Date().toISOString(), type, desc }; if (D.meta && D.meta.host) e.pc = D.meta.host;
+  if (x && x.from !== undefined) e.from = String(x.from).slice(0, 300); if (x && x.to !== undefined) e.to = String(x.to).slice(0, 300);
+  D.log.push(e); if (D.log.length > 8000) D.log.splice(0, D.log.length - 8000); save("log"); }
 
 /* ---------- tema: sade (varsayılan) · klasik (v2/v3, emojili) · gece (koyu) ---------- */
 const THEMES = [
   { id: "sade", name: "Sade", desc: "Varsayılan. Açık zemin, tek tip çizgi ikonlar." },
   { id: "klasik", name: "Klasik", desc: "v2 / v3 görünümü: kırmızı-siyah vurgular ve emoji ikonlar." },
   { id: "gece", name: "Gece", desc: "Koyu zemin; loş lobide göz yormaz, yüksek kontrast." }];
+/** dokunmatik mod: büyük koltuk, düğme ve sayaçlar */
+function applyTouch() { document.body.classList.toggle("touch", !!(D && D.settings && ST().ui.bigSeats)); }
 function applyTheme(id) {
   const t = THEMES.some(x => x.id === id) ? id : "sade";
   THEMES.forEach(x => document.body.classList.toggle("t-" + x.id, x.id === t));
@@ -101,7 +115,7 @@ function seansEnd(hid, t) { const s = seansOf(hid, t), f = s && filmById(s.film)
 
 /* ---------- fiyat ---------- */
 const tariffById = id => ST().tariffs.find(t => t.id === id) || ST().tariffs[0];
-const autoTariff = () => ST().dayTariff[dow(today())] || ST().tariffs[0].id;
+const autoTariff = (d = today()) => ST().dayTariff[dow(d)] || ST().tariffs[0].id;
 const priceOf = (tid, type) => +((tariffById(tid).prices || {})[type] || 0);
 function applyPriceChanges() {           // ileri tarihli fiyat değişikliğinin günü geldiyse uygula
   const t = today(); let changed = false;
@@ -139,12 +153,21 @@ function purgePhones(days, refDay) {
 }
 
 /* ---------- ayar dönüşümleri ---------- */
+/* v4.3: satış kuralları, modüller, fişte görünecekler (şablon dosyalarında olmayabilir; kodda varsayılan) */
+const SALE_DEF = { closeAfter: 15, allowLate: true, ageConfirm: true, ageMin: 13, pay: true, defaultPay: "nakit", advanceDays: 6 };
+const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true };
+const TICKET_SHOW = { welcome: true, date: true, tickets: true, map: true, stairs: true, mola: true, footer: true, no: true, pay: false, age: true, en: false };
+const MODULES = [["bugun", "Bugün ekranı", "Günün özeti ve uyarılar"], ["davetiye", "Davetiye", "Davetiye, Kullan, Dav. Kayıt sekmeleri"], ["gorev", "Görevler", "Görev listesi sekmesi"],
+  ["anons", "Anons", "Seans anonsu sekmesi"], ["pay", "Ödeme tipi", "Satışta nakit / kart / havale seçimi ve kapanış fişinde ayrımı"], ["advance", "İleri tarihli satış", "Yarının ve sonraki günlerin seanslarına bilet"],
+  ["exchange", "Bilet değiştirme", "Satış Kayıt'ta seans / koltuk değişimi"], ["board", "Seans panosu", "İkinci ekranda bugünün seansları"]];
+const mod = k => !(ST().modules && ST().modules[k] === false);
 function defaultSettings() {
   return {
     v: 4, brand: clone(DEF.brand), ticketTypes: clone(DEF.ticketTypes), tariffs: clone(DEF.tariffs), dayTariff: clone(DEF.dayTariff),
     priceChanges: [], priceHistory: [], films: [], halls: clone(DEF.halls), schedule: {}, mola: clone(DEF.mola), ticket: clone(DEF.ticket),
     print: clone(DEF.print), backup2: "", businessDayHour: 4, anons: { master: false, volume: 1, offset: 0, salons: {}, playedDay: "", played: [] }, setupDone: false,
     privacy: { phoneDays: 90 }, ui: { theme: "sade" }, seatTypes: clone(DEF.seatTypes || SEAT_TYPE_DEF), seatTypeOnTicket: true,
+    sale: clone(SALE_DEF), modules: clone(MODULE_DEF), preShow: 0, cleanMin: 15, schedTemplates: [],
   };
 }
 function fillSchedule(s) { for (const h of s.halls) if (!s.schedule[h.id]) s.schedule[h.id] = (h.times || []).map(t => ({ t, film: "", lang: "" })); for (const h of s.halls) delete h.times; }
@@ -169,7 +192,8 @@ function normSettings() {
   else if (s.legacy) s = convertLegacy(s.legacy);
   const d = defaultSettings();
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
-  for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy", "ui"]) s[k] = { ...d[k], ...s[k] };
+  for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy", "ui", "sale", "modules"]) s[k] = { ...d[k], ...s[k] };
+  s.ticket.show = { ...TICKET_SHOW, ...(s.ticket.show || {}) };
   for (const k of Object.keys(SEAT_TYPE_DEF)) s.seatTypes[k] = { ...SEAT_TYPE_DEF[k], ...(s.seatTypes[k] || {}) };
   fillSchedule(s);
   s.v = 4;
@@ -231,7 +255,18 @@ async function printDoc(kind, excelData, html) {
   const P = ST().print;
   const r = await window.db.printHtml(html, { silent: dlg ? false : P.silent, deviceName: P.printer || undefined, widthMm: ST().ticket.width * 10 });
   if (r && r.ok) { toast("Fiş yazdırıldı"); return true; }
-  if (r && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err, 5000); return false;
+  PRINT_ERR = r && r.err && r.err !== "cancelled" ? r.err : null;
+  if (PRINT_ERR) toast("Yazdırılamadı: " + PRINT_ERR, 5000); return false;
+}
+let PRINT_ERR = null;
+/** eyleme dönük yazdırma hatası: tekrar dene ya da yazıcı ayarlarını aç */
+function printFail(retry) {
+  if (!PRINT_ERR) return; const e = PRINT_ERR;
+  confirmBox(`Fiş yazdırılamadı: ${e}
+
+Yazıcının açık, kâğıdının takılı ve kablosunun bağlı olduğunu kontrol edin. Satış kaydedilmedi.`, retry, { yes: "Tekrar dene", cls: "dark",
+    html: `<div class="row2" style="margin-top:10px"><button class="btn" id="pf_set">Yazıcı ayarlarını aç</button></div>` });
+  setTimeout(() => { const b = $("#pf_set"); if (b) b.onclick = () => { $("#mc").classList.remove("on"); go("ayar"); ATAB = "yazdir"; drawSet(); }; }, 0);
 }
 async function printA4(html, landscape = true) {
   const r = await window.db.printHtml(html, { a4: true, landscape, silent: false });
@@ -262,7 +297,10 @@ function exportDialog(pre = {}) {
    <label><input type="checkbox" id="ex_s" checked> Satış kayıtları (+ günlük özet)</label>
    <label><input type="checkbox" id="ex_d" ${pre.inv ? "checked" : ""}> Davetiyeler</label>
    <label><input type="checkbox" id="ex_l"> İşlem geçmişi</label></div>
+  <label style="display:block;font-size:12px;font-weight:700;color:#6b6b6b;margin:14px 0 6px">BİÇİM</label>
+  <div class="seg" id="ex_f" style="grid-template-columns:repeat(2,1fr)"><button data-f="xlsx" class="on">Excel (.xlsx)<small>tek dosya, sayfalar</small></button><button data-f="csv">CSV<small>muhasebe programları için</small></button></div>
   <div class="row2" style="margin-top:18px"><button class="btn dark" id="ex_go">${ic("download")}Masaüstüne kaydet</button></div>`, 560);
+  let FMT = "xlsx"; $$("#ex_f button").forEach(b => b.onclick = () => { FMT = b.dataset.f; $$("#ex_f button").forEach(x => x.classList.toggle("on", x === b)); });
   let P = per; $$("#ex_p button").forEach(b => b.onclick = () => { P = b.dataset.p; $$("#ex_p button").forEach(x => x.classList.toggle("on", x === b)); });
   if (pre.inv && !pre.sales) $("#ex_s").checked = false;
   $("#ex_go").onclick = async () => {
@@ -272,21 +310,22 @@ function exportDialog(pre = {}) {
     if ($("#ex_l").checked) sheets.push({ name: "İşlem geçmişi", head: ["Tarih", "Saat", "Tür", "Açıklama"], widths: [12, 8, 14, 90],
       rows: D.log.filter(l => { const x = ymd(new Date(l.at)); return x >= a && x <= b; }).map(l => [new Date(l.at).toLocaleDateString("tr-TR"), new Date(l.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), l.type, l.desc]) });
     if (!sheets.length) return toast("En az bir içerik seçin");
-    const r = await window.db.exportXlsx(sheets, `${ST().brand.appName.replace(/\s+/g, "_")}_${lab.replace(/\s+/g, "_")}`);
-    closeModal(); if (r.ok) { toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); logAct("dışa aktarma", `Excel: ${lab} (${r.file.split(/[\\/]/).pop()})`); }
+    const nm = `${ST().brand.appName.replace(/\s+/g, "_")}_${lab.replace(/\s+/g, "_")}`, r = FMT === "csv" ? await window.db.exportCsv(sheets, nm) : await window.db.exportXlsx(sheets, nm);
+    closeModal(); if (r.ok) { toast(FMT === "csv" ? `${r.n} CSV dosyası masaüstüne kaydedildi` : "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); logAct("dışa aktarma", `${FMT === "csv" ? "CSV" : "Excel"}: ${lab}`); }
   };
 }
 function salesSheets(rows) {
   rows = [...rows].sort((x, y) => x.at.localeCompare(y.at));
   const types = ST().ticketTypes;
-  const head = ["İş günü", "Tarih", "Saat", "Salon", "Seans", "Film", "Koltuklar", ...types.map(t => t.name), "Davetiye", "Davetiye kodu", "Tarife", "Koltuk farkı", "Tutar", "Durum"];
-  const sr = rows.map(s => { const d = new Date(s.at); return [dd(s.bday), d.toLocaleDateString("tr-TR"), d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.film || "", s.seats.join(" "),
-    ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, s.refundedAt ? 0 : s.extra || 0, s.refundedAt ? 0 : s.total, s.refundedAt ? "İade " + dt(s.refundedAt) : ""]; });
+  const head = ["Fiş no", "İş günü", "Tarih", "Saat", "Salon", "Seans", "Film", "Koltuklar", ...types.map(t => t.name), "Davetiye", "Davetiye kodu", "Tarife", "Ödeme", "Koltuk farkı", "Tutar", "Durum"];
+  const sr = rows.map(s => { const d = new Date(s.at); return [s.no || "", dd(s.bday), d.toLocaleDateString("tr-TR"), d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.film || "", s.seats.join(" "),
+    ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, (MS.PAY[s.pay] || ""), s.refundedAt ? 0 : s.extra || 0, s.refundedAt ? 0 : s.total,
+    s.refundedAt ? `${s.exchangedTo ? "Değişim" : s.partOf ? "Kısmi iade" : "İade"} ${dt(s.refundedAt)}${s.refundReason ? " — " + s.refundReason : ""}` : s.exchangeOf ? "Değişimle" : ""]; });
   const g = {}; rows.filter(s => !s.refundedAt).forEach(s => { const k = s.bday; (g[k] = g[k] || { n: 0, t: 0, m: 0, c: {}, d: 0 }); g[k].n++; g[k].t += nTickets(s); g[k].m += s.total; g[k].d += s.dav || 0;
     for (const [tk, v] of Object.entries(s.counts || {})) g[k].c[tk] = (g[k].c[tk] || 0) + v; });
   const sum = Object.keys(g).sort().map(k => [dd(k), DAYS[dow(k)], g[k].n, g[k].t, ...types.map(t => g[k].c[t.id] || 0), g[k].d, g[k].m]);
   sum.push(["TOPLAM", "", ...sum.length ? sum[0].slice(2).map((_, i) => sum.reduce((a, r) => a + r[i + 2], 0)) : [0, 0, ...types.map(() => 0), 0, 0]]);
-  return [{ name: "Satışlar", head, rows: sr, widths: [11, 11, 7, 10, 7, 28, 26, ...types.map(() => 8), 9, 12, 12, 11, 11, 20] },
+  return [{ name: "Satışlar", head, rows: sr, widths: [7, 11, 11, 7, 10, 7, 28, 26, ...types.map(() => 8), 9, 12, 12, 9, 11, 11, 30] },
     { name: "Günlük özet", head: ["Gün", "Haftanın günü", "Fiş", "Bilet", ...types.map(t => t.name), "Davetiye", "Tutar"], rows: sum, widths: [12, 14, 8, 8, ...types.map(() => 9), 9, 14] }];
 }
 function invSheet(list) {

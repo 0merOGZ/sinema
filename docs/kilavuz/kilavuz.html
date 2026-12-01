@@ -57,7 +57,7 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 .new{display:inline-block;background:#c8102e;color:#fff;font-size:7.5pt;font-weight:800;border-radius:1mm;padding:0 1.3mm;vertical-align:1mm;letter-spacing:.2mm}
 .page.sec{counter-increment:page sec}.ph .no:empty::before{content:counter(sec,decimal-leading-zero)}body{counter-reset:page sec}
 .shot.mid{width:80%;margin-left:auto;margin-right:auto}.two.sv h3{margin:2.5mm 0 1mm;font-size:10.5pt}.two.sv li{margin-bottom:.6mm}.two.sv ul{margin-bottom:1mm}
-.toc{font-size:9.4pt}.toc a{padding:.75mm 0}
+.toc{font-size:8.6pt}.toc a{padding:.45mm 0}
 </style></head>
 <body>
 
@@ -412,6 +412,115 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
+<div class="page sec" id="bugun">
+  <div class="ph"><span class="no"></span><h2>Bugün ekranı ve kayıt sağlığı</h2></div>
+  <p class="lead">Menüde <b>Bugün</b>: günün özeti ve dikkat edilmesi gerekenler tek ekranda. Sekmedeki kırmızı sayı uyarı sayısıdır. <span class="new">v4.3</span></p>
+  <img class="shot" src="img/bugun.png" alt="" style="width:92%;margin-left:auto;margin-right:auto">
+  <ul>
+    <li><b>Ciro, bilet, kasa (net), doluluk, ileri tarihli satış.</b> Kasa: bugün kesilen satışlar eksi bugün yapılan iadeler, ödeme tiplerine göre.</li>
+    <li><b>Uyarılar:</b> kayıt yazılamıyor, yedek alınamadı ya da eski, diskte az yer, yaklaşan fiyat değişikliği, bugünün hata kayıtları, açılış veri kontrolü, akşam kapanış fişi alınmadı, filmi seçilmemiş seans. "Aç" ilgili ekrana götürür.</li>
+    <li><b>Sıradaki seanslar</b> (4 saat): salon, film, yaş sınırı, dolu / kapasite. <b>Kapanış fişi</b> ve <b>Seans panosu</b> düğmeleri buradadır.</li>
+  </ul>
+  <div class="box warn"><b class="t">Kırmızı uyarı: "Kayıtlar yazılamıyor"</b>Bellek çıkarılırsa ya da disk dolarsa ekranın üstünde kırmızı bir şerit çıkar ve fiş basmadan önce sorulur. Programı kapatmayın: belleği yeniden takıp şeritteki <b>Tekrar kaydet</b>'e basın. Satışlar ekranda durduğu için kaybolmaz.</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="satis43">
+  <div class="ph"><span class="no"></span><h2>Satışta yenilikler</h2></div>
+  <img class="shot" src="img/satis_ileri.png" alt="">
+  <div class="two-r" style="grid-template-columns:1fr 50mm">
+    <ul style="font-size:9.8pt;margin-top:0">
+      <li><b>İleri tarihli satış:</b> Seans kartındaki <b>Bugün / Yarın / Per 3…</b> ile sonraki günlerin seanslarına bilet kesilir. Başlıkta mavi "İLERİ TARİH", fişte o günün tarihi yazar; tarife o güne göre seçilir. Satış kesildiği günün kasasına, raporlarda seans gününe sayılır.</li>
+      <li><b>Satış kapanışı:</b> seans başladıktan sonra (varsayılan 15 dk) o seansa satış "SATIŞ KAPANDI" olarak işaretlenir; basarken sorulur (<b>Yine de sat</b>) ya da hiç satılmaz. Ayarlar → Genel → Satış kuralları.</li>
+      <li><b>Yaş sınırı:</b> 13+ / 15+ / 18+ filmlerde basmadan önce "yaşı kontrol edin" diye sorar; fişte yaş büyük çerçeveyle basılır.</li>
+      <li><b>Yan yana boş:</b> haritanın altındaki <b>2 3 4 5 6 8</b>: o kadar kişilik yan yana boş koltuk seçilir (salonun ortası öncelikli). Aynı sayıya tekrar dokununca bir sonraki uygun yer.</li>
+      <li><b>Ödeme:</b> tutarın altında <b>Nakit / Kart / Havale</b>. Kapanış fişinde ayrı ayrı toplanır.</li>
+      <li><b>Önizle → Başka replik:</b> fişin altındaki repliği değiştirir; basılan fiş önizlemedekiyle aynıdır. Fişte <b>fiş numarası</b> da yazar.</li>
+    </ul>
+    <img class="shot" src="img/fis_v43.png" alt="" style="margin-top:0">
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="degisim">
+  <div class="ph"><span class="no"></span><h2>Bilet değiştirme ve kısmi iade</h2></div>
+  <img class="shot" src="img/satis_degisim.png" alt="" style="width:88%;margin-left:auto;margin-right:auto">
+  <p style="font-size:9.8pt"><b>Bilet değiştirme:</b> Satış Kayıt'ta fişin yanındaki <b>Değiştir</b> → satış ekranı mavi "Bilet değiştirme" kutusuyla açılır. Yeni gün / seans / koltukları seçin; bilet türleri korunur, eski koltuklar boş görünür (aynı seansta koltuk değişimi için). Kutu <b>alınacak ya da iade edilecek farkı</b> gösterir. Fiş basılınca eski bilet "DEĞİŞİM" olarak kapanır, koltukları boşalır; yeni fiş eskisine bağlanır. Davetiyeli bilette hak yeniden düşmez.</p>
+  <div class="two-r" style="grid-template-columns:1fr 92mm">
+    <p style="font-size:9.8pt;margin-top:0"><b>Kısmi iade:</b> Satış Kayıt → <b>İade</b>. Birden çok koltuklu fişte iade edilecek koltuklar seçilir (hepsi seçiliyse bütün fiş). Hangi biletlerin iade edildiği (Tam / Öğrenci…) ve önerilen tutar gelir; tutar düzeltilebilir. Kalan koltuklar geçerli kalır, iade edilen kısım ayrı bir "KISMİ İADE" kaydı olur.<br><br><b>Davetiye hakkı:</b> davetiyeli fiş iade edilirken "Davetiye hakkını geri ver" işaretliyse kişi hakkı davetiyeye geri döner.<br><br>İade nedeni her zaman zorunludur.</p>
+    <img class="shot" src="img/skayit_iade.png" alt="" style="margin-top:0">
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="kapanis">
+  <div class="ph"><span class="no"></span><h2>Kapanış fişi, seans iadesi, arama</h2></div>
+  <div class="two-r" style="grid-template-columns:1fr 88mm">
+    <div style="font-size:9.8pt">
+      <p style="margin-top:0"><b>Kapanış fişi</b> (Satış Kayıt ya da Bugün → <b>Kapanış fişi</b>): günün satışları, bilet türleri, ödeme tiplerine göre satış − iade = net, iadeler, değişimler, <b>NET KASA</b> ve imza alanları. İsterseniz saat aralığı girin (vardiya). Termal yazıcıya basılır.</p>
+      <p>Satış <b>kesildiği</b> saate, iade <b>yapıldığı</b> saate sayılır: dün satılıp bugün iade edilen bilet bugünün kasasından düşer; yarına bugün satılan bilet bugünün kasasına girer.</p>
+      <p><b>Seans iadesi</b> (Satış Kayıt → <b>Seans iadesi…</b>): seans iptal olunca gün, salon ve saat seçilir; o seansın bütün biletleri tek seferde iade edilir, koltuklar boşalır, davetiye hakları isteğe bağlı geri verilir.</p>
+      <p><b>Arama:</b> Satış Kayıt'taki kutuya fiş no (#12), film, salon, saat, koltuk (E9), tutar (440), davetiye kodu, "kart", "iade" yazılabilir; birden çok kelime birlikte aranır. <b>Aralık…</b> ile tarih aralığı seçilir; uzun listeler 100'erli sayfalanır.</p>
+    </div>
+    <img class="shot" src="img/kapanis_fisi.png" alt="" style="margin-top:0">
+  </div>
+  <img class="shot" src="img/seans_iadesi.png" alt="" style="width:60%">
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="rapor43">
+  <div class="ph"><span class="no"></span><h2>Raporlarda yenilikler</h2></div>
+  <img class="shot" src="img/rapor_isi.png" alt="">
+  <ul style="font-size:9.8pt">
+    <li><b>Isı haritası:</b> haftanın günü × seans saati; renk koyulaştıkça doluluk (ya da bilet) artar. Programı buna göre kurmak için: hangi gün, hangi saat doluyor. <b>Son 30 gün</b> seçeneği geniş bir dönem verir.</li>
+    <li><b>Koltuk tiplerine göre:</b> normal / VIP / yataklı / çift / engelli satılan koltuk ve ek ücret geliri.</li>
+    <li><b>Hazır raporlar:</b> yeni <b>İade ve değişim</b> raporu (nedenlere göre, tam / kısmi, değişim farkları). Günlük, aylık ve iade raporlarına <b>salon / film filtresi</b>; günlük raporda ödeme tipleri. Her raporda <b>CSV</b>.</li>
+    <li><b>CSV:</b> muhasebe programları için; Türkçe Excel'in açtığı biçimde (noktalı virgül, UTF-8). Satış Kayıt → Masaüstüne Excel / CSV'de de seçilebilir.</li>
+    <li><b>Arşivden rapor:</b> Ayarlar → Yedek & Veri → Arşiv'de geçmiş yıl için <b>Rapor</b> (aylara ve filmlere göre, PDF) ve <b>Geri al</b>.</li>
+  </ul>
+  <img class="shot" src="img/rapor_iade.png" alt="" style="width:72%">
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="program43">
+  <div class="ph"><span class="no"></span><h2>Program, anons ve seans panosu</h2></div>
+  <img class="shot" src="img/ayar_program.png" alt="">
+  <p style="font-size:9.8pt"><b>Reklam + fragman</b> süresi girilirse fişte "Film başlangıcı 18:15" yazar. <b>Çakışma kontrolü:</b> seans + reklam + film + mola + temizlik payı bir sonraki seansı geçerse satır kırmızı olur (yine de kaydedilir). <b>Bu programı başka salona kopyala</b> ve <b>Program şablonları</b> (bütün salonların programını adıyla saklayıp geri yükleme) aynı sayfada. Salonlar sekmesinde <b>Yerleşimi başka salondan al</b>.</p>
+  <div class="two" style="gap:4mm">
+    <div><img class="shot" src="img/anons_ek.png" alt="" style="margin-top:0"><div class="cap">Anons → Ek anonslar: bütün salonlar için ortak ses (ör. "film 15 dakika sonra başlıyor"), seanstan X dk önce. Anons seans saatine ya da film başlangıcına göre çalabilir; <b>Ses cihazı testi</b> bip çalar.</div></div>
+    <div><img class="shot" src="img/seans_panosu.png" alt="" style="margin-top:0"><div class="cap">Seans panosu (Bugün → Seans panosu): lobideki ikinci ekranda bugünün filmleri ve saatleri; sıradaki seans kırmızı, dolanlar soluk. İkinci ekran takılıysa orada tam ekran açılır, 30 sn'de bir yenilenir.</div></div>
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="ayar43">
+  <div class="ph"><span class="no"></span><h2>Satış kuralları, modüller, fiş ve yazıcı</h2></div>
+  <img class="shot" src="img/ayar_kurallar.png" alt="" style="width:86%">
+  <ul style="font-size:9.6pt">
+    <li><b>Satış kuralları</b> (Genel): satış kapanışı, süre dolunca sor / satma, ileri tarihli satış kaç gün, yaş sınırı uyarısı, varsayılan ödeme.</li>
+    <li><b>Modüller:</b> Bugün, Davetiye, Görevler, Anons, Ödeme tipi, İleri tarihli satış, Bilet değiştirme, Seans panosu ayrı ayrı açılıp kapanır; kapatılan bölümün kayıtları silinmez.</li>
+    <li><b>Dokunmatik mod</b> (Genel → Görünüm): büyük koltuk, düğme ve sayaçlar.</li>
+    <li><b>Fişte görünecekler</b> (Fiş & Mola): karşılama, tarih, bilet satırı, koltuk haritası, merdiven, mola, yaş, alt yazı, fiş no, ödeme, <b>İngilizce satırlar</b>.</li>
+    <li><b>Yazıcı profilleri</b> (Yazdırma): birden çok yazıcı / kâğıt (ör. 7 cm gişe, 5 cm yedek); etkin profil satış ekranındaki Yazdırma kartından da seçilir. Yazdırma olmazsa <b>Tekrar dene</b> ve <b>Yazıcı ayarlarını aç</b> çıkar; satış ancak fiş basılınca kaydedilir.</li>
+  </ul>
+  <div class="two" style="gap:4mm"><img class="shot" src="img/ayar_fis_goster.png" alt="" style="margin-top:0"><img class="shot" src="img/ayar_profiller.png" alt="" style="margin-top:0"></div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="guven43">
+  <div class="ph"><span class="no"></span><h2>Yedek sağlığı, denetim kaydı, destek</h2></div>
+  <img class="shot" src="img/ayar_saglik.png" alt="" style="width:86%">
+  <ul style="font-size:9.8pt">
+    <li><b>Yedek sağlığı</b> (Yedek & Veri): son başarılı yedek, son hata, boş yer, kayıt yazma durumu. <b>Yedekleri doğrula</b> her yedek dosyasını açıp sağlam mı diye bakar.</li>
+    <li><b>Geri yükleme önizlemesi:</b> bir yedeği geri yüklemeden önce şu anki kayıtlarla yan yana (satış, iade, davetiye, son satış günü) gösterilir; bozuk yedek yüklenmez.</li>
+    <li><b>Açılışta veri kontrolü:</b> tutarsız kayıtlar (yinelenen kimlik, metin olarak yazılmış tutar, bozuk koltuk işareti, kalan hakkı kişi sayısını aşan davetiye…) silinmeden düzeltilir; önce yedek alınır, ne yapıldığı gösterilir ve İşlem geçmişine yazılır.</li>
+    <li><b>Denetim kaydı</b> (İşlem geçmişi): fiyat ve kural değişiklikleri <b>önce → sonra</b>, iade / değişim, dolu işaretleme, seans sıfırlama / silme, kapanış fişi; işlemi yapan <b>bilgisayar</b>. Tür ve tarihe göre süzülür, Excel / CSV'ye aktarılır.</li>
+    <li><b>Destek paketi:</b> hata günlüğü, sürüm, ayarlar ve yedek durumu masaüstünde bir klasöre; satış ve davetiye kişisel kayıtlarını içermez. Beklenmeyen bir hata olunca program da "kayıtlarınız güvende" diye bildirir.</li>
+  </ul>
+  <img class="shot" src="img/ayar_denetim.png" alt="" style="width:70%">
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
 <div class="page sec" id="genel">
   <div class="ph"><span class="no"></span><h2>Ayarlar — Genel</h2></div>
   <img class="shot" src="img/ayar_genel.png" alt="">
@@ -613,6 +722,22 @@ Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
     <div>
       <h3>Hata düzeltmeleri</h3><ul><li>"Seansı sıfırla" ya da tam iadeden sonra raporda eski doluluk kalmıyor.</li><li>Kapalı koltuk çift yapılamıyor; kapatılan koltuğun çifti kalkıyor.</li><li>Tek sayılı sırada "bütün sırayı çift yap" ikinci dokunuşta doğru geri alıyor.</li><li>Dolu + yataklı koltukta dolu deseni görünüyor.</li><li>Ek ücrete eksi girilemiyor; ek ücret değişiklikleri fiyat geçmişinde.</li><li>Excel yolunda da yataklı / çift koltuk şekli.</li><li>Güncelleme sonrası geçici dosyalar temizleniyor.</li></ul>
       <h3>Güvenlik ve bakım</h3><ul><li>Güncelleme paketinde SHA-256 denetimi.</li><li>Güncelleme ve geri dönüş öncesi kayıtların tam kopyası.</li><li>İnternet yoksa USB'ye yönlendirme.</li><li>Hata günlüğü ve dışa aktarma.</li><li>Geçmiş yılları arşivleme; doluluk geçmişi ~13 ay.</li><li>İade nedeni zorunlu.</li><li>Test fişi paketi; görsel envanter V2.</li></ul>
+    </div>
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="v43">
+  <div class="ph"><span class="no"></span><h2>v4.2.1 – v4.3'te neler değişti?</h2></div>
+  <div class="two" style="font-size:9.6pt">
+    <div>
+      <h3>v4.3 — gişe</h3><ul><li><b>Bugün</b> ekranı ve uyarılar.</li><li>İleri tarihli satış; satış kapanışı (seans başladıktan X dk sonra).</li><li>Yaş sınırı uyarısı, fişte büyük yaş.</li><li>Yan yana boş koltuk bulma.</li><li>Ödeme tipi: nakit / kart / havale.</li><li>Bilet değiştirme (seans / koltuk, fark hesabı).</li><li>Kısmi iade, seans iadesi, davetiye hakkını geri verme.</li><li>Kapanış fişi (gün ya da vardiya).</li><li>Fiş numarası; Satış Kayıt'ta gelişmiş arama, tarih aralığı, sayfalar.</li></ul>
+      <h3>v4.3 — rapor ve program</h3><ul><li>Isı haritası, koltuk tiplerine göre gelir, Son 30 gün.</li><li>İade ve değişim raporu; raporlarda salon / film filtresi; CSV.</li><li>Arşivden yıllık rapor ve geri alma.</li><li>Reklam + fragman süresi, çakışma kontrolü, program şablonları, programı ve salon yerleşimini kopyalama.</li><li>Ek anonslar, film başlangıcına göre anons, ses testi; seans panosu (ikinci ekran).</li></ul>
+    </div>
+    <div>
+      <h3>v4.3 — güvenilirlik</h3><ul><li>Kayıt yazılamazsa kırmızı uyarı ve basmadan önce soru.</li><li>Yedek sağlığı, yedek doğrulama, geri yükleme önizlemesi.</li><li>Açılışta veri kontrolü (silmeden düzeltir, önce yedek alır).</li><li>Denetim kaydı: önce → sonra, bilgisayar; Excel / CSV.</li><li>Destek paketi; beklenmeyen hatada kullanıcıya bilgi.</li><li>Yazıcı profilleri; yazdırma hatasında Tekrar dene.</li><li>Fişte görünecekleri seçme, İngilizce satırlar; dokunmatik mod; modüller.</li></ul>
+      <h3>v4.2.1 – v4.2.2</h3><ul><li>Her koltuk fişinde rastgele kısa film repliği; Ayarlar → Fiş & Mola'da düzenlenebilir replik havuzu.</li><li>Üst menü: yer oldukça bütün sekmeler görünür.</li><li>Zip'te KURULUM.txt.</li></ul>
+      <div class="box info"><b class="t">Eski kayıtlar</b>4.2 kayıtları aynen açılır; yeni bilgiler (fiş no, ödeme tipi…) yalnızca yeni satışlara eklenir. Eski satışlar kapanış fişinde "Belirtilmemiş" ödeme olarak görünür.</div>
     </div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>

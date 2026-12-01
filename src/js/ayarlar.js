@@ -17,7 +17,7 @@ const AT = {};
 AT.genel = () => {
   const B = ST().brand;
   $("#abody").innerHTML = box("Görünüm (tema)", `<div class="themes">${THEMES.map(t => `<button class="thc ${ST().ui.theme === t.id ? "on" : ""}" data-th="${t.id}"><span class="sw sw-${t.id}"><i></i><i></i><i></i><i></i></span><b>${t.name}${t.id === "sade" ? " <small>(varsayılan)</small>" : ""}</b><span class="small">${t.desc}</span></button>`).join("")}</div>
-     <div class="inl" style="margin-top:12px"><label><input type="checkbox" id="ui_big" ${ST().ui.bigSeats ? "checked" : ""}> Dokunmatik ekran: <b>büyük koltuklar</b> (koltuklar küçülmez; salon sığmazsa harita kaydırılır)</label></div>
+     <div class="inl" style="margin-top:12px"><label><input type="checkbox" id="ui_big" ${ST().ui.bigSeats ? "checked" : ""}> <b>Dokunmatik mod</b>: büyük koltuklar, düğmeler ve sayaçlar (koltuklar küçülmez; salon sığmazsa harita kaydırılır)</label></div>
      <div class="hint">Tema yalnızca ekran görünümünü değiştirir; fişler ve raporlar her temada aynı (siyah-beyaz) basılır. Seçim kayıtlarla birlikte saklanır.</div>`)
   + box("Marka ve metinler", `<div class="sgrid fl">
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
@@ -27,11 +27,27 @@ AT.genel = () => {
   + box("Logo", `<div class="inl"><div style="background:#141414;padding:10px;border-radius:8px"><img src="${LOGO}" style="height:40px;max-width:220px;object-fit:contain;${D.meta.customLogo ? "" : "filter:invert(1)"}"></div>
      <button class="btn" id="lg_c">PNG logo seç…</button>${D.meta.customLogo ? `<button class="btn danger" id="lg_r">Varsayılan logoya dön</button>` : ""}</div>
      <div class="hint">Önerilen: <b>600 × 200 piksel</b> (3:1), şeffaf veya beyaz arka planlı, <b>siyah</b> logo PNG. Termal yazıcıda en net sonuç tek renk siyah logoyla alınır. Logo, uygulama klasöründeki Data\\logo.png olarak saklanır. Koltuk fişinde gösterilmesi: Fiş & Mola sekmesi.</div>`)
+  + box("Satış kuralları", `<div class="sgrid fl" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div><label>Satış kapanışı</label><select id="sk_c">${[0, 5, 10, 15, 20, 30, 45].map(m => `<option value="${m}" ${(+ST().sale.closeAfter || 0) === m ? "selected" : ""}>${m ? `seans başladıktan ${m} dk sonra` : "kapalı (her zaman satılır)"}</option>`).join("")}</select></div>
+      <div><label>Süre dolunca</label><select id="sk_l"><option value="1" ${ST().sale.allowLate !== false ? "selected" : ""}>Sor: "Yine de sat"</option><option value="0" ${ST().sale.allowLate === false ? "selected" : ""}>Satma</option></select></div>
+      <div><label>İleri tarihli satış</label><select id="sk_a">${[1, 2, 3, 6, 13].map(n => `<option value="${n}" ${(+ST().sale.advanceDays || 6) === n ? "selected" : ""}>${n === 1 ? "yalnızca yarın" : n + 1 + " gün (bugün dahil)"}</option>`).join("")}</select></div>
+      <div><label>Yaş sınırı uyarısı</label><select id="sk_y"><option value="0" ${ST().sale.ageConfirm === false ? "selected" : ""}>Sorma</option>${[7, 13, 15, 18].map(n => `<option value="${n}" ${ST().sale.ageConfirm !== false && (+ST().sale.ageMin || 13) === n ? "selected" : ""}>${n}+ ve üstü filmlerde sor</option>`).join("")}</select></div>
+      <div><label>Varsayılan ödeme</label><select id="sk_p">${Object.entries(MS.PAY).map(([k, l]) => `<option value="${k}" ${(ST().sale.defaultPay || "nakit") === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
+     <div class="hint">Satış kapanışı: seans başladıktan belirtilen süre sonra o seansa bilet kesilirken uyarılır ("Yine de sat") ya da hiç kesilmez. Yaş sınırı filmin yaş bilgisinden (Ayarlar → Film & Seans) alınır; fişe büyük harfle basılır.</div>`)
+  + box("Modüller", `<div class="mods">${MODULES.map(([k, n, d]) => `<label class="modc"><input type="checkbox" data-mod="${k}" ${mod(k) ? "checked" : ""}><b>${n}</b><span class="small">${d}</span></label>`).join("")}</div>
+     <div class="hint">Kapatılan bölüm menüden ve ekranlardan kalkar; kayıtları silinmez, yeniden açınca aynen gelir. Küçük bir sinemada program sade kalsın diye.</div>`)
   + box("Gün değişimi", `<div class="inl"><span>İş günü saat</span><select id="bdh">${[0, 1, 2, 3, 4, 5, 6].map(h => `<option value="${h}" ${ST().businessDayHour === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select><span>'de değişir.</span></div>
      <div class="hint">Gece yarısından sonraki seanslar (örn. 00:30) ve satışlar bu saate kadar önceki günün kaydına yazılır.</div>`)
   + box("Ekran", `<div class="hint" style="margin-top:0">Program tam ekran (büyütülmüş) açılır. <span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan çık.</div>
      <div class="row2" style="margin-top:10px;max-width:420px"><button class="btn" id="wz_open">İlk kurulum sihirbazını aç</button></div>`);
-  $("#ui_big").onchange = e => { ST().ui.bigSeats = e.target.checked; saveST(); logAct("ayar", `Büyük koltuklar: ${e.target.checked ? "açık" : "kapalı"}`); };
+  $("#ui_big").onchange = e => { ST().ui.bigSeats = e.target.checked; saveST(); applyTouch(); logAct("ayar", `Dokunmatik mod: ${e.target.checked ? "açık" : "kapalı"}`); };
+  const sk = (k, v, lab) => { const old = ST().sale[k]; ST().sale[k] = v; saveST(); logAct("ayar", `Satış kuralı: ${lab}`, { from: old, to: v }); if ($("#satis.on")) drawAll(); };
+  $("#sk_c").onchange = e => sk("closeAfter", +e.target.value, "satış kapanışı (dk)");
+  $("#sk_l").onchange = e => sk("allowLate", e.target.value === "1", "süre dolunca yine de sat");
+  $("#sk_a").onchange = e => sk("advanceDays", +e.target.value, "ileri tarihli satış (gün)");
+  $("#sk_y").onchange = e => { const v = +e.target.value; ST().sale.ageConfirm = v > 0; if (v) ST().sale.ageMin = v; saveST(); logAct("ayar", `Yaş sınırı uyarısı: ${v ? v + "+" : "kapalı"}`); };
+  $("#sk_p").onchange = e => sk("defaultPay", e.target.value, "varsayılan ödeme");
+  bind("[data-mod]", "onchange", e => { ST().modules[e.dataset.mod] = e.checked; saveST(); applyModules(); logAct("ayar", `Modül ${(MODULES.find(m => m[0] === e.dataset.mod) || [])[1]}: ${e.checked ? "açık" : "kapalı"}`); });
   bind("[data-th]", "onclick", e => { ST().ui.theme = e.dataset.th; saveST(); applyTheme(e.dataset.th); logAct("ayar", `Tema: ${e.dataset.th}`); AT.genel(); });
   bind("[data-b]", "onchange", e => { ST().brand[e.dataset.b] = e.value.trim(); saveST(); refreshBrand(); logAct("ayar", `Marka: ${e.dataset.b} = ${e.value.trim()}`); });
   $("#lg_c").onclick = async () => { const u = await window.db.chooseLogo(); if (u) { LOGO = u; D.meta.customLogo = true; refreshBrand(); AT.genel(); toast("Logo kaydedildi"); logAct("ayar", "Logo değiştirildi"); } };
@@ -58,13 +74,13 @@ AT.fiyat = () => {
      <div class="row2" style="margin-top:8px;max-width:300px"><button class="btn dark" id="pc_add">Planla</button></div>
      ${ST().priceChanges.length ? `<table class="ed" style="margin-top:12px"><thead><tr><th>Tarih</th><th>Yeni fiyatlar</th><th></th></tr></thead><tbody>${ST().priceChanges.map((p, i) => `<tr><td><b>${dd(p.from)}</b></td><td>${p.tariffs.map(t => `${esc((tariffById(t.id) || {}).name || t.id)}: ${T.map(x => `${esc(x.name)} ${money(t.prices[x.id] || 0)}`).join(", ")}`).join("<br>")}</td><td><button class="btn sm danger" data-pcx="${i}">Kaldır</button></td></tr>`).join("")}</tbody></table>` : `<div class="hint">Planlanmış değişiklik yok. Tarihi gelince fiyatlar kendiliğinden güncellenir.</div>`}`)
   + box("Fiyat geçmişi", ST().priceHistory.length ? `<table class="ed"><thead><tr><th>Tarih</th><th>Açıklama</th><th>Fiyatlar</th></tr></thead><tbody>${[...ST().priceHistory].reverse().slice(0, 25).map(h => `<tr><td style="white-space:nowrap">${dt(h.at)}</td><td>${esc(h.note)}</td><td class="small">${h.tariffs.map(t => `${esc(t.name)}: ${Object.entries(t.prices).map(([k, v]) => `${esc(((h.types || T).find(x => x.id === k) || { name: k }).name)} ${v}`).join(" / ")}`).join(" · ")}${h.seatTypes ? `<br>Koltuk farkı: ${Object.values(h.seatTypes).filter(s => +s.extra).map(s => `${esc(s.name)} +${s.extra}`).join(" · ") || "yok"}` : ""}</td></tr>`).join("")}</tbody></table>` : `<div class="hint">Henüz kayıt yok. Her satış, o anki birim fiyatlarıyla kaydedilir; fiyat değişse de eski satış tutarları değişmez.</div>`);
-  const chg = note => { pushPriceHistory(note); saveST(); logAct("fiyat", note); };
+  const chg = (note, x) => { pushPriceHistory(note); saveST(); logAct("fiyat", note, x); };
   bind("[data-tt]", "onchange", e => { const t = T.find(x => x.id === e.dataset.tt); t.name = e.value.trim() || t.name; chg(`Bilet türü adı: ${t.name}`); AT.fiyat(); });
   bind("[data-ttx]", "onclick", e => { const t = T.find(x => x.id === e.dataset.ttx); confirmBox(`"${t.name}" bilet türü silinsin mi? Eski satış kayıtları etkilenmez.`, () => { ST().ticketTypes = T.filter(x => x !== t); chg(`Bilet türü silindi: ${t.name}`); resetCounts(true); AT.fiyat(); }, { yes: "Sil" }); });
   $("#tt_add").onclick = () => { const n = $("#tt_new").value.trim(); if (!n) return; const id = uid("t"); T.push({ id, name: n }); TR.forEach(r => r.prices[id] = r.prices[T[0].id] || 0); chg(`Bilet türü eklendi: ${n}`); resetCounts(true); AT.fiyat(); };
   bind("[data-tn]", "onchange", e => { tariffById(e.dataset.tn).name = e.value.trim() || "Tarife"; chg(`Tarife adı: ${e.value.trim()}`); });
   bind("[data-ts]", "onchange", e => { tariffById(e.dataset.ts).short = e.value.trim(); saveST(); });
-  bind("[data-pr]", "onchange", e => { const [r, t] = e.dataset.pr.split("|"), tr = tariffById(r); tr.prices[t] = Math.max(0, +e.value || 0); chg(`${tr.name} · ${(T.find(x => x.id === t) || {}).name}: ${money(tr.prices[t])}`); });
+  bind("[data-pr]", "onchange", e => { const [r, t] = e.dataset.pr.split("|"), tr = tariffById(r), old = tr.prices[t]; tr.prices[t] = Math.max(0, +e.value || 0); chg(`${tr.name} · ${(T.find(x => x.id === t) || {}).name}: ${money(tr.prices[t])}`, { from: money(old), to: money(tr.prices[t]) }); });
   bind("[data-tx]", "onclick", e => { const r = tariffById(e.dataset.tx); confirmBox(`"${r.name}" tarifesi silinsin mi?`, () => { ST().tariffs = TR.filter(x => x !== r); for (const d of Object.keys(ST().dayTariff)) if (ST().dayTariff[d] === r.id) ST().dayTariff[d] = ST().tariffs[0].id; chg(`Tarife silindi: ${r.name}`); AT.fiyat(); }, { yes: "Sil" }); });
   $("#tr_add").onclick = () => askText("Yeni tarife adı (örn. Sabah seansı, Bayram):", "", n => { if (!n) return; const prices = {}; T.forEach(t => prices[t.id] = TR[0] ? TR[0].prices[t.id] || 0 : 0); TR.push({ id: uid("r"), name: n, short: n.slice(0, 3).toLocaleUpperCase("tr-TR"), prices }); chg(`Tarife eklendi: ${n}`); AT.fiyat(); }, { yes: "Ekle" });
   bind("[data-dt]", "onchange", e => { ST().dayTariff[e.dataset.dt] = e.value; saveST(); logAct("fiyat", `${DAYS[e.dataset.dt]} → ${tariffById(e.value).name}`); });
@@ -73,7 +89,7 @@ AT.fiyat = () => {
     ST().priceChanges = ST().priceChanges.filter(p => p.from !== from); ST().priceChanges.push({ from, tariffs: tars }); saveST(); logAct("fiyat", `Fiyat değişikliği planlandı: ${dd(from)}`); toast(`${dd(from)} için planlandı`); AT.fiyat(); };
   bind("[data-pcx]", "onclick", e => { ST().priceChanges.splice(+e.dataset.pcx, 1); saveST(); AT.fiyat(); });
   bind("[data-stn]", "onchange", e => { const t = ST().seatTypes[e.dataset.stn]; t.name = e.value.trim() || SEAT_TYPE_DEF[e.dataset.stn].name; saveST(); logAct("fiyat", `Koltuk tipi adı: ${t.name}`); });
-  bind("[data-ste]", "onchange", e => { const t = ST().seatTypes[e.dataset.ste]; t.extra = Math.max(0, +e.value || 0); e.value = t.extra; chg(`Koltuk tipi ek ücreti: ${t.name} ${money(t.extra)}`); });
+  bind("[data-ste]", "onchange", e => { const t = ST().seatTypes[e.dataset.ste], old = t.extra; t.extra = Math.max(0, +e.value || 0); e.value = t.extra; chg(`Koltuk tipi ek ücreti: ${t.name} ${money(t.extra)}`, { from: money(old), to: money(t.extra) }); });
   $("#st_tk").onchange = e => { ST().seatTypeOnTicket = e.target.checked; saveST(); };
 };
 
@@ -81,6 +97,7 @@ AT.fiyat = () => {
 AT.film = () => {
   if (!AHALL || !hallById(AHALL)) AHALL = ST().halls[0] && ST().halls[0].id;
   const F = ST().films, h = hallById(AHALL), sl = h ? seansList(h.id) : [];
+  const CF = {}; if (h) MS.conflicts(sl, s => { const f = filmById(s.film); return f && f.dur ? { pre: +ST().preShow || 0, dur: +f.dur, mola: hasMola(s.t) ? +ST().mola.min : 0, clean: +ST().cleanMin || 0 } : null; }, seansOrder).forEach(c => CF[c.t] = c);
   const fopt = cur => `<option value="">— film yok</option>` + F.map(f => `<option value="${f.id}" ${f.id === cur ? "selected" : ""}>${esc(filmLabel(f))}</option>`).join("");
   $("#abody").innerHTML = box("Filmler", `<table class="ed"><thead><tr><th>Film adı</th><th>Süre (dk)</th><th>Yaş sınırı</th><th>Kullanıldığı seans</th><th></th></tr></thead><tbody>${F.map(f => `<tr><td><input data-fn="${f.id}" value="${esc(f.name)}"></td><td><input class="num" type="number" min="0" max="400" data-fd="${f.id}" value="${f.dur || ""}"></td>
      <td><select data-fa="${f.id}">${AGES.map(a => `<option ${a === (f.age || "") ? "selected" : ""} value="${a}">${a || "—"}</option>`).join("")}</select></td><td class="small">${ST().halls.reduce((a, x) => a + seansList(x.id).filter(s => s.film === f.id).length, 0)}</td><td><button class="btn sm danger" data-fx="${f.id}">Sil</button></td></tr>`).join("") || `<tr><td colspan="5" class="small">Henüz film yok.</td></tr>`}</tbody></table>
@@ -89,10 +106,17 @@ AT.film = () => {
   + box("Vizyon listesini yapıştır (otomatik doldur)", `<textarea id="vz_in" style="min-height:120px;font-family:Consolas,monospace;font-size:13px" placeholder="Örnek:\nSALON 1\nAvatar: Ateş ve Kül (195 dk) TR Dublaj 11:00 14:30 18:00 21:30\nSALON 2\nZootropolis 2 - 108 dk - Altyazılı - 11:15 13:30 15:45\n\nya da her satırda salon numarası:\n3 | Film Adı | 120 | 12:00 14:30 17:00"></textarea>
      <div class="row2" style="margin-top:8px;max-width:520px"><button class="btn dark" id="vz_go">Çözümle</button><button class="btn" id="vz_clr">Temizle</button></div><div id="vz_out"></div>`)
   + box("Seans programı", h ? `<div class="salons" id="fs_h" style="grid-template-columns:repeat(${Math.min(8, ST().halls.length)},minmax(0,1fr));margin-bottom:10px">${ST().halls.map(x => `<button data-h="${x.id}" class="${x.id === AHALL ? "on" : ""}" style="height:44px;font-size:15px">${esc(x.name)}</button>`).join("")}</div>
-     <table class="ed"><thead><tr><th>Saat</th><th>Film</th><th>Dil / format</th><th>Bitiş</th><th></th></tr></thead><tbody>${sl.map((s, i) => `<tr><td><input data-st="${i}" value="${s.t}" style="width:80px"></td><td><select data-sf="${i}">${fopt(s.film)}</select></td><td><input data-sl="${i}" value="${esc(s.lang || "")}" placeholder="TR Dublaj / Altyazılı" style="width:170px"></td><td class="small">${seansEnd(h.id, s.t) || "—"}</td><td><button class="btn sm danger" data-sx="${i}">Sil</button></td></tr>`).join("") || `<tr><td colspan="5" class="small">Seans yok.</td></tr>`}</tbody></table>
+     <table class="ed"><caption class="sr">${esc(h.name)} seans programı</caption><thead><tr><th>Saat</th><th>Film</th><th>Dil / format</th><th>Bitiş</th><th>Sonraki seansa</th><th></th></tr></thead><tbody>${sl.map((s, i) => { const c = CF[s.t] || {};
+       return `<tr class="${c.clash ? "clash" : ""}"><td><input data-st="${i}" value="${s.t}" style="width:80px" aria-label="Seans saati"></td><td><select data-sf="${i}" aria-label="Film">${fopt(s.film)}</select></td><td><input data-sl="${i}" value="${esc(s.lang || "")}" placeholder="TR Dublaj / Altyazılı" style="width:170px" aria-label="Dil / format"></td><td class="small">${c.end != null ? fromMin(c.end % 1440) : "—"}</td>
+       <td class="small">${c.clash ? `<b class="redt">ÇAKIŞIYOR: salon ${fromMin(c.ready % 1440)}'de hazır, ${c.next} seansı erken</b>` : c.gap != null ? `${c.gap} dk ara` : "—"}</td><td><button class="btn sm danger" data-sx="${i}">Sil</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="small">Seans yok.</td></tr>`}</tbody></table>
+     <div class="inl" style="margin-top:8px"><span class="small">Reklam + fragman</span><select id="sc_pre">${[0, 5, 10, 15, 20, 25, 30].map(m => `<option value="${m}" ${(+ST().preShow || 0) === m ? "selected" : ""}>${m ? m + " dk" : "yok"}</option>`).join("")}</select><span class="small">Temizlik payı</span><select id="sc_cl">${[0, 5, 10, 15, 20, 30].map(m => `<option value="${m}" ${(+ST().cleanMin || 0) === m ? "selected" : ""}>${m ? m + " dk" : "yok"}</option>`).join("")}</select>
+       <span class="small">${Object.values(CF).some(c => c.clash) ? `<b class="redt">${Object.values(CF).filter(c => c.clash).length} çakışma</b> (yine de kaydedilir)` : "Çakışma yok"}</span><span style="flex:1"></span><button class="btn sm" id="ns_cp">Bu programı başka salona kopyala…</button></div>
      <div class="inl" style="margin-top:8px"><input id="ns_t" placeholder="Saat ekle: 14:15  (birden fazla: 11:00 12:45 14:30)"><button class="btn" id="ns_add">＋ Ekle</button></div>
      <div class="inl" style="margin-top:8px"><span class="small">Tüm seansları şu filme ata:</span><select id="ns_all">${fopt("")}</select><button class="btn sm" id="ns_allb">Uygula</button><span style="flex:1"></span><button class="btn sm danger" id="ns_clear">Bu salonun seanslarını temizle</button></div>
-     <div class="hint">Satış ekranında seansa dokununca bu film görünür. Satış ekranındaki "Değiştir" ile de seansın filmi değiştirilebilir. Anons saatleri bu programdan alınır.</div>` : `<div class="small">Önce salon ekleyin.</div>`);
+     <div class="hint">Satış ekranında seansa dokununca bu film görünür. Satış ekranındaki "Değiştir" ile de seansın filmi değiştirilebilir. Anons saatleri bu programdan alınır. Bitiş = seans + reklam/fragman + film süresi + mola; çakışma kontrolüne temizlik payı da eklenir. Reklam süresi girilirse fişte "film başlangıcı" saati de yazar.</div>` : `<div class="small">Önce salon ekleyin.</div>`)
+  + box("Program şablonları", `${(ST().schedTemplates || []).length ? `<table class="ed" style="max-width:760px"><thead><tr><th>Şablon</th><th>Kayıt</th><th>Seans</th><th></th></tr></thead><tbody>${ST().schedTemplates.map((t, i) => `<tr><td><b>${esc(t.name)}</b></td><td class="small">${dt(t.at)}</td><td>${Object.values(t.schedule).reduce((a, l) => a + l.length, 0)}</td><td style="white-space:nowrap"><button class="btn sm dark" data-tl="${i}">Yükle</button><button class="btn sm danger" data-tx="${i}">Sil</button></td></tr>`).join("")}</tbody></table>` : `<div class="small">Kayıtlı şablon yok.</div>`}
+     <div class="row2" style="margin-top:8px;max-width:520px"><button class="btn" id="tp_s">Şu anki programı şablon olarak kaydet…</button></div>
+     <div class="hint">Bütün salonların seans programı (saatler, filmler, dil) bir adla saklanır; vizyon değişiminde ya da bayram programında tek dokunuşla geri yüklenir. Yüklemeden önce mevcut program da otomatik şablon olarak saklanır.</div>`);
   bind("[data-fn]", "onchange", e => { filmById(e.dataset.fn).name = e.value.trim(); saveST(); });
   bind("[data-fd]", "onchange", e => { filmById(e.dataset.fd).dur = Math.max(0, +e.value || 0); saveST(); AT.film(); });
   bind("[data-fa]", "onchange", e => { filmById(e.dataset.fa).age = e.value; saveST(); });
@@ -100,17 +124,30 @@ AT.film = () => {
   const addF = () => { const n = $("#nf_n").value.trim(); if (!n) return; if (F.some(f => trLow(f.name) === trLow(n))) return toast("Bu film zaten listede"); F.push({ id: uid("f"), name: n, dur: Math.max(0, +$("#nf_d").value || 0), age: "" }); saveST(); AT.film(); toast(`"${n}" eklendi`); };
   $("#nf_add").onclick = addF; $("#nf_n").onkeydown = e => { if (e.key === "Enter") addF(); };
   $("#vz_go").onclick = () => vizyonParse($("#vz_in").value); $("#vz_clr").onclick = () => { $("#vz_in").value = ""; $("#vz_out").innerHTML = ""; };
+  bind("[data-tl]", "onclick", e => { const t = ST().schedTemplates[+e.dataset.tl]; confirmBox(`"${t.name}" şablonu yüklensin mi? Bütün salonların seans programı bu şablonla değişir (eski program "Yüklemeden önce" adıyla saklanır).`, () => {
+    saveTemplate(`Yüklemeden önce ${dt(new Date().toISOString())}`); const fids = new Set(ST().films.map(f => f.id)); ST().schedule = clone(t.schedule);
+    for (const L of Object.values(ST().schedule)) for (const x of L) if (x.film && !fids.has(x.film)) x.film = ""; for (const h2 of ST().halls) if (!ST().schedule[h2.id]) ST().schedule[h2.id] = [];
+    saveST(); logAct("seans", `Program şablonu yüklendi: ${t.name}`); AT.film(); toast("Program yüklendi"); }, { yes: "Yükle", cls: "dark" }); });
+  bind("[data-tx]", "onclick", e => { const i = +e.dataset.tx, t = ST().schedTemplates[i]; confirmBox(`"${t.name}" şablonu silinsin mi?`, () => { ST().schedTemplates.splice(i, 1); saveST(); AT.film(); }, { yes: "Sil" }); });
+  $("#tp_s").onclick = () => askText("Şablon adı (örn. 5 Aralık haftası, Bayram):", `Program ${dd(today())}`, n => { if (!n) return; saveTemplate(n); saveST(); logAct("seans", `Program şablonu kaydedildi: ${n}`); AT.film(); toast("Şablon kaydedildi"); });
   if (!h) return;
+  $("#sc_pre").onchange = e => { const o = ST().preShow; ST().preShow = +e.target.value; saveST(); logAct("seans", "Reklam + fragman süresi", { from: o + " dk", to: ST().preShow + " dk" }); AT.film(); };
+  $("#sc_cl").onchange = e => { ST().cleanMin = +e.target.value; saveST(); AT.film(); };
+  $("#ns_cp").onclick = () => { const others = ST().halls.filter(x => x.id !== h.id); if (!others.length) return toast("Başka salon yok");
+    confirmBox(`${h.name} programı (${sl.length} seans) hangi salona kopyalansın? Seçilen salonun mevcut programı silinir.`, null, { yes: "Kapat", cls: "", html: `<div class="row2 wrap" style="margin-top:10px">${others.map(x => `<button class="btn" data-cp="${x.id}">${esc(x.name)}</button>`).join("")}</div>` });
+    setTimeout(() => bind("[data-cp]", "onclick", e => { const to = hallById(e.dataset.cp); ST().schedule[to.id] = clone(sl); saveST(); logAct("seans", `${h.name} programı ${to.name} salonuna kopyalandı`); $("#mc").classList.remove("on"); toast(`${to.name} programı güncellendi`); }), 0); };
   bind("#fs_h button", "onclick", e => { AHALL = e.dataset.h; AT.film(); });
   bind("[data-st]", "onchange", e => { const t = normT(e.value); if (!t) { toast("Saat biçimi: 14:30"); return AT.film(); } sl[+e.dataset.st].t = t; sortSched(h.id); saveST(); AT.film(); });
   bind("[data-sf]", "onchange", e => { sl[+e.dataset.sf].film = e.value; saveST(); AT.film(); });
   bind("[data-sl]", "onchange", e => { sl[+e.dataset.sl].lang = e.value.trim(); saveST(); });
-  bind("[data-sx]", "onclick", e => { sl.splice(+e.dataset.sx, 1); saveST(); AT.film(); });
+  bind("[data-sx]", "onclick", e => { const x = sl[+e.dataset.sx]; sl.splice(+e.dataset.sx, 1); saveST(); logAct("seans", `${h.name} ${x.t} seansı silindi`, { from: `${x.t} ${(filmById(x.film) || {}).name || ""}`, to: "—" }); AT.film(); });
   const addT = () => { const ts = $("#ns_t").value.split(/[\s,;]+/).map(normT).filter(Boolean); if (!ts.length) return toast("Saat biçimi: 14:30"); ts.forEach(t => { if (!sl.some(s => s.t === t)) sl.push({ t, film: "", lang: "" }); }); sortSched(h.id); saveST(); AT.film(); };
   $("#ns_add").onclick = addT; $("#ns_t").onkeydown = e => { if (e.key === "Enter") addT(); };
   $("#ns_allb").onclick = () => { sl.forEach(s => s.film = $("#ns_all").value); saveST(); AT.film(); };
   $("#ns_clear").onclick = () => confirmBox(`${h.name} için tüm seanslar silinsin mi?`, () => { ST().schedule[h.id] = []; saveST(); AT.film(); }, { yes: "Temizle" });
 };
+/** bütün salonların programını adıyla sakla (en fazla 20 şablon) */
+function saveTemplate(name) { const L = ST().schedTemplates = ST().schedTemplates || []; L.unshift({ name, at: new Date().toISOString(), schedule: clone(ST().schedule) }); L.splice(20); }
 /* vizyon listesi çözümleyici: salon başlıkları, süre (dk), dil etiketi ve saatleri ayıklar */
 function vizyonParse(txt) {
   const out = parseVizyon(txt, ST().halls);
@@ -187,7 +224,7 @@ function drawHallEditor(h) {
    <div class="escroll">${g}</div>
    <div class="hint">Araç seçip hücrelere dokunun. "Koltuk / boşluk" hücreyi koltuk ya da koridor yapar (numaralar kendiliğinden yeniden dizilir). Sıra adına dokunarak adını değiştirebilirsiniz. "Sıra arası boşluk" aracında bir sıraya dokunmak, o sıranın önüne geniş boşluk koyar/kaldırır.<br>
      <b>${esc(T.bed.name)}</b>: koltuğa dokunun (sıra adına dokunursanız bütün sıra). <b>${esc(T.pair.name)}</b>: koltuğa dokunun, sağındaki koltukla birleşir; çiftteki koltuğa tekrar dokunmak ayırır; sıra adına dokunmak bütün sırayı ikişer ikişer çift yapar. Ek ücretler: Ayarlar → Fiyat & Tarife → Koltuk tipleri.</div>
-   <div class="row2" style="margin-top:12px;max-width:520px"><button class="btn" id="he_dup">Kopyasını oluştur</button><button class="btn danger" id="he_del">Salonu sil</button></div></div>`;
+   <div class="row2" style="margin-top:12px;max-width:760px"><button class="btn" id="he_dup">Kopyasını oluştur</button><button class="btn" id="he_cpf">Yerleşimi başka salondan al…</button><button class="btn danger" id="he_del">Salonu sil</button></div></div>`;
   const ch = () => { hallClean(h); saveST(); drawHallEditor(h); };
   $("#he_n").onchange = e => { h.name = e.target.value.trim() || h.name; saveST(); AT.salon(); };
   $("#he_no").onchange = e => { h.no = +e.target.value || h.no; saveST(); };
@@ -224,6 +261,10 @@ function drawHallEditor(h) {
       $("#rn_a").onclick = () => { renameRows(h, "abc"); $("#mc").classList.remove("on"); ch(); }; $("#rn_n").onclick = () => { renameRows(h, "num"); $("#mc").classList.remove("on"); ch(); }; }, 0);
     ch();
   });
+  $("#he_cpf").onclick = () => { const others = ST().halls.filter(x => x.id !== h.id); if (!others.length) return toast("Başka salon yok");
+    confirmBox(`${h.name} yerleşimi hangi salondan alınsın? Sıralar, koridorlar, kapalı / VIP / engelli / yataklı / çift koltuklar ve numaralama yönü kopyalanır; adı, numarası ve seansları değişmez.`, null, { yes: "Kapat", cls: "", html: `<div class="row2 wrap" style="margin-top:10px">${others.map(x => `<button class="btn" data-lf="${x.id}">${esc(x.name)} <small>(${hallSeatCount(x)})</small></button>`).join("")}</div>` });
+    setTimeout(() => bind("[data-lf]", "onclick", e => { const src = hallById(e.dataset.lf); for (const k of ["width", "dir", "stairs", "rows", "gaps", "blocked", "vip", "dis", "bed", "pairs"]) h[k] = clone(src[k] !== undefined ? src[k] : (k === "width" ? h.width : []));
+      hallClean(h); saveST(); logAct("salon", `${h.name} yerleşimi ${src.name} salonundan alındı`); $("#mc").classList.remove("on"); AT.salon(); }), 0); };
   $("#he_dup").onclick = () => { const n = clone(h); n.id = uid("h"); n.name += " (kopya)"; ST().halls.push(n); ST().schedule[n.id] = clone(seansList(h.id)); AHALL = n.id; saveST(); AT.salon(); };
   $("#he_del").onclick = () => confirmBox(`${h.name} silinsin mi? Seans programı da silinir. Eski satış kayıtları kalır.`, () => { ST().halls = ST().halls.filter(x => x !== h); delete ST().schedule[h.id]; AHALL = null; saveST(); logAct("salon", `${h.name} silindi`); AT.salon(); }, { yes: "Sil" });
 }
@@ -269,6 +310,9 @@ AT.fis = () => {
      <label class="k">Mola süresi</label><div class="inl"><div class="seg" id="mm" style="grid-template-columns:repeat(3,80px)">${[10, 15, 20].map(m => `<button data-m="${m}" class="${M.min === m ? "on" : ""}">${m} dk</button>`).join("")}</div><input type="number" id="mmc" min="1" max="60" value="${M.min}" style="width:80px;flex:none"><span>dk</span></div>
      <label class="k">Şu saatten itibaren başlayan seanslarda mola yok</label><div class="inl"><input id="mna" value="${M.noMolaAfter || ""}" placeholder="21:00" style="width:100px;flex:none"><span class="small">Boş bırakılırsa tüm seanslarda mola olur.</span></div>
      <div class="hint">Fişteki mola yazısı kutu içinde, her zaman ayrı satırdadır; film adı ne kadar uzun olursa olsun kaybolmaz.</div>`)
+  + box("Fişte görünecekler", `<div class="mods">${[["welcome", "Karşılama yazısı"], ["date", "Tarih"], ["tickets", "Bilet satırı (Tam: 2 · Öğrenci: 1)"], ["map", "Koltuk haritası ve perde"], ["stairs", "Merdiven satırı"], ["mola", "Mola bilgisi"],
+      ["age", "Yaş sınırı (büyük)"], ["footer", "Alt yazı"], ["no", "Fiş numarası"], ["pay", "Ödeme tipi"], ["en", "İngilizce satırlar (Show, Total, Your seats)"]].map(([k, l]) => `<label class="modc"><input type="checkbox" data-shw="${k}" ${tShow()[k] ? "checked" : ""}><b>${l}</b></label>`).join("")}</div>
+     <div class="hint">Salon adı, seans saati, tutar ve "KOLTUKLARINIZ" her zaman basılır. Koltuk haritası kapatılırsa fiş kısalır. Değişiklik önizlemede hemen görünür.</div>`)
   + box("Fiş repliği", `<div id="qbox"></div>`)
   + `</div><div class="sbox" style="position:sticky;top:0"><h3>Önizleme <span class="small">(gerçek boyuta yakın)</span></h3><div style="background:#e9e9e6;padding:12px;border-radius:10px;display:flex;gap:12px;align-items:flex-start"><div class="pvbox" id="tpv"></div><div class="pvbox" id="tpv2"></div></div></div></div>`;
   const sample = () => { if (!h) return ""; const rows = hallRows(h), mid = rows[Math.floor(rows.length / 2)], cs = mid.cells.filter(Boolean); const seats = cs.slice(Math.floor(cs.length / 2) - 1, Math.floor(cs.length / 2) + 1).map(c => c.id);
@@ -285,6 +329,7 @@ AT.fis = () => {
   bind("#mm button", "onclick", e => { M.min = +e.dataset.m; saveST(); AT.fis(); });
   $("#mmc").onchange = e => { M.min = Math.max(1, +e.target.value || 10); saveST(); AT.fis(); };
   drawQuotes(pv);
+  bind("[data-shw]", "onchange", e => { T.show = { ...tShow(), [e.dataset.shw]: e.checked }; saveST(); pv(); });
   $("#mna").onchange = e => { const v = e.target.value.trim(); if (v && !normT(v)) return toast("Saat biçimi: 21:00"); M.noMolaAfter = v ? normT(v) : ""; up(); };
 };
 
@@ -319,13 +364,15 @@ AT.yazdir = async () => {
      <div class="inl" style="margin-top:6px"><label><input type="checkbox" id="pr_co" ${P.confirmOcc ? "checked" : ""}> Fiş basmadan önce "şu koltuklar dolu işaretlenecek" diye sor</label></div>
      <div class="hint" style="margin-top:4px">"Yazdırınca koltukları dolu yap" kapalıyken basılan her fişte zaten uyarı çıkar. Koltuk ve bilet sayısı tutmazsa da sorulur.</div>
      <div class="row2" style="margin-top:12px;max-width:640px"><button class="btn dark" id="pt_1">${ic("printer")}Test fişi (doğrudan)</button><button class="btn" id="pt_2">Test fişi (yazıcı seçerek)</button></div>`)
+  + box("Yazıcı profilleri", `<div id="pf_box"></div>
+     <div class="hint">Birden fazla yazıcı ya da kâğıt kullanıyorsanız (ör. gişe termal 7 cm, yedek yazıcı 5 cm) her birini profil olarak kaydedin. Etkin profil, satış ekranındaki "Yazdırma" kartından da değiştirilebilir. Yazdırma başarısız olursa program "Tekrar dene" ve "Yazıcı ayarları" seçeneklerini sunar; satış ancak fiş basılınca kaydedilir.</div>`)
   + box("Test fişi paketi (yazıcı denemesi)", `<div class="row2" style="max-width:640px"><button class="btn dark" id="tp_p">${ic("printer")}Paketi bas (6 fiş)</button><button class="btn" id="tp_v">${ic("eye")}Ekranda göster</button></div>
      <div class="hint">Yazıcıyı bir kerede denemek için: 5, 7 ve 9 cm koltuk fişi (yataklı, çift, VIP, engelli ve kapalı koltuklu örnek salon) ile 5 ve 7 cm barkodlu davetiye ve bir kullanım fişi basılır. Küçük yazıların, koltuk şekillerinin ve barkodun okunduğunu kontrol edin (barkodu okuyucuyla deneyin). Kayıtlara hiçbir şey yazılmaz.</div>`)
   + box("Excel ile kontrol", `<div class="row2" style="max-width:640px"><button class="btn" id="xp1">Koltuk fişini Excel'de aç</button><button class="btn" id="xp2">Davetiye fişini Excel'de aç</button></div><div class="hint">Excel'de açılan fişi Dosya → Yazdır ile deneyebilirsiniz. Excel yolu Windows varsayılan yazıcısını kullanır: termal yazıcıyı Windows'ta "Varsayılan" yapın.</div>`);
   drawPM();
   const fill = async () => { const ps = await window.db.printers(); if (!$("#pr")) return; $("#pr").innerHTML = `<option value="">Windows varsayılan yazıcısı${(ps.find(p => p.def) || {}).name ? ` (${esc(ps.find(p => p.def).display)})` : ""}</option>` + ps.map(p => `<option value="${esc(p.name)}" ${P.printer === p.name ? "selected" : ""}>${esc(p.display)}${p.def ? " ★" : ""}</option>`).join("")
     + (P.printer && !ps.some(p => p.name === P.printer) ? `<option value="${esc(P.printer)}" selected>${esc(P.printer)} (bulunamadı)</option>` : ""); };
-  fill(); $("#pr_r").onclick = fill;
+  fill(); $("#pr_r").onclick = fill; drawProfiles();
   $("#pr").onchange = e => { P.printer = e.target.value; saveST(); logAct("ayar", `Yazıcı: ${P.printer || "varsayılan"}`); };
   $("#pr_s").onchange = e => { P.silent = e.target.checked; saveST(); };
   $("#pr_co").onchange = e => { P.confirmOcc = e.target.checked; saveST(); };
@@ -342,6 +389,30 @@ AT.yazdir = async () => {
   $("#xp2").onclick = async () => { const r = await window.db.printExcel("inv", invExcel({ no: "DV-00000", code: "ORNEK47", name: "Örnek Müşteri", persons: 2, remaining: 2, expires: "", createdAt: new Date().toISOString(), uses: [] }), true); toast(r.ok ? "Excel dosyası açıldı" : "Açılamadı"); };
 };
 
+/* ---------- yazıcı profilleri ---------- */
+const PROFS = () => ST().print.profiles = ST().print.profiles || [];
+function useProfile(p) { const P = ST().print; P.printer = p.printer || ""; P.method = p.method || "app"; P.silent = p.silent !== false; P.profile = p.id; ST().ticket.width = p.width || 7; saveST(); logAct("yazdırma", `Yazıcı profili: ${p.name}`, { to: `${p.printer || "varsayılan"} · ${p.width} cm` }); }
+async function drawProfiles() {
+  let el = $("#pf_box"); if (!el) return; const ps = await window.db.printers(), L = PROFS(), P = ST().print;
+  el = $("#pf_box"); if (!el) return;                       // yazıcı listesi gelene kadar sekme değiştiyse çizme
+  el.innerHTML = (L.length ? `<table class="ed"><thead><tr><th>Profil</th><th>Yazıcı</th><th>Kâğıt</th><th>Yöntem</th><th></th></tr></thead><tbody>${L.map((p, i) => `<tr class="${P.profile === p.id ? "on" : ""}">
+      <td><input data-pn="${i}" value="${esc(p.name)}" aria-label="Profil adı"></td><td><select data-pp="${i}" aria-label="Yazıcı"><option value="">Windows varsayılanı</option>${ps.map(x => `<option value="${esc(x.name)}" ${p.printer === x.name ? "selected" : ""}>${esc(x.display)}</option>`).join("")}${p.printer && !ps.some(x => x.name === p.printer) ? `<option selected value="${esc(p.printer)}">${esc(p.printer)} (bulunamadı)</option>` : ""}</select></td>
+      <td><select data-pw="${i}" aria-label="Kâğıt genişliği">${[5, 7, 9].map(w => `<option value="${w}" ${(p.width || 7) === w ? "selected" : ""}>${w} cm</option>`).join("")}</select></td><td><select data-pm="${i}" aria-label="Yöntem"><option value="app" ${p.method !== "excel" ? "selected" : ""}>Doğrudan</option><option value="excel" ${p.method === "excel" ? "selected" : ""}>Excel</option></select></td>
+      <td style="white-space:nowrap">${P.profile === p.id ? `<span class="pill p-adv">ETKİN</span>` : `<button class="btn sm dark" data-pu="${i}">Kullan</button>`}<button class="btn sm danger" data-px="${i}">Sil</button></td></tr>`).join("")}</tbody></table>` : `<div class="small">Profil yok: tek yazıcı kullanılıyor (yukarıdaki ayar).</div>`)
+    + `<div class="row2" style="margin-top:8px;max-width:520px"><button class="btn" id="pf_add">Şu anki ayardan profil ekle</button></div>`;
+  const up = (i, k, v) => { const p = L[i]; p[k] = v; if (P.profile === p.id) useProfile(p); else saveST(); };
+  bind("[data-pn]", "onchange", e => { L[+e.dataset.pn].name = e.value.trim() || "Profil"; saveST(); });
+  bind("[data-pp]", "onchange", e => up(+e.dataset.pp, "printer", e.value)); bind("[data-pw]", "onchange", e => up(+e.dataset.pw, "width", +e.value)); bind("[data-pm]", "onchange", e => up(+e.dataset.pm, "method", e.value));
+  bind("[data-pu]", "onclick", e => { useProfile(L[+e.dataset.pu]); AT.yazdir(); toast("Profil etkin"); });
+  bind("[data-px]", "onclick", e => { const p = L[+e.dataset.px]; L.splice(+e.dataset.px, 1); if (P.profile === p.id) P.profile = ""; saveST(); drawProfiles(); });
+  $("#pf_add").onclick = () => { const p = { id: uid("p"), name: `Profil ${L.length + 1}`, printer: P.printer || "", width: ST().ticket.width || 7, method: P.method || "app", silent: P.silent !== false }; L.push(p); P.profile = p.id; saveST(); drawProfiles(); };
+}
+/** satış ekranındaki hızlı profil seçimi (2 ve daha fazla profil varsa) */
+function drawProfSel() {
+  $$(".profsel").forEach(el => { const L = ST().print.profiles || []; if (L.length < 2) { el.innerHTML = ""; return; }
+    el.innerHTML = `<select aria-label="Yazıcı profili">${L.map(p => `<option value="${p.id}" ${ST().print.profile === p.id ? "selected" : ""}>${esc(p.name)} · ${p.width || 7} cm</option>`).join("")}</select>`;
+    el.querySelector("select").onchange = e => { const p = L.find(x => x.id === e.target.value); if (p) { useProfile(p); drawPM(); toast(`Yazıcı: ${p.name}`); } }; });
+}
 /** test fişi paketi: örnek salonla 5/7/9 cm koltuk fişi + 5/7 cm davetiye + kullanım fişi. Ayarlara ve kayıtlara dokunmaz. */
 function testPack() {
   const TH = { id: "_test", no: 0, name: "Test Salonu", width: 9, dir: "LTR", stairs: "L", gaps: ["B"],
@@ -363,8 +434,15 @@ function testPack() {
 AT.yedek = async () => {
   const m = D.meta, bs = await window.db.listBackups(), er = await window.db.errInfo(), arc = await window.db.archiveList();
   const curY = +today().slice(0, 4), yrs = {}; SALES().forEach(s => { const y = +s.bday.slice(0, 4); if (y < curY) yrs[y] = (yrs[y] || 0) + 1; });
+  const hi = await window.db.backupInfo();
   if (ATAB !== "yedek") return;   // bu arada başka alt sekmeye geçildiyse çizme
+  const HW = healthWarnings();
   $("#abody").innerHTML = (m.portable ? "" : `<div class="banner red" style="max-width:1200px;margin-bottom:12px">Uygulama klasörüne yazılamıyor (salt okunur konum). Kayıtlar geçici olarak bu bilgisayarda tutuluyor: ${esc(m.dataDir)}. Programı belleğe/yazılabilir bir klasöre kopyalayıp oradan açın.</div>`)
+  + box("Yedek sağlığı", `<div class="det" style="grid-template-columns:200px 1fr;margin-top:0"><b>Son başarılı yedek</b><span>${hi.lastOk ? dt(hi.lastOk) : "—"}${hi.pending ? " · sıradaki yedek planlandı" : ""}</span><b>Son yedek hatası</b><span>${hi.err ? `<b class="redt">${esc(hi.err)}</b>` : "yok"}</span>
+      <b>Boş yer</b><span>${hi.free == null ? "—" : Math.round(hi.free / 1048576).toLocaleString("tr-TR") + " MB"}</span><b>Kayıt yazma</b><span>${SAVE_FAIL ? `<b class="redt">YAZILAMIYOR: ${esc(SAVE_FAIL.err)}</b>` : "sorunsuz"}</span></div>
+     ${HW.length ? `<ul class="alerts">${HW.map(w => `<li class="${w.red ? "red" : ""}">${ic("warn")}<span>${esc(w.t)}</span></li>`).join("")}</ul>` : ""}
+     <div class="row2" style="margin-top:10px;max-width:760px"><button class="btn" id="bk_v">${ic("shield")}Yedekleri doğrula</button></div>
+     <div class="hint">Kayıt yazılamazsa (bellek çıkarıldı, disk doldu) üstte kırmızı uyarı çıkar ve fiş basmadan önce sorulur. Yedekler değişiklikten en geç 10 dakika sonra ve kapanışta alınır.</div>`)
   + box("Kayıtların yeri", `<div class="det" style="grid-template-columns:170px 1fr;margin-top:0"><b>Ana kayıtlar</b><span style="word-break:break-all">${esc(m.dataDir)}</span><b>Yedekler</b><span style="word-break:break-all">${esc(m.backupDir)}</span><b>Bilgisayar</b><span>${esc(m.host)}</span></div>
      <div class="row2" style="margin-top:12px;max-width:760px"><button class="btn" id="of_d">Data klasörünü aç</button><button class="btn" id="of_b">Yedek klasörünü aç</button><button class="btn dark" id="bk_n">Şimdi yedekle</button></div>
      <div class="hint">Tüm kayıtlar programın yanındaki <b>Data</b> klasöründe durur (settings, sales, invites, notes, tasks, log .json). Belleği hangi bilgisayara takarsanız kayıtlar onunla gelir. Değişiklik olduğunda günlük ve haftalık yedek kendiliğinden alınır (en fazla 10 dakikada bir; son 14 gün + 12 hafta). Programı kapatınca ve "Şimdi yedekle" ile hemen yedek alınır.</div>`)
@@ -373,9 +451,9 @@ AT.yedek = async () => {
   + box("Kayıtları taşı (başka bilgisayar / bellek)", `<div class="row2" style="max-width:760px"><button class="btn dark" id="dt_x">${ic("download")}Kayıtları başka konuma kaydet…</button><button class="btn" id="dt_i">${ic("repeat")}Başka konumdan kayıt al…</button></div>
      <div class="hint"><b>Kaydet:</b> tüm kayıtlar (satışlar, davetiyeler, ayarlar, görevler, notlar, logo, anons sesleri) seçtiğiniz yerde "Sinema Bilet Veri &lt;tarih&gt;" klasörüne kopyalanır. <b>Al:</b> başka bilgisayarda bu klasörü (ya da eski sürümün program klasörünü / Data klasörünü) seçin; önizlemeden sonra kayıtlar bu programa alınır ve aynı kayıtlarla devam edilir. Almadan önce şu anki kayıtların kopyası Yedek klasörüne konur.</div>`)
   + box("Arşiv (geçmiş yıllar)", `${Object.keys(yrs).length ? `<div class="inl">${Object.keys(yrs).sort().map(y => `<button class="btn sm" data-arc="${y}">${y} yılını arşivle (${yrs[y]} satış)</button>`).join("")}</div>` : `<div class="small">Arşivlenecek geçmiş yıl satışı yok.</div>`}
-     ${arc.length ? `<table class="ed" style="margin-top:10px;max-width:640px"><thead><tr><th>Arşiv</th><th>Satış</th><th>Boyut</th><th></th></tr></thead><tbody>${arc.map(a => `<tr><td><b>${a.year}</b></td><td>${a.n}</td><td>${(a.size / 1024).toFixed(0)} KB</td><td><button class="btn sm" data-arx="${a.year}">${ic("download")}Excel'e aktar</button></td></tr>`).join("")}</tbody></table>` : ""}
+     ${arc.length ? `<table class="ed" style="margin-top:10px;max-width:860px"><thead><tr><th>Arşiv</th><th>Satış</th><th>Boyut</th><th></th></tr></thead><tbody>${arc.map(a => `<tr><td><b>${a.year}</b></td><td>${a.n}</td><td>${(a.size / 1024).toFixed(0)} KB</td><td style="white-space:nowrap"><button class="btn sm dark" data-arv="${a.year}">${ic("eye")}Rapor</button><button class="btn sm" data-arx="${a.year}">${ic("download")}Excel'e aktar</button><button class="btn sm" data-arb="${a.year}">Geri al</button></td></tr>`).join("")}</tbody></table>` : ""}
      <div class="hint">Satışlar her fişte tek dosyaya (sales.json) yazılır; yıllar geçtikçe dosya büyür ve yazma yavaşlar. Geçmiş bir yılı arşivlemek o yılın satışlarını <b>Data\\Arsiv\\satis-YIL.json</b> dosyasına taşır: kayıt silinmez, yedeklenir ve buradan Excel'e aktarılabilir; Satış Kayıt ve Rapor ekranları yalnızca arşivlenmemiş yılları gösterir.</div>`)
-  + box("Hata günlüğü", `<div class="inl"><span>${er.count ? `<b>${er.count}</b> kayıt` : "Kayıtlı hata yok."}</span>${er.count ? `<button class="btn sm" id="er_x">${ic("download")}Masaüstüne kaydet</button><button class="btn sm danger" id="er_c">Temizle</button>` : ""}</div>
+  + box("Hata günlüğü ve destek", `<div class="inl"><span>${er.count ? `<b>${er.count}</b> kayıt` : "Kayıtlı hata yok."}</span>${er.count ? `<button class="btn sm" id="er_x">${ic("download")}Masaüstüne kaydet</button><button class="btn sm danger" id="er_c">Temizle</button>` : ""}<button class="btn sm dark" id="er_sp">${ic("shield")}Destek paketi oluştur</button></div>
      ${er.last.length ? `<pre class="errl">${esc(er.last.join("\n"))}</pre>` : ""}
      <div class="hint">Beklenmeyen hatalar ve çökmeler <b>Data\\_hata\\hata.log</b> dosyasına yazılır. Bir sorun olursa "Masaüstüne kaydet" ile oluşan dosyayı geliştiriciye gönderin; kişisel kayıt (satış, davetiye) içermez.</div>`)
   + box("Kişisel veriler (KVKK)", `<div class="inl"><span>İşi biten davetiyelerin (kullanıldı, süresi doldu, iptal) telefon numarasını</span><select id="kv_d">${[[30, "30 gün"], [90, "90 gün"], [180, "180 gün"], [365, "1 yıl"], [0, "hiç silme"]].map(([v, l]) => `<option value="${v}" ${ST().privacy.phoneDays === v ? "selected" : ""}>${l}</option>`).join("")}</select><span>sonra sil.</span><button class="btn sm" id="kv_now">Şimdi uygula</button></div>
@@ -392,13 +470,28 @@ AT.yedek = async () => {
     await flushAll(); await window.db.backupNow(); const rows = SALES().filter(s => s.bday.startsWith(y + "-"));
     const r = await window.db.archiveWrite(+y, rows); if (!r.ok) return toast("Arşivlenemedi: " + r.err, 6000);
     D.sales.sales = SALES().filter(s => !s.bday.startsWith(y + "-")); await save("sales", true); logAct("arşiv", `${y}: ${rows.length} satış arşive taşındı`); toast(`${y} arşivlendi (${rows.length} satış)`); AT.yedek(); }, { yes: "Arşivle", cls: "dark" }); });
+  $("#bk_v").onclick = async () => { const L = await window.db.verifyBackups(), bad = L.filter(x => !x.ok);
+    modal(`<div class="mh"><b>Yedek doğrulama</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><div class="banner ${bad.length ? "red" : "okb"}">${L.length} yedekten ${bad.length ? `<b>${bad.length} tanesi bozuk</b>` : "hepsi sağlam"}.</div>
+      <div class="tw" style="max-height:55vh;margin-top:10px"><table><thead><tr><th>Yedek</th><th>Durum</th><th>Satış</th><th>Davetiye</th><th>Son satış günü</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(x.f)}</td><td>${x.ok ? "sağlam" : `<b class="redt">${esc(x.err)}</b>`}</td><td>${x.ok ? x.summary.sales : ""}</td><td>${x.ok ? x.summary.invites : ""}</td><td>${x.ok ? dd(x.summary.lastDay) : ""}</td></tr>`).join("")}</tbody></table></div>`, 820);
+    logAct("yedek", `Yedek doğrulama: ${L.length} yedek, ${bad.length} bozuk`); };
+  if ($("#er_sp")) $("#er_sp").onclick = async () => { const r = await window.db.supportPack({ surum: (await window.db.appInfo()).version, satis: SALES().length, davetiye: D.invites.tickets.length, salon: ST().halls.length, film: ST().films.length, hata: er.count, kayitHatasi: SAVE_FAIL ? SAVE_FAIL.err : "" });
+    toast(r.ok ? "Destek paketi masaüstünde: " + r.dir.split(/[\\/]/).pop() : "Oluşturulamadı", 5000); };
+  bind("[data-arv]", "onclick", async e => { const y = +e.dataset.arv, a = await window.db.archiveRead(y); archiveReport(y, a.sales || []); });
+  bind("[data-arb]", "onclick", async e => { const y = +e.dataset.arb, a = await window.db.archiveRead(y), rows = a.sales || [];
+    confirmBox(`${y} arşivindeki ${rows.length} satış yeniden Satış Kayıt ve Rapor'a alınsın mı?\nArşiv dosyası silinmez, Yedek klasörüne taşınır.`, async () => {
+      const ids = new Set(SALES().map(s => s.id)); let n = 0; for (const s of rows) if (!ids.has(s.id)) { SALES().push(s); n++; }
+      await save("sales", true); const r = await window.db.archiveDrop(y); logAct("arşiv", `${y} arşivi geri alındı: ${n} satış`); toast(r.ok ? `${n} satış geri alındı` : "Satışlar alındı; arşiv dosyası taşınamadı"); AT.yedek(); }, { yes: "Geri al", cls: "dark" }); });
   bind("[data-arx]", "onclick", async e => { const a = await window.db.archiveRead(+e.dataset.arx); const r = await window.db.exportXlsx(salesSheets(a.sales), `Arsiv_${e.dataset.arx}`); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); });
   if ($("#er_x")) $("#er_x").onclick = async () => { const r = await window.db.errExport(); toast(r.ok ? "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop() : "Kaydedilemedi", 4500); };
   if ($("#er_c")) $("#er_c").onclick = () => confirmBox("Hata günlüğü silinsin mi?", async () => { await window.db.errClear(); AT.yedek(); }, { yes: "Sil" });
   $("#kv_d").onchange = e => { ST().privacy.phoneDays = +e.target.value; saveST(); logAct("ayar", `KVKK: telefon saklama ${e.target.value === "0" ? "süresiz" : e.target.value + " gün"}`); };
   $("#kv_now").onclick = () => { const n = purgePhones(ST().privacy.phoneDays); if (n) { save("invites", true); logAct("kvkk", `${n} davetiyenin telefon numarası silindi`); } toast(n ? `${n} telefon numarası silindi` : "Silinecek telefon numarası yok"); };
-  bind("[data-rs]", "onclick", e => confirmBox(`"${e.dataset.rs}" yedeği geri yüklensin mi?\nŞu anki kayıtlar önce ayrıca yedeklenir, sonra yedekteki hâl yüklenir ve program yenilenir.`, async () => {
-    const r = await window.db.restoreBackup(e.dataset.rs); if (r.ok) { toast("Yedek yüklendi, yenileniyor…"); setTimeout(() => location.reload(), 600); } else toast("Yedek okunamadı"); }, { yes: "Geri yükle", cls: "dark" }));
+  bind("[data-rs]", "onclick", async e => { const f = e.dataset.rs, x = await window.db.inspectBackup(f);
+    if (!x.ok) return confirmBox(`"${f}" yedeği kullanılamıyor: ${x.err}. Başka bir yedek seçin.`, null, { yes: "Tamam", cls: "dark", noCancel: true });
+    const cur = await window.db.currentSummary(), row = (l, a, b) => `<tr><td>${l}</td><td><b>${esc(a)}</b></td><td><b>${esc(b)}</b></td></tr>`, s = x.summary;
+    confirmBox(`"${f}" yedeği geri yüklensin mi?\nŞu anki kayıtlar önce ayrıca yedeklenir, sonra yedekteki hâl yüklenir ve program yenilenir.`, async () => {
+      const r = await window.db.restoreBackup(f); if (r.ok) { logAct("yedek", `Yedekten geri yüklendi: ${f}`); await save("log", true); toast("Yedek yüklendi, yenileniyor…"); setTimeout(() => location.reload(), 600); } else toast("Yedek okunamadı"); },
+      { yes: "Geri yükle", cls: "dark", html: `<table class="ed" style="margin-top:10px"><thead><tr><th></th><th>Şu an</th><th>Yedekte</th></tr></thead><tbody>${row("Alınma", "—", x.at ? dt(x.at) : "?")}${row("Satış", cur ? cur.sales : "?", s.sales)}${row("İade", cur ? cur.refunds : "?", s.refunds)}${row("Davetiye", cur ? cur.invites : "?", s.invites)}${row("Son satış günü", cur ? dd(cur.lastDay) : "?", dd(s.lastDay))}${row("Salon / film", cur ? `${cur.halls} / ${cur.films}` : "?", `${s.halls} / ${s.films}`)}</tbody></table>` }); });
 };
 
 /* ---------- Güncelleme (USB paketi, eski sürüme dönme) ---------- */
@@ -441,12 +534,38 @@ AT.guncel = async () => {
 };
 
 /* ---------- İşlem geçmişi ---------- */
+/* denetim kaydı: kim (bilgisayar), ne zaman, ne yaptı; önceki → yeni değer. Süzülür ve Excel / CSV'ye aktarılır */
 AT.gecmis = () => {
-  $("#abody").innerHTML = `<div class="bar"><input id="lg_q" placeholder="Ara: iade, davetiye, fiyat…"><span class="small" id="lg_n"></span></div><div class="tw" style="margin-top:10px;max-width:1200px"><table><thead><tr><th style="width:160px">Tarih</th><th style="width:130px">Tür</th><th>Açıklama</th></tr></thead><tbody id="lg_tb"></tbody></table></div>`;
-  const draw = () => { const q = trLow($("#lg_q").value.trim()); const rows = [...D.log].reverse().filter(l => !q || trLow(l.type + " " + l.desc).includes(q));
-    $("#lg_n").textContent = `${rows.length} işlem`; $("#lg_tb").innerHTML = rows.slice(0, 500).map(l => `<tr><td>${dt(l.at)}</td><td>${esc(l.type)}</td><td>${esc(l.desc)}</td></tr>`).join("") || `<tr><td colspan="3" class="small c" style="padding:18px">Kayıt yok</td></tr>`; };
-  $("#lg_q").oninput = draw; draw();
+  const types0 = [...new Set(D.log.map(l => l.type))].sort((a, b) => a.localeCompare(b, "tr"));
+  $("#abody").innerHTML = `<div class="bar"><input id="lg_q" placeholder="Ara: iade, davetiye, fiyat, koltuk…" aria-label="İşlem geçmişinde ara"><select id="lg_t" aria-label="İşlem türü"><option value="">Tüm türler</option>${types0.map(t => `<option>${esc(t)}</option>`).join("")}</select>
+      <input type="date" id="lg_a" aria-label="Başlangıç" style="width:160px;flex:none"><input type="date" id="lg_b" aria-label="Bitiş" style="width:160px;flex:none"><button class="btn" id="lg_x">${ic("download")}Excel</button><button class="btn" id="lg_c">CSV</button><span class="small" id="lg_n"></span></div>
+    <div class="tw" style="margin-top:10px;max-width:1300px"><table><caption class="sr">İşlem geçmişi</caption><thead><tr><th style="width:150px">Tarih</th><th style="width:130px">Tür</th><th>Açıklama</th><th>Önce → sonra</th><th style="width:130px">Bilgisayar</th></tr></thead><tbody id="lg_tb"></tbody></table></div>
+    <div class="hint">Fiyat ve satış kuralı değişiklikleri, iade ve değişimler, dolu işaretleme, seans sıfırlama / silme, kapanış fişi, yedek ve güncelleme işlemleri buraya yazılır. Son 8000 işlem saklanır.</div>`;
+  const rows = () => { const q = trLow($("#lg_q").value.trim()), t = $("#lg_t").value, a = $("#lg_a").value, b = $("#lg_b").value;
+    return [...D.log].reverse().filter(l => (!t || l.type === t) && (!q || trLow(l.type + " " + l.desc + " " + (l.from || "") + " " + (l.to || "")).includes(q)) && (!a || ymd(new Date(l.at)) >= a) && (!b || ymd(new Date(l.at)) <= b)); };
+  const draw = () => { const R = rows();
+    $("#lg_n").textContent = `${R.length} işlem${R.length > 500 ? " (ilk 500 gösteriliyor)" : ""}`; $("#lg_tb").innerHTML = R.slice(0, 500).map(l => `<tr><td>${dt(l.at)}</td><td>${esc(l.type)}</td><td>${esc(l.desc)}</td><td class="small">${l.from !== undefined || l.to !== undefined ? `${esc(l.from ?? "")} → <b>${esc(l.to ?? "")}</b>` : ""}</td><td class="small">${esc(l.pc || "")}</td></tr>`).join("") || `<tr><td colspan="5" class="small c" style="padding:18px">Kayıt yok</td></tr>`; };
+  const sheet = () => [{ name: "İşlem geçmişi", head: ["Tarih", "Saat", "Tür", "Açıklama", "Önce", "Sonra", "Bilgisayar"], widths: [12, 8, 14, 70, 26, 26, 16],
+    rows: rows().map(l => [new Date(l.at).toLocaleDateString("tr-TR"), new Date(l.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), l.type, l.desc, l.from ?? "", l.to ?? "", l.pc || ""]) }];
+  ["#lg_q", "#lg_t", "#lg_a", "#lg_b"].forEach(s => $(s)[s === "#lg_q" ? "oninput" : "onchange"] = draw);
+  $("#lg_x").onclick = async () => { const r = await window.db.exportXlsx(sheet(), "Islem_gecmisi"); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); };
+  $("#lg_c").onclick = async () => { const r = await window.db.exportCsv(sheet(), "Islem_gecmisi"); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); };
+  draw();
 };
+/** arşivlenmiş yılın raporu: aylara göre fiş / bilet / ciro ve en çok satan filmler */
+function archiveReport(y, sales) {
+  const live = sales.filter(s => !s.refundedAt), M = {}, F = {};
+  for (const s of live) { const k = s.bday.slice(0, 7), n = nTickets(s); (M[k] = M[k] || { fis: 0, bilet: 0, ciro: 0 }); M[k].fis++; M[k].bilet += n; M[k].ciro += s.total; const f = s.film || "(film seçilmedi)"; (F[f] = F[f] || { bilet: 0, ciro: 0 }); F[f].bilet += n; F[f].ciro += s.total; }
+  const tot = Object.values(M).reduce((a, x) => ({ fis: a.fis + x.fis, bilet: a.bilet + x.bilet, ciro: a.ciro + x.ciro }), { fis: 0, bilet: 0, ciro: 0 });
+  const mn = k => new Date(k + "-15T12:00").toLocaleDateString("tr-TR", { month: "long" });
+  const body = `<h1>${y} yılı arşiv raporu</h1><div class="sub">${esc([ST().brand.cinema, ST().brand.branch].filter(Boolean).join(" · "))} · arşivlenmiş ${sales.length} kayıt (${sales.length - live.length} iade)</div>`
+    + kbox([["Ciro", money(tot.ciro)], ["Bilet", tot.bilet], ["Fiş", tot.fis], ["Aylık ortalama", Object.keys(M).length ? money(tot.ciro / Object.keys(M).length) : "—"]])
+    + `<h2>Aylara göre</h2>${tbl(["Ay", "Fiş", "Bilet", "Ciro"], Object.keys(M).sort().map(k => [mn(k), M[k].fis, M[k].bilet, money(M[k].ciro)]), [1, 2, 3])}`
+    + `<h2>Filmler</h2>${tbl(["Film", "Bilet", "Ciro"], Object.entries(F).sort((a, b) => b[1].bilet - a[1].bilet).slice(0, 40).map(([f, x]) => [f, x.bilet, money(x.ciro)]), [1, 2])}`;
+  const html = repDoc(`${y} arşiv raporu`, body);
+  modal(`<div class="mh"><b>${y} arşiv raporu</b><span style="flex:1"></span><button class="btn sm dark" id="ar_pdf">${ic("download")}PDF kaydet</button><button class="btn sm" onclick="closeModal()">Kapat</button></div><iframe class="rpv" sandbox="" srcdoc="${esc(html)}"></iframe>`, 900);
+  $("#ar_pdf").onclick = async () => { const r = await window.db.savePdf(html, `Arsiv_Raporu_${y}`); toast(r.ok ? "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop() : "PDF oluşturulamadı", 5000); };
+}
 
 /* ---------- İlk kurulum sihirbazı ---------- */
 function setupWizard(first) {

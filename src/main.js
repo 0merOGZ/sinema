@@ -1,5 +1,5 @@
 // Sinema Bilet — taşınabilir (USB) sinema bilet & davetiye sistemi (ana süreç)
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net, screen } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), { execFile } = require("child_process");
 const XLSX = require("./xlsx.js");
 const DEPO = require("./depo.js"), GNC = require("./guncelle.js");
@@ -108,7 +108,7 @@ function importData(kind, dir) {
 
 /* ---------------- yedek (USB'yi yormamak için en fazla 10 dakikada bir) ---------------- */
 const BACKUP_GAP = 10 * 60e3;
-let backupTimer = null, lastBackup = 0;
+let backupTimer = null, lastBackup = 0, lastBackupOk = 0, lastBackupErr = "";
 function save(part) {
   writeSafe(path.join(DATA, PARTS[part]), STORE[part]);
   if (backupTimer) return;                                      // zaten planlı
@@ -134,8 +134,23 @@ function backup() {
       const d2 = fs.existsSync(old) ? old : path.join(b2, "Sinema Bilet Yedek");
       fs.mkdirSync(d2, { recursive: true }); for (const f of files) fs.writeFileSync(path.join(d2, f), body);
     }
+    lastBackupOk = Date.now(); lastBackupErr = "";
     return true;
-  } catch (e) { return false; }
+  } catch (e) { lastBackupErr = String(e && e.message || e).slice(0, 200); logErr("yedek", lastBackupErr); return false; }
+}
+/** yedek sağlığı: son başarılı yedek, son hata, kayıt klasörünün durduğu diskte boş yer */
+function backupInfo() {
+  let free = null; try { const s = fs.statfsSync(DATA); free = s.bavail * s.bsize; } catch (e) {}
+  let last = lastBackupOk; if (!last) { const f = latestBackup()[0]; if (f) try { last = fs.statSync(path.join(BACK, f)).mtimeMs; } catch (e) {} }
+  return { lastOk: last ? new Date(last).toISOString() : "", err: lastBackupErr, free, dataOk: fs.existsSync(DATA) && canWrite(DATA), pending: !!backupTimer };
+}
+/** yedek dosyasını doğrula: okunuyor mu, içinde hangi kayıtlar var */
+function inspectBackup(f) {
+  const p = path.join(BACK, path.basename(f)); let s;
+  try { s = JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { return { f, ok: false, err: "Dosya okunamadı ya da bozuk" }; }
+  const miss = ["settings", "sales", "invites"].filter(k => s[k] === undefined);
+  if (miss.length) return { f, ok: false, err: "Eksik bölüm: " + miss.join(", ") };
+  return { f, ok: true, at: s.alinma || "", summary: DEPO.summarize(s) };
 }
 /* ---------------- tek gişe kilidi ---------------- */
 const LOCK = () => path.join(DATA, "kilit.json");
@@ -308,7 +323,44 @@ app.whenReady().then(() => {
       const tmp = path.join(os.tmpdir(), `sinema-bilet-geri-${Date.now()}`); GNC.copyTree(v.dir, tmp);    // kendi klasörü yedeklenirken üzerine yazılmasın
       GNC.installApp(tmp, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true, version: v.version }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
   });
-  ipcMain.handle("save", (_e, part, obj) => { if (!PARTS[part]) return false; STORE[part] = obj; save(part); return true; });
+  ipcMain.handle("save", (_e, part, obj) => { if (!PARTS[part]) return false; STORE[part] = obj;
+    try { save(part); return true; } catch (e) { const err = String(e && e.message || e).slice(0, 160); logErr("kayıt", `${part}: ${err}`); return { ok: false, err: /ENOSPC/.test(err) ? "disk dolu" : /ENOENT|EPERM|EACCES|EIO|ENODEV/.test(err) ? "kayıt klasörüne ulaşılamıyor (bellek çıkarılmış olabilir)" : err }; } });
+  ipcMain.handle("backupInfo", () => backupInfo());
+  ipcMain.handle("inspectBackup", (_e, f) => inspectBackup(f));
+  ipcMain.handle("verifyBackups", () => latestBackup().map(f => inspectBackup(f)));
+  /* CSV: her sayfa ayrı dosya; Türkçe Excel için ; ayırıcı ve UTF-8 BOM */
+  ipcMain.handle("exportCsv", (_e, sheets, label) => {
+    let desk = app.getPath("desktop"); try { fs.mkdirSync(desk, { recursive: true }); } catch (e) { desk = os.homedir(); }
+    const cell = v => { if (v == null) return ""; if (typeof v === "number") return String(v).replace(".", ","); const s = String(v); return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const files = [];
+    for (const sh of sheets) { const name = `${String(label || "Kayit").replace(/[\\/:*?"<>|]/g, "_")}_${String(sh.name || "Sayfa").replace(/[\\/:*?"<>|\s]/g, "_")}_${stamp()}.csv`;
+      const body = [sh.head, ...(sh.rows || [])].map(r => (r || []).map(cell).join(";")).join("\r\n"); fs.writeFileSync(path.join(desk, name), "﻿" + body); files.push(path.join(desk, name)); }
+    if (files[0]) shell.showItemInFolder(files[0]); return { ok: true, file: files[0] || "", n: files.length }; });
+  /* destek paketi: hata günlüğü + sürüm + ayar özeti; satış / davetiye kişisel kaydı içermez */
+  ipcMain.handle("supportPack", (_e, info) => {
+    let desk = app.getPath("desktop"); try { fs.mkdirSync(desk, { recursive: true }); } catch (e) { desk = os.homedir(); }
+    const dir = path.join(desk, `Sinema_Bilet_destek_${stamp()}`); fs.mkdirSync(dir, { recursive: true });
+    const bi = backupInfo(), lines = [`Sinema Bilet ${APP_VERSION} · Electron ${process.versions.electron} · ${process.arch} · Windows ${os.release()} · ${os.hostname()}`,
+      `Kayıtlar: ${DATA} · taşınabilir: ${PORTABLE ? "evet" : "hayır"} · boş yer: ${bi.free == null ? "?" : Math.round(bi.free / 1048576) + " MB"} · son yedek: ${bi.lastOk || "yok"}${bi.err ? " · yedek hatası: " + bi.err : ""}`,
+      `Özet: ${JSON.stringify(info || {})}`, "", "Yedekler:", ...latestBackup().slice(0, 30).map(f => { const r = inspectBackup(f); return `  ${f} ${r.ok ? "sağlam" : "BOZUK: " + r.err}`; })];
+    fs.writeFileSync(path.join(dir, "BILGI.txt"), lines.join("\r\n"));
+    for (const f of ["hata.1.log", "hata.log"]) if (fs.existsSync(path.join(ERRDIR, f))) fs.copyFileSync(path.join(ERRDIR, f), path.join(dir, f));
+    if (STORE.settings) fs.writeFileSync(path.join(dir, "ayarlar.json"), JSON.stringify(STORE.settings, null, 1));
+    shell.showItemInFolder(path.join(dir, "BILGI.txt")); return { ok: true, dir }; });
+  /* seans panosu: ikinci ekranda bugünün seansları (ekran varsa oraya, tam ekran) */
+  let board = null;
+  ipcMain.handle("boardOpen", async (_e, html) => {
+    if (board && !board.isDestroyed()) { board.focus(); await board.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html)); return { ok: true, again: true }; }
+    const ds = screen.getAllDisplays(), main = screen.getPrimaryDisplay(), ext = ds.find(d => d.id !== main.id), b = (ext || main).bounds;
+    board = new BrowserWindow({ x: b.x + 40, y: b.y + 40, width: Math.min(1280, b.width), height: Math.min(760, b.height), title: "Seans panosu", backgroundColor: "#0d0d0d", autoHideMenuBar: true, webPreferences: SAFE_WEB });
+    board.setMenu(null); board.on("closed", () => { board = null; });
+    board.webContents.on("before-input-event", (e, i) => { if (i.type === "keyDown" && (i.key === "F11" || i.key === "Escape")) { board.setFullScreen(i.key === "F11" ? !board.isFullScreen() : false); e.preventDefault(); } });
+    await board.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html)); if (ext) board.setFullScreen(true);
+    return { ok: true, ext: !!ext };
+  });
+  ipcMain.handle("boardUpdate", async (_e, body) => { if (!board || board.isDestroyed()) return false; try { await board.webContents.executeJavaScript(`document.getElementById("b").innerHTML = ${JSON.stringify(body)}; 1`); return true; } catch (e) { return false; } });
+  ipcMain.handle("boardClose", () => { if (board && !board.isDestroyed()) board.close(); return true; });
+  ipcMain.handle("boardIsOpen", () => !!(board && !board.isDestroyed()));
   ipcMain.handle("flushed", () => { finishClose(); return true; });
   ipcMain.handle("backupNow", () => backup());
   ipcMain.handle("listBackups", () => latestBackup().map(f => ({ f, size: fs.statSync(path.join(BACK, f)).size, at: fs.statSync(path.join(BACK, f)).mtime.toISOString() })));
@@ -350,6 +402,9 @@ app.whenReady().then(() => {
     catch (e) { logErr("arşiv", e && e.stack); return { ok: false, err: String(e.message || e) }; } });
   ipcMain.handle("archiveList", () => { try { return fs.readdirSync(ARSIV).filter(f => /^satis-\d{4}\.json$/.test(f)).map(f => { const j = readJSON(path.join(ARSIV, f)) || { sales: [] }; return { year: +f.slice(6, 10), n: j.sales.length, size: fs.statSync(path.join(ARSIV, f)).size }; }).sort((a, b) => b.year - a.year); } catch (e) { return []; } });
   ipcMain.handle("archiveRead", (_e, year) => readJSON(path.join(ARSIV, `satis-${+year}.json`)) || { sales: [] });
+  /* arşivden geri al: arayüz satışları sales.json'a geri yazdıktan sonra arşiv dosyası Yedek'e taşınır (silinmez) */
+  ipcMain.handle("archiveDrop", (_e, year) => { try { const f = path.join(ARSIV, `satis-${+year}.json`); if (!fs.existsSync(f)) return { ok: true };
+    fs.mkdirSync(BACK, { recursive: true }); fs.renameSync(f, path.join(BACK, `Arsivden_geri_alinan_satis-${+year}_${stamp()}.json`)); return { ok: true }; } catch (e) { return { ok: false, err: String(e.message || e) }; } });
   ipcMain.handle("setTitle", (_e, t) => { if (win) win.setTitle(t); return true; });
 
   Menu.setApplicationMenu(null);
@@ -370,3 +425,4 @@ app.whenReady().then(() => {
   win.loadFile(path.join(__dirname, "index.html"));
 });
 app.on("window-all-closed", () => { lockRelease(); app.quit(); });
+app.on("before-quit", () => { try { BrowserWindow.getAllWindows().forEach(w => { if (w !== win && !w.isDestroyed()) w.destroy(); }); } catch (e) {} });

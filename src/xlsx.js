@@ -117,15 +117,15 @@ function build(f) {
   b.full(f.title, "title", 32);
   if (f.film) { const long = String(f.film).length > N * 1.45; b.full(f.film, long ? "filmW" : "film", long ? 34 : 19); }
   if (f.welcome) b.full(f.welcome, "welcome", 14);
-  b.full(f.dateText, "date", 16);
+  if (f.dateText) b.full(f.dateText, "date", 16);
   b.half(`Seans: ${f.time}`, "seansL", `Tutar: ${f.totalText}`, "tutarR", 22);
   if (f.ticketsText) b.full(f.ticketsText, "tk", 18);
   b.full("", "line", 4);
   b.gap(4);
-  for (const g of f.grid) { if (g.gap) { b.gap(8); continue; }
+  if (!f.noMap) for (const g of f.grid) { if (g.gap) { b.gap(8); continue; }
     b.put(g.map(c => ({ v: c.v, s: (c.t === "sel" || c.t === "seat") ? c.t + (c.k ? c.k[0].toUpperCase() + c.k.slice(1) : "") : c.t === "blk" ? "blk" : c.t === "lbl" ? "rowl" : "def" })), 17); }
   b.gap(3);
-  { const r = b.row, cells = []; b.merges.push(`B${r + 1}:${col(N - 2)}${r + 1}`); for (let i = 0; i < N; i++) cells.push(i === 1 ? { v: "P   E   R   D   E", s: "perde" } : { s: i > 0 && i < N - 1 ? "perde" : "def" }); b.put(cells, 17); }
+  if (!f.noMap) { const r = b.row, cells = []; b.merges.push(`B${r + 1}:${col(N - 2)}${r + 1}`); for (let i = 0; i < N; i++) cells.push(i === 1 ? { v: "P   E   R   D   E", s: "perde" } : { s: i > 0 && i < N - 1 ? "perde" : "def" }); b.put(cells, 17); }
   if (f.stairsText) b.full(f.stairsText, f.stairsSide === "R" ? "merdR" : f.stairsSide === "B" ? "date" : "merdL", 16);
   b.full("", "dash", 4);
   b.full("KOLTUKLARINIZ", "date", 16);

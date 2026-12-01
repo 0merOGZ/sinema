@@ -1,5 +1,14 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v4.3", t: "Gişe operasyonları ve güvenilirlik", items: [
+    "Bugün ekranı: günün cirosu, kasası, sıradaki seanslar ve uyarılar (yedek, kayıt, fiyat değişikliği, kapanış fişi)",
+    "Satış: ileri tarihli satış, satış kapanışı (seans başladıktan X dk sonra), yaş sınırı uyarısı, yan yana boş koltuk bulma, ödeme tipi (nakit / kart / havale), önizlemede başka replik",
+    "Satış Kayıt: fiş no, gelişmiş arama, tarih aralığı, sayfalama; kısmi iade (tek koltuk), seans iadesi, davetiye hakkını geri verme, bilet değiştirme (seans / koltuk, fark hesabı), kapanış fişi",
+    "Raporlar: ısı haritası (gün × saat), koltuk tiplerine göre gelir, iade ve değişim raporu, CSV, filtre her raporda; arşivden yıllık rapor ve geri alma",
+    "Program: reklam + fragman süresi (fişte film başlangıcı), çakışma kontrolü, program şablonları, programı başka salona kopyalama; salon yerleşimini başka salondan alma",
+    "Anons: ek anonslar (ör. 15 dk kala, ortak ses), film başlangıcına göre anons, ses cihazı testi; ikinci ekranda seans panosu",
+    "Güvenlik: kayıt yazılamazsa kırmızı uyarı, yedek sağlığı, yedek doğrulama ve geri yükleme önizlemesi, açılışta veri kontrolü, denetim kaydı (önce → sonra, bilgisayar), destek paketi",
+    "Yazıcı profilleri ve yazdırma hatasında Tekrar dene; fişte görünecekleri seçme, İngilizce satır; dokunmatik mod; modülleri aç / kapa"] },
   { v: "v4.2.2", t: "Replik havuzu ve üst menü", items: [
     "Ayarlar → Fiş & Mola → Fiş repliği: replik havuzu listelenir; arama, ekleme, silme, varsayılana dönme, kapatma",
     "Üst menü: yer oldukça bütün sekmeler görünür; yalnızca sığmadığında 'Diğer' menüsü açılır"] },

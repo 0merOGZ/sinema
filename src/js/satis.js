@@ -1,13 +1,22 @@
 /* ===== SATIŞ ===== */
 /* davPend: davetiye kodla getirildi ama hakkı henüz düşülmedi; fiş basılınca kullanılmış sayılır */
-const S = { hall: null, time: null, mode: "sel", sel: new Set(), counts: {}, firstManual: false, dav: 0, davCode: "", davPend: null, tariff: null, markOcc: true, zoom: 1, extraTimes: {} };
+/* day: ileri tarihli satışta seçilen gün (null = bugün) · exch: değiştirilen eski bilet · quote: bu fişin repliği (önizleme ile aynı) */
+const S = { hall: null, time: null, mode: "sel", sel: new Set(), counts: {}, firstManual: false, dav: 0, davCode: "", davPend: null, tariff: null, markOcc: true, zoom: 1, extraTimes: {},
+  day: null, pay: null, quote: undefined, exch: null, blockN: 0, blockI: 0 };
 const H = () => hallById(S.hall) || ST().halls[0];
-const okey = (hid = S.hall, t = S.time) => `${today()}|${hid}|${t}`;
-const occSet = (hid, t) => new Set(OCC()[okey(hid, t)] || []);
-const curTariff = () => S.tariff || autoTariff();
+const sday = () => S.day || today();
+const isToday = () => sday() === today();
+const okey = (hid = S.hall, t = S.time, d = sday()) => `${d}|${hid}|${t}`;
+/** dolu koltuklar; bilet değiştirirken eski biletin koltukları boş sayılır (aynı seansta koltuk değişimi) */
+const occSet = (hid, t) => { const k = okey(hid, t), o = new Set(OCC()[k] || []); if (S.exch && S.exch.okey === k) S.exch.seats.forEach(x => o.delete(x)); return o; };
+const curTariff = () => S.tariff || autoTariff(sday());
+/** satış kapanışı: seans başlayalı kaç dakika oldu (bugün değilse null) */
+const lateBy = t => isToday() && t ? nowOrder() - seansOrder(t) : null;
+const saleClosed = t => { const c = +ST().sale.closeAfter || 0, l = lateBy(t); return c > 0 && l != null && l > c; };
+const ageNum = f => { const m = f && String(f.age || "").match(/(\d+)\s*\+/); return m ? +m[1] : 0; };
 const curFilm = () => { const s = seansOf(S.hall, S.time); return s && filmById(s.film); };
 function timesOf(hid) { const ts = seansList(hid).map(x => x.t); for (const t of (S.extraTimes[hid] || [])) if (!ts.includes(t)) ts.push(t); return sortTimes(ts); }
-function nextTime(hid = S.hall) { const ts = timesOf(hid), n = nowOrder(); return ts.find(t => seansOrder(t) >= n - 10) || ts[ts.length - 1] || null; }
+function nextTime(hid = S.hall) { const ts = timesOf(hid), n = nowOrder(); if (!isToday()) return ts[0] || null; return ts.find(t => seansOrder(t) >= n - 10) || ts[ts.length - 1] || null; }
 
 function drawSalons() {
   const hs = ST().halls; $("#salons").style.gridTemplateColumns = `repeat(${Math.min(5, Math.max(1, hs.length))},minmax(0,1fr))`;
@@ -16,15 +25,25 @@ function drawSalons() {
   $$("#salons button").forEach(b => b.onclick = () => { S.hall = b.dataset.s; S.sel.clear(); S.time = nextTime(); resetCounts(true); drawAll(); });
 }
 function drawTimes() {
-  const ts = timesOf(S.hall), n = nowOrder(), nx = nextTime(), h = H(), tot = h ? hallSeatCount(h) : 0;
+  const ts = timesOf(S.hall), n = nowOrder(), nx = nextTime(), h = H(), tot = h ? hallSeatCount(h) : 0, td = isToday();
+  drawDays();
   $("#times").innerHTML = ts.map(t => {
-    const c = (OCC()[okey(S.hall, t)] || []).length, s = seansOf(S.hall, t), f = s && filmById(s.film), pc = tot ? Math.round(c / tot * 100) : 0;
-    return `<button data-t="${t}" class="${t === S.time ? "on" : ""} ${seansOrder(t) < n - 10 ? "past" : ""} ${t === nx ? "next" : ""}">${t}${c ? `<span class="n">%${pc}</span>` : ""}<span class="f">${f ? esc(f.name) : "&nbsp;"}</span></button>`;
+    const c = (OCC()[okey(S.hall, t)] || []).length, s = seansOf(S.hall, t), f = s && filmById(s.film), pc = tot ? Math.round(c / tot * 100) : 0, cl = saleClosed(t);
+    return `<button data-t="${t}" class="${t === S.time ? "on" : ""} ${td && seansOrder(t) < n - 10 ? "past" : ""} ${cl ? "closed" : ""} ${td && t === nx ? "next" : ""}"${cl ? ` title="Satış kapandı: seans ${ST().sale.closeAfter} dakikadan önce başladı"` : ""}>${t}${c ? `<span class="n">%${pc}</span>` : ""}<span class="f">${f ? esc(f.name) : "&nbsp;"}</span></button>`;
   }).join("") || `<span class="small" style="grid-column:1/-1">Bu salonda seans yok. "Başka saat…" ya da Ayarlar → Film & Seans.</span>`;
   $$("#times button").forEach(b => b.onclick = () => { S.time = b.dataset.t; S.sel.clear(); resetCounts(true); drawAll(); });
   const f = curFilm();
   $("#seansfilm").innerHTML = S.time ? `<span class="small">Film:</span><b>${f ? esc(filmLabel(f)) + (f.age ? ` · ${esc(f.age)}` : "") : "— seçilmedi"}</b><a id="setfilm">Değiştir</a>` : "";
   const sf = $("#setfilm"); if (sf) sf.onclick = pickFilm;
+}
+/** ileri tarihli satış: bugün, yarın ve sonraki günler (aynı seans programı) */
+function drawDays() {
+  const el = $("#sdays"); if (!el) return;
+  if (!mod("advance")) { el.innerHTML = ""; el.style.display = "none"; if (S.day) S.day = null; return; }
+  el.style.display = "";
+  const t = today(), n = Math.max(1, Math.min(13, +ST().sale.advanceDays || 6)), days = []; for (let i = 0; i <= n; i++) days.push(addDays(t, i));
+  el.innerHTML = days.map((d, i) => `<button data-d="${d}" class="${d === sday() ? "on" : ""}" title="${longDate(d)}">${i === 0 ? "Bugün" : i === 1 ? "Yarın" : DSH[dow(d)] + " " + +d.slice(8)}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { S.day = b.dataset.d === t ? null : b.dataset.d; S.tariff = null; S.sel.clear(); S.blockN = 0; S.time = nextTime(); resetCounts(true); drawAll(); });
 }
 function pickFilm() {
   const s = seansOf(S.hall, S.time), cur = s ? s.film : "";
@@ -38,9 +57,9 @@ function pickFilm() {
 }
 const sortSched = hid => seansList(hid).sort((a, b) => seansOrder(a.t) - seansOrder(b.t));
 function drawDay() {
-  const a = autoTariff(); $("#dayauto").textContent = "Bugün: " + tariffById(a).name;
+  const a = autoTariff(sday()); $("#dayauto").textContent = (isToday() ? "Bugün: " : `${DSH[dow(sday())]} ${dd(sday()).slice(0, 5)}: `) + tariffById(a).name;
   $("#dayb").innerHTML = ST().tariffs.map(t => `<button data-k="${t.id}" class="${curTariff() === t.id ? "on" : ""}">${esc(t.short || t.name)}<small>${esc(WEEK.filter(d => ST().dayTariff[d] === t.id).map(d => DSH[d]).join("·") || t.name)}</small></button>`).join("");
-  $$("#dayb button").forEach(b => b.onclick = () => { S.tariff = b.dataset.k === autoTariff() ? null : b.dataset.k; drawDay(); drawRight(); });
+  $$("#dayb button").forEach(b => b.onclick = () => { S.tariff = b.dataset.k === autoTariff(sday()) ? null : b.dataset.k; drawDay(); drawRight(); });
 }
 /* notlar */
 let NK = "G"; const noteKey = () => NK === "G" ? "G:" + today() : "H:" + isoWeek(new Date(today() + "T12:00"));
@@ -53,7 +72,8 @@ $("#note").oninput = () => { notePend = { k: noteKey(), v: $("#note").value }; c
   drawNote.h = setTimeout(async () => { await noteCommit(); $("#nsaved").textContent = "kaydedildi"; }, 600); };
 
 /* ---------- koltuk haritası ---------- */
-function drawMapTitle() { const f = curFilm(), h = H(); $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
+function drawMapTitle() { const f = curFilm(), h = H(), a = ageNum(f);
+  $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${!isToday() ? ` <span class="advb">İLERİ TARİH · ${esc(longDate(sday()))}</span>` : ""}${saleClosed(S.time) ? ` <span class="advb red">SATIŞ KAPANDI</span>` : ""}${a ? ` <span class="advb age">${a}+</span>` : ""}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
 function drawMap() {
   const h = H(); if (!h || !S.time) { $("#mapbox").innerHTML = `<div class="small" style="padding:40px">Salon ve seans seçin.</div>`; $("#sinfo").textContent = ""; drawMapTitle(); return; }
   const occ = occSet(S.hall, S.time), blk = new Set(h.blocked || []), vip = new Set(h.vip || []), dis = new Set(h.dis || []), rows = hallRows(h);
@@ -103,8 +123,10 @@ function tapSeat(id) {
   const h = H(); if ((h.blocked || []).includes(id)) return toast(`${id} kapalı koltuk (Ayarlar → Salonlar)`);
   const k = okey(), occ = occSet(S.hall, S.time);
   const grp = seatGroup(h, id), blkd = grp.filter(x => (h.blocked || []).includes(x));   // çift koltuk: iki yarısı birlikte
+  if (S.mode === "occ" && S.exch) return toast("Bilet değiştirirken dolu işaretleme yapılamaz");
   if (S.mode === "occ") { const on = !occ.has(id); grp.forEach(x => { if (blkd.includes(x)) return; if (on) { occ.add(x); S.sel.delete(x); } else occ.delete(x); });
-    if (occ.size) OCC()[k] = [...occ]; else dropOcc(k); save("sales", true); drawAll(); return; }
+    if (occ.size) OCC()[k] = [...occ]; else dropOcc(k); save("sales", true);
+    logAct("dolu işaretle", `${h.name} ${S.time}${isToday() ? "" : " (" + dd(sday()) + ")"} · ${grp.filter(x => !blkd.includes(x)).join(" ")} → ${on ? "dolu" : "boş"}`); drawAll(); return; }
   if (occ.has(id)) return toast(`${id} dolu. Boşaltmak için "Dolu işaretle" modunu kullanın.`);
   if (S.sel.has(id)) grp.forEach(x => S.sel.delete(x));
   else { const busy = grp.filter(x => x !== id && (occ.has(x) || blkd.includes(x)));
@@ -116,12 +138,23 @@ function tapSeat(id) {
 $$(".modes [data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; $$(".modes [data-m]").forEach(x => x.classList.toggle("on", x === b)); if (S.mode === "occ") toast("Dolu işaretle: koltuğa dokununca dolu/boş olur"); });
 $("#zoomIn").onclick = () => { S.zoom = Math.min(2.2, S.zoom + 0.15); drawMap(); };
 $("#zoomOut").onclick = () => { S.zoom = Math.max(0.5, S.zoom - 0.15); drawMap(); };
-$("#clearSel").onclick = () => { S.sel.clear(); resetCounts(true); drawMap(); drawRight(); };
-$("#clearOcc").onclick = () => confirmBox(`${H().name} · ${S.time} seansındaki tüm dolu işaretleri silinsin mi?`, () => { dropOcc(okey()); save("sales", true); logAct("seans", `${H().name} ${S.time} dolu işaretleri sıfırlandı`); drawAll(); }, { yes: "Evet, sıfırla" });
+$("#clearSel").onclick = () => { S.sel.clear(); S.blockN = 0; resetCounts(true); drawMap(); drawRight(); };
+$("#clearOcc").onclick = () => S.exch ? toast("Bilet değiştirirken seans sıfırlanamaz") : confirmBox(`${H().name} · ${S.time} seansındaki tüm dolu işaretleri silinsin mi?`, () => {
+  const n = (OCC()[okey()] || []).length; dropOcc(okey()); save("sales", true); logAct("seans", `${H().name} ${S.time}${isToday() ? "" : " (" + dd(sday()) + ")"} dolu işaretleri sıfırlandı`, { from: n + " dolu koltuk", to: "0" }); drawAll(); }, { yes: "Evet, sıfırla" });
+/** yan yana n boş koltuk: aynı sayıya tekrar dokununca sıradaki uygun blok */
+function pickBlock(n) {
+  const h = H(); if (!h || !S.time) return toast("Salon ve seans seçin");
+  const L = MS.findBlocks(h, n, occSet(S.hall, S.time)); if (!L.length) return toast(`${n} kişilik yan yana boş yer yok`);
+  S.blockI = S.blockN === n ? (S.blockI + 1) % L.length : 0; S.blockN = n;
+  S.sel = new Set(L[S.blockI]); fixCounts(); drawMap(); drawRight();
+  toast(`${seatSort(h, S.sel).join(" ")} seçildi${L.length > 1 ? ` · başka yer için tekrar "${n}" (${S.blockI + 1}/${L.length})` : ""}`, 2600);
+}
 
 /* ---------- sağ panel ---------- */
 const types = () => ST().ticketTypes;
-function resetCounts(keepDav) { S.counts = {}; types().forEach(t => S.counts[t.id] = 0); S.firstManual = false; if (!keepDav) { S.dav = 0; S.davCode = ""; S.davPend = null; } fixCounts(); }
+function resetCounts(keepDav) { S.counts = {}; types().forEach(t => S.counts[t.id] = 0); S.firstManual = false;
+  if (S.exch) { Object.assign(S.counts, S.exch.counts || {}); S.dav = S.exch.dav || 0; S.davCode = S.exch.davCode || ""; S.davPend = null; S.firstManual = true; return; }   // değişim: eski biletin türleri
+  if (!keepDav) { S.dav = 0; S.davCode = ""; S.davPend = null; } fixCounts(); }
 const pendTicket = () => S.davPend && D.invites.tickets.find(x => x.code === S.davPend.code);
 /** tek dokunuş: seçili koltukların (davetiye dışındakiler) hepsi bu türden */
 function allType(id) { types().forEach(t => S.counts[t.id] = 0); S.counts[id] = Math.max(0, S.sel.size - S.dav); S.firstManual = id !== types()[0].id; drawRight(); }
@@ -143,7 +176,9 @@ function drawCounters() {
     } else { S.counts[c] = Math.max(0, (S.counts[c] || 0) + d); if (c === types()[0].id) S.firstManual = true; }
     fixCounts(); drawRight(); });
   $("#allt").innerHTML = (types().length > 1 ? `<div class="ar"><span class="k">Hepsi:</span>${types().map(t => `<button data-all="${t.id}">${esc(t.name)}</button>`).join("")}</div>` : "")
-    + `<div class="ar"><span class="k">Adım:</span>${[1, 2, 3].map(n => `<button data-step="${n}" class="${(S.step || 1) === n ? "on" : ""}" title="+ / − düğmeleri ${n} artırır / azaltır">${n}</button>`).join("")}<span class="small">grup gelince + bir dokunuşta ${S.step || 1} bilet</span></div>`;
+    + `<div class="ar"><span class="k">Adım:</span>${[1, 2, 3].map(n => `<button data-step="${n}" class="${(S.step || 1) === n ? "on" : ""}" title="+ / − düğmeleri ${n} artırır / azaltır (grup gelince bir dokunuşta ${n} bilet)">${n}</button>`).join("")}</div>`;
+  $("#blkbar").innerHTML = `<span class="k">Yan yana boş:</span>${[2, 3, 4, 5, 6, 8].map(n => `<button data-blk="${n}" title="${n} kişilik yan yana boş koltuk seç (tekrar dokununca başka yer)" aria-label="${n} kişilik yan yana boş koltuk bul">${n}</button>`).join("")}`;
+  $$("#blkbar [data-blk]").forEach(b => b.onclick = () => pickBlock(+b.dataset.blk));
   $$("#allt [data-all]").forEach(b => b.onclick = () => { if (!S.sel.size) return toast("Önce koltuk seçin"); allType(b.dataset.all); });
   $$("#allt [data-step]").forEach(b => b.onclick = () => { S.step = +b.dataset.step; drawCounters(); drawRight(); });
 }
@@ -161,19 +196,51 @@ function drawRight() {
   else w.className = "swarn";
   $("#print").disabled = !(S.sel.size && n && S.time);
   $("#reprint").disabled = !SALES().length;
+  drawPay(); drawExch();
+}
+/** ödeme tipi: nakit / kart / havale (kapanış fişinde ayrılır) */
+const payOn = () => mod("pay") && ST().sale.pay !== false;
+function drawPay() {
+  const el = $("#paycard"); if (!el) return; el.style.display = payOn() ? "" : "none"; if (!payOn()) return;
+  if (!S.pay) S.pay = ST().sale.defaultPay || "nakit";
+  $("#payseg").innerHTML = Object.entries(MS.PAY).map(([k, l]) => `<button data-pay="${k}" class="${S.pay === k ? "on" : ""}" aria-pressed="${S.pay === k}">${l}</button>`).join("");
+  $$("#payseg button").forEach(b => b.onclick = () => { S.pay = b.dataset.pay; drawPay(); });
+}
+/** bilet değiştirme modu: eski bilet, fark */
+function drawExch() {
+  const el = $("#exbar"); if (!el) return;
+  if (!S.exch) { el.className = "exbar"; el.innerHTML = ""; return; }
+  const o = S.exch, d = total() - o.total;
+  el.className = "exbar on";
+  el.innerHTML = `<b>${ic("repeat")} Bilet değiştirme</b><div class="small">Eski bilet${o.no ? " #" + o.no : ""}: ${esc(o.hallName)} ${o.time}${o.bday !== today() ? " (" + dd(o.bday) + ")" : ""} · ${esc(o.seats.join(" "))} · ${money(o.total)}</div>
+    <div class="small">Yeni seansı ve koltukları seçin; bilet türleri korunur. Fiş basılınca eski bilet "değişim" olarak kapanır, koltukları boşalır.</div>
+    <div class="exd ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${S.sel.size ? (d > 0 ? `Müşteriden alınacak fark: <b>${money(d)}</b>` : d < 0 ? `Müşteriye iade edilecek fark: <b>${money(-d)}</b>` : "Fark yok") : "Yeni koltukları seçin"}</div>
+    <button class="btn sm" id="ex_x">Değiştirmekten vazgeç</button>`;
+  $("#ex_x").onclick = () => { S.exch = null; S.day = null; S.sel.clear(); resetCounts(); S.time = nextTime(); drawAll(); toast("Değiştirme iptal edildi; eski bilet aynen geçerli"); };
+}
+/** Satış Kayıt'tan: satılmış bileti başka seansa / koltuğa taşı */
+function startExchange(s) {
+  if (!s || s.refundedAt) return;
+  if (s.bday < today()) return toast("Geçmiş günün bileti değiştirilemez");
+  if (!hallById(s.hallId)) return toast("Bu biletin salonu artık yok");
+  S.exch = s; S.day = s.bday === today() ? null : s.bday; S.hall = s.hallId; S.time = s.time; S.tariff = null; S.sel.clear(); S.pay = s.pay || null; S.quote = undefined;
+  resetCounts(); go("satis"); toast("Bilet değiştirme: yeni seans ve koltukları seçin", 3500);
 }
 $("#markocc").onclick = () => { S.markOcc = !S.markOcc; $("#markocc").classList.toggle("on", S.markOcc); $("#markocc").setAttribute("aria-checked", String(S.markOcc)); };
 $("#markocc").onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("#markocc").click(); } };
-$("#newsale").onclick = () => { const had = S.davPend && S.dav; S.sel.clear(); resetCounts(); drawAll(); if (had) toast("Davetiye kullanılmadı, hakkı duruyor"); };
+$("#newsale").onclick = () => { const had = S.davPend && S.dav; if (S.exch) { S.exch = null; toast("Değiştirme iptal edildi"); } S.sel.clear(); S.blockN = 0; S.quote = undefined; resetCounts(); drawAll(); if (had) toast("Davetiye kullanılmadı, hakkı duruyor"); };
 
 /* ---------- fiş ---------- */
 function curReceipt() {
-  const f = curFilm();
-  return { hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: today() };
+  const f = curFilm(), a = ageNum(f);
+  if (S.quote === undefined) S.quote = randomReplik();          // önizlemede görülen replik basılır
+  return { hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: sday(),
+    no: (D.sales.seq || 0) + 1, pay: payOn() && total() > 0 ? S.pay || ST().sale.defaultPay || "nakit" : "", age: a ? a + "+" : "", quote: S.quote };
 }
-function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName }; return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode, s.extras), totalText: money(s.total), date: s.bday }; }
+function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName };
+  return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode, s.extras), totalText: money(s.total), date: s.bday, no: s.no, pay: s.pay || "", age: s.age || "" }; }
 const printReceipt = o => printDoc("seat", seatExcel(o), printDocHTML(seatReceipt(o)));
-$("#preview").onclick = () => { if (!S.time) return toast("Seans seçin"); showPreview(seatReceipt(curReceipt())); };
+$("#preview").onclick = () => { if (!S.time) return toast("Seans seçin"); showPreview(seatReceipt(curReceipt()), { requote: true }); };
 $("#reprint").onclick = async () => { const s = [...SALES()].reverse().find(x => !x.refundedAt); if (!s) return toast("Kayıtlı fiş yok"); if (await printReceipt(saleReceipt(s))) logAct("tekrar baskı", `${s.hallName} ${s.time} ${s.seats.join(" ")}`); };
 $("#print").onclick = async () => {
   const h = H();
@@ -187,7 +254,15 @@ $("#print").onclick = async () => {
     warn.push(`Davetiye ${t.code} yalnızca şu salonlarda geçerli: ${t.limit.halls.map(id => (hallById(id) || {}).name).join(", ")}.`); }
   if (!S.markOcc) warn.push(`"Yazdırınca koltukları dolu yap" kapalı: ${seatSort(h, S.sel).join(" ")} dolu işaretlenmeyecek.`);
   else if (ST().print.confirmOcc) warn.push(`${S.sel.size} koltuk dolu işaretlenecek: ${seatSort(h, S.sel).join(" ")}.`);
-  if (warn.length) return confirmBox(warn.join("\n") + "\n\nFiş basılsın mı?", () => doPrint(), { yes: "Evet, bas", cls: "dark" });
+  // satış kapanışı: seans başlayalı süre dolduysa
+  if (saleClosed(S.time)) { const l = lateBy(S.time);
+    if (ST().sale.allowLate === false) return toast(`Satış kapandı: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Ayarlar → Genel → Satış kuralları.`, 6000);
+    warn.push(`SATIŞ KAPANDI: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Yine de satılsın mı?`); }
+  const f = curFilm(), a = ageNum(f);
+  if (a && ST().sale.ageConfirm !== false && a >= (+ST().sale.ageMin || 13)) warn.push(`YAŞ SINIRI ${a}+: "${f.name}" — seyircilerin ${a} yaşından büyük olduğunu kontrol edin.`);
+  if (SAVE_FAIL) warn.push(`DİKKAT: kayıtlar son denemede yazılamadı (${SAVE_FAIL.err}). Bellek takılı mı? Satış kaydedilemeyebilir.`);
+  if (S.exch) { const d = total() - S.exch.total; warn.unshift(`Bilet değiştirme: eski bilet (${S.exch.hallName} ${S.exch.time} · ${S.exch.seats.join(" ")}) kapanır, yeni bilet basılır. ${d > 0 ? `Müşteriden ${money(d)} fark alın.` : d < 0 ? `Müşteriye ${money(-d)} iade edin.` : "Fark yok."}`); }
+  if (warn.length) return confirmBox(warn.join("\n") + "\n\nFiş basılsın mı?", () => doPrint(), { yes: saleClosed(S.time) ? "Yine de sat" : "Evet, bas", cls: "dark" });
   doPrint();
 };
 /* klavye kısayolları (satış ekranı): F1 fiş yazdır · F2 yeni · F3 seçimi temizle · F4 önizle · F5 son fiş */
@@ -198,13 +273,27 @@ document.addEventListener("keydown", e => {
   if (b && !$(b).disabled) $(b).click();
 });
 async function doPrint() {
-  const h = H(); $("#print").disabled = true; let ok = false; const o = curReceipt();
+  $("#print").disabled = true; let ok = false; const o = curReceipt();
   try { ok = await printReceipt(o); } finally { $("#print").disabled = false; }
-  if (!ok) { drawRight(); return; }
+  if (!ok) { drawRight(); printFail(doPrint); return; }
+  await recordSale(o);
+}
+/** fiş basıldıktan sonra satışı kaydeder (koltuklar, davetiye hakkı, değişim) */
+async function recordSale(o) {
+  const h = H();
   const tid = curTariff(), unit = {}; types().forEach(t => unit[t.id] = priceOf(tid, t.id));
   const counts = {}; types().forEach(t => { if (S.counts[t.id]) counts[t.id] = S.counts[t.id]; });
-  const sale = { id: uid("s"), at: new Date().toISOString(), bday: today(), okey: okey(), hallId: h.id, hallName: h.name, time: S.time, film: o.film, seats: seatSort(h, S.sel),
+  D.sales.seq = (D.sales.seq || 0) + 1;
+  const sale = { id: uid("s"), no: D.sales.seq, at: new Date().toISOString(), bday: sday(), okey: okey(), hallId: h.id, hallName: h.name, time: S.time, film: o.film, seats: seatSort(h, S.sel),
     counts, unit, dav: S.dav, davCode: S.davCode, tariff: tariffById(tid).name, total: total(), ...(() => { const ex = curExtras(); return ex.total ? { extras: ex.lines, extra: ex.total } : {}; })() };
+  if (o.pay) sale.pay = o.pay; if (o.age) sale.age = o.age;
+  if (S.exch) {                             // değişim: eski bilet kapanır, koltukları boşalır; yeni bilet ona bağlanır
+    const old = SALES().find(x => x.id === S.exch.id);
+    if (old && !old.refundedAt) { freeSeats(old); old.refundedAt = sale.at; old.refundReason = `Değişim → #${sale.no} ${h.name} ${S.time}${sale.bday !== today() ? " " + dd(sale.bday) : ""}`; old.exchangedTo = sale.id;
+      sale.exchangeOf = old.id; sale.exchangeFrom = old.total; if (!sale.pay && old.pay) sale.pay = old.pay;
+      logAct("değişim", `#${old.no || "?"} → #${sale.no} · fark ${money(sale.total - old.total)}`, { from: `${old.hallName} ${old.time} ${dd(old.bday)} ${old.seats.join(" ")} ${money(old.total)}`, to: `${h.name} ${S.time} ${dd(sale.bday)} ${sale.seats.join(" ")} ${money(sale.total)}` }); }
+    S.exch = null;
+  }
   SALES().push(sale);
   if (S.markOcc) { const oc = occSet(S.hall, S.time); S.sel.forEach(x => oc.add(x)); OCC()[okey()] = [...oc]; }
   if (S.davPend && S.dav) {                 // davetiye hakkı ancak fiş basılınca düşülür
@@ -213,14 +302,15 @@ async function doPrint() {
       sale.dav = n; await save("invites", true); logAct("davetiye", `Kullanıldı ${t.code} · ${n} kişi · ${h.name} ${S.time}${t.remaining ? ` (kalan ${t.remaining})` : ""}`); }
   }
   await save("sales", true);
-  S.sel.clear(); resetCounts(); drawAll();
+  S.sel.clear(); S.blockN = 0; S.quote = undefined; S.pay = null; resetCounts(); drawAll();
+  return sale;
 }
 const QUARTERS = []; for (let m = 9 * 60; m <= 23 * 60 + 45; m += 15) QUARTERS.push(fromMin(m)); for (let m = 0; m <= 2 * 60; m += 15) QUARTERS.push(fromMin(m));
 $("#othertime").onclick = () => {
-  const n = nowOrder(); $("#mq_t").textContent = "Başka seans saati seç (yalnızca bugün)";
-  $("#qg").innerHTML = QUARTERS.map(t => `<button class="${t === S.time ? "on" : ""} ${seansOrder(t) < n - 10 ? "past" : ""}">${t}</button>`).join("");
+  const n = nowOrder(); $("#mq_t").textContent = `Başka seans saati seç (${isToday() ? "bugün" : longDate(sday())})`;
+  $("#qg").innerHTML = QUARTERS.map(t => `<button class="${t === S.time ? "on" : ""} ${isToday() && seansOrder(t) < n - 10 ? "past" : ""}">${t}</button>`).join("");
   $$("#qg button").forEach(b => b.onclick = () => { S.time = b.textContent; (S.extraTimes[S.hall] = S.extraTimes[S.hall] || []).push(S.time); S.sel.clear(); resetCounts(true); $("#mq").classList.remove("on"); drawAll(); });
   $("#mq").classList.add("on");
 };
 $("#mqx").onclick = () => $("#mq").classList.remove("on");
-function drawAll() { if (!H()) S.hall = ST().halls[0] && ST().halls[0].id; drawSalons(); drawTimes(); drawDay(); drawMap(); drawRight(); drawPM(); }
+function drawAll() { if (!H()) S.hall = ST().halls[0] && ST().halls[0].id; drawSalons(); drawTimes(); drawDay(); drawMap(); drawRight(); drawPM(); drawProfSel(); }

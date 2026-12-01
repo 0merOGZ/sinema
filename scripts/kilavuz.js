@@ -54,7 +54,7 @@ async function step(name, code, opt) {
 /* örnek veriler (gerçek kişi / film adı içermez) */
 const SEED = `(async () => {
   closeModal();
-  const s = ST(); s.setupDone = true;
+  const s = ST(); s.setupDone = true; D.meta.host = "GISE-1";
   s.films = [{ id: "f1", name: "Gece Yolcuları", dur: 128, age: "13+" }, { id: "f2", name: "Kayıp Ada", dur: 105, age: "7+" }, { id: "f3", name: "Mavi Rüzgâr", dur: 96, age: "Genel" },
     { id: "f4", name: "Zaman Kapısı", dur: 141, age: "15+" }, { id: "f5", name: "Küçük Kahraman", dur: 88, age: "Genel" }];
   s.halls.forEach((h, i) => seansList(h.id).forEach((x, j) => { x.film = s.films[(i + j) % s.films.length].id; x.lang = j % 3 === 2 ? "Altyazılı" : "TR Dublaj"; }));
@@ -156,6 +156,44 @@ app.whenReady().then(async () => {
   await size(1280, 800);
   await step("menu_dar", `go("satis"); $("header").classList.add("navc"); $("#moreBtn").click();`);   // menü sığmadığında görünen hâl
   await js(`closeMore(); fitNav()`);
+  await size(1440, 900);
+
+  /* ---------- v4.3 ---------- */
+  await step("bugun", `go("bugun"); drawBugun();`);
+  await step("satis_ileri", `go("satis"); S.day = addDays(today(), 1); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[1].t; S.sel.clear(); resetCounts(); pickBlock(4); drawAll();`);
+  await js(`S.day = null; S.sel.clear(); resetCounts(); drawAll();`);
+  await step("fis_v43", `ST().ticket.show.pay = true; S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["F7", "F8"]); resetCounts(); S.pay = "kart"; drawAll(); showPreview(seatReceipt(curReceipt()), { requote: true })`, { el: "#mp .box", pad: 2 });
+  await js(`$("#mp").classList.remove("on"); ST().ticket.show.pay = false; S.sel.clear(); resetCounts(); drawAll();`);
+  await step("satis_degisim", `(() => { const s = SALES().filter(x => !x.refundedAt && x.bday === today() && x.seats.length >= 2).pop(); startExchange(s); const h = H(), occ = occSet(S.hall, S.time);
+    const free = hallRows(h).flatMap(r => r.cells.filter(Boolean)).map(c => c.id).filter(id => !occ.has(id) && !s.seats.includes(id)).slice(-s.seats.length); S.sel = new Set(free); drawAll(); })()`);
+  await js(`$("#ex_x").click()`);
+  await step("skayit_iade", `go("skayit"); KP = "today"; KQ = ""; drawRec(); (() => { const s = SALES().filter(x => !x.refundedAt && x.seats.length >= 3).pop() || SALES().filter(x => !x.refundedAt && x.seats.length >= 2).pop(); refundDialog(s);
+    const b = document.querySelector("#rf_s button:last-child"); if (b) b.click(); document.querySelector("#rf_c button").click(); })()`, { el: "#mg_box", pad: 2 });
+  await js(`closeModal()`);
+  await step("skayit_arama", `KP = "week"; KQ = "Salon 1"; $("#kq").value = KQ; drawRec();`);
+  await js(`KQ = ""; $("#kq").value = ""; drawRec();`);
+  await step("kapanis_fisi", `closeDialog()`, { el: "#mg_box", pad: 2 });
+  await js(`closeModal()`);
+  await step("seans_iadesi", `seansRefundDialog()`, { el: "#mg_box", pad: 2 });
+  await js(`closeModal()`);
+  await step("rapor_isi", `go("rapor"); RTAB = "pano"; PP = "d30"; drawRapor(); document.querySelector("#rp_pano table.heat").closest(".rgrid").scrollIntoView();`, { el: "#rp_pano .rgrid:has(table.heat)", pad: 6 });
+  await step("rapor_iade", `RTAB = "hazir"; drawRapor(); document.querySelector('[data-rp="iade"][data-o="pv"]').click()`);
+  await js(`closeModal()`);
+  await step("ayar_kurallar", `go("ayar"); ATAB = "genel"; drawSet(); document.getElementById("sk_c").closest(".sbox").scrollIntoView({ block: "start", inline: "nearest" }); document.documentElement.scrollLeft = 0; document.body.scrollLeft = 0;`);
+  await step("ayar_program", `go("ayar"); ATAB = "film"; ST().preShow = 15; AHALL = ST().halls[0].id; drawSet(); document.getElementById("sc_pre").closest(".sbox").scrollIntoView();`, { el: ".sbox:has(#sc_pre)", pad: 6 });
+  await js(`ST().preShow = 0; saveST();`);
+  await step("ayar_fis_goster", `go("ayar"); ATAB = "fis"; drawSet(); document.querySelector("[data-shw]").closest(".sbox").scrollIntoView();`, { el: ".sbox:has([data-shw])", pad: 6 });
+  await step("ayar_profiller", `(async () => { go("ayar"); ATAB = "yazdir"; ST().print.profiles = [{ id: "p1", name: "Gişe termal", printer: "", width: 7, method: "app", silent: true }, { id: "p2", name: "Yedek yazıcı", printer: "", width: 5, method: "app", silent: true }]; ST().print.profile = "p1";
+    drawSet(); await new Promise(r => setTimeout(r, 500)); document.getElementById("pf_box").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#pf_box)", pad: 6 });
+  await step("ayar_saglik", `(async () => { go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("bk_v").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#bk_v)", pad: 6 });
+  await step("ayar_denetim", `go("ayar"); ATAB = "gecmis"; drawSet();`);
+  await step("anons_ek", `go("anons"); anExtras().length || anExtras().push({ id: "k15", min: 15, active: true, file: "ek_k15", fileName: "film_15_dk_sonra.mp3" }); drawAnons();`, { el: "#anextra", pad: 6 });
+  { const bh = await js(`boardDoc(seansOrder("13:00"))`), bw = new BrowserWindow({ show: false, width: 1280, height: 720, webPreferences: { sandbox: true } });
+    try { await bw.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(bh)); await sleep(1300); fs.writeFileSync(path.join(IMG, "seans_panosu.png"), (await bw.webContents.capturePage()).toPNG()); console.log("görüntü: seans_panosu"); }
+    catch (e) { errors.push("seans_panosu: " + e.message); } finally { bw.destroy(); } }
+  await js(`go("satis")`);
+  // arayüzde beklenmeyen hata olduysa (Data\_hata\hata.log) duman testi başarısız
+  { const ef = path.join(TMP, "Data", "_hata", "hata.log"); if (fs.existsSync(ef)) { const t = fs.readFileSync(ef, "utf8").trim(); if (t) errors.push("hata günlüğü dolu:\n" + t.split("\n").slice(0, 12).join("\n")); } }
 
   // yeniden açılışta veri kaybı olmadığını doğrula (kapanış akışı + diskten okuma)
   const counts = await js(`({ s: SALES().length, i: D.invites.tickets.length })`);

@@ -26,7 +26,7 @@ Her sürümde iki dosya yayınlanır: tam paket (`Sinema_Bilet_v…_Windows.zip`
 
 Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
-## Özellikler (v4.2)
+## Özellikler (v4.3)
 
 | Alan | Neler var |
 |---|---|
@@ -44,6 +44,9 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Kayıt taşıma | İlk açılışta seçim: eski sürüm klasörüyle devam / v2 / başka konum / sıfırdan; önizleme ve veri sürümü ekranı; kayıtları başka konuma kaydet ve başka bilgisayarda al |
 | Rapor | Pano (ciro, bilet türleri, doluluk, en çok satan film ve seans, davetiye kullanımı, salon performansı), bu hafta / geçen hafta ve bu ay / geçen ay karşılaştırması; Günlük kapanış, Aylık özet, Davetiye kullanımı raporları (PDF / Excel / yazdır) |
 | Güncelleme | İnternetten indir ve kur (GitHub Releases, yalnızca basınca) ya da USB paketi; her güncellemede eski sürüm `Yedek\Surum`'a alınır, tek tıkla geri dönülür; sinemaya özel logo ve şablon korunur |
+| Gişe (v4.3) | Bugün ekranı ve uyarılar; ileri tarihli satış; satış kapanışı; yaş sınırı uyarısı; yan yana boş koltuk bulma; ödeme tipi (nakit / kart / havale); bilet değiştirme (fark hesabı); kısmi iade, seans iadesi, davetiye hakkını geri verme; kapanış fişi (gün / vardiya); fiş numarası, gelişmiş arama, sayfalama |
+| Program ve anons (v4.3) | Reklam + fragman süresi, çakışma kontrolü, program şablonları, programı / salon yerleşimini kopyalama; ek anonslar, film başlangıcına göre anons, ses testi; ikinci ekranda seans panosu |
+| Güvenilirlik (v4.3) | Kayıt yazılamazsa uyarı, yedek sağlığı, yedek doğrulama, geri yükleme önizlemesi, açılışta veri kontrolü, denetim kaydı (önce → sonra, bilgisayar), destek paketi; yazıcı profilleri, yazdırma hatasında tekrar dene; fişte görünecekler, İngilizce satır; dokunmatik mod; modüller; CSV |
 | Görünüm | Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu) |
 
 ## Proje yapısı
@@ -55,7 +58,7 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 │   ├── index.html, app.css
 │   ├── defaults.js       Genel şablon (örnek 5 salon, tarifeler, marka)
 │   ├── xlsx.js           Bağımlılıksız .xlsx üretici (fiş, davetiye, tablolar)
-│   ├── mantik/           Arayüzden bağımsız hesaplar (tarayıcıda <script>, testte require): tarih, koltuk, gorev, vizyon
+│   ├── mantik/           Arayüzden bağımsız hesaplar (tarayıcıda <script>, testte require): tarih, koltuk, gorev, vizyon, satis (yan yana koltuk, kısmi iade, kapanış, çakışma, ısı haritası), denetim (açılış veri kontrolü)
 │   ├── depo.js           Kayıt klasörü işlemleri: eski sürümü bulma, önizleme, içe / dışa aktarma
 │   ├── guncelle.js       Güncelleme paketi: doğrulama, kurulum, sürüme dönme
 │   ├── logo.png          Genel logo
@@ -107,8 +110,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v4.2.2
-git push origin v4.2.2
+git tag v4.3.0
+git push origin v4.3.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -120,6 +123,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v4.3.0:** Gişe operasyonları (ileri tarihli satış, satış kapanışı, yaş uyarısı, yan yana koltuk, ödeme tipi, bilet değiştirme, kısmi / seans iadesi, kapanış fişi, fiş no ve arama), Bugün ekranı, ısı haritası ve iade raporu, CSV, program şablonları ve çakışma kontrolü, ek anonslar, seans panosu, yedek sağlığı ve doğrulama, açılış veri kontrolü, denetim kaydı, destek paketi, yazıcı profilleri, fiş şablonu, dokunmatik mod, modüller.
 - **v4.2.2:** Ayarlar → Fiş & Mola'da düzenlenebilir replik havuzu (ara, ekle, sil, varsayılana dön); üst menüde yer oldukça bütün sekmeler, "Diğer" yalnızca sığmadığında.
 - **v4.2.1:** Koltuk fişinin altında rastgele kısa film repliği (100 replik, ayardan kapatılabilir); ilk açılış ekranındaki yeniden boyutlama hatası düzeltildi; zip'te `KURULUM.txt`.
 - **v4.2.0:** Satışta F1–F5 kısayolları, Adım 1/2/3, belirgin seçili koltuk, dolu koltuk ipucu, basmadan önce kontrol; panoda salon / film filtresi ve ortalama bilet; iade nedeni zorunlu; büyük koltuk modu; doluluk geçmişi, çift / kapalı koltuk, dolu + yataklı ve eksi ek ücret düzeltmeleri; Excel fişinde koltuk şekilleri; güncellemede SHA-256 ve öncesinde kayıt kopyası; hata günlüğü; yıl arşivi; test fişi paketi; görsel envanter V2; hesaplama kodu `src/mantik/` modüllerinde.
