@@ -1,8 +1,9 @@
 /* ===== v5.1: Ekran içerikleri — televizyon ve monitörler için video (MP4) / afiş (PNG, JPG) üretimi ===== */
 const EST = () => ST().studio;
 const ETPL = { dikey: ["Dikey film kartı", "Dikey monitör: ad, fragman, afiş, salon ve saatler; düzeni seçilebilir"], yatay: ["Yatay film", "Televizyon: afiş, fragman ve saatler yan yana"],
-  izgara: ["Fragman ızgarası", "Televizyon: 3 / 4 / 6 / 9 film; fragman, film kartı ya da afiş"], vitrin: ["Kaydırmalı vitrin", "Seçilen filmler sırayla yana kayarak gelir"] };
-const EFMT = { mp4: ["MP4 · uyumlu", "H.264, 30 kare/sn — çoğu TV ve USB oynatıcı"], mp4eski: ["MP4 · eski TV", "720p, en basit profil"], png: ["PNG", "durağan afiş"], jpg: ["JPG", "durağan afiş (TV fotoğraf gösterici)"] };
+  izgara: ["Fragman ızgarası", "Televizyon: 3 / 4 / 6 / 9 film; fragman, film kartı ya da afiş"], vitrin: ["Kaydırmalı vitrin", "Seçilen filmler sırayla yana kayarak gelir"],
+  program: ["Vizyon programı", "Metin odaklı: bütün filmler, salonlar ve saatler (Vizyon sekmesinden)"] };
+const EFMT = { mp4: ["MP4 · uyumlu", "H.264, 30 kare/sn — çoğu TV ve USB oynatıcı"], mp4eski: ["MP4 · eski TV", "720p, en basit profil"], png: ["PNG", "durağan afiş"], jpg: ["JPG", "durağan afiş (TV fotoğraf gösterici)"], pdf: ["PDF", "yazdırmak / paylaşmak için"] };
 const ELANGS = ["Dublaj", "Altyazılı", "Orijinal", "TR Dublaj", "3D Dublaj", "3D Altyazılı"];
 let EBUSY = false, EPV = null, ELIVE = null, EMF = null;
 const EOPEN = new Set();
@@ -13,7 +14,7 @@ const eSortT = ts => [...new Set((ts || []).map(normT).filter(Boolean))].sort((a
 /** program kaynağı: bu bilgisayarın programı ya da gişeden alınan dosya */
 function eProgram() {
   const E = EST(); if (E.src === "ext" && E.ext) return E.ext;
-  return { films: ST().films, halls: ST().halls.map(h => ({ id: h.id, name: h.name })), schedule: ST().schedule };
+  return { films: ST().films, halls: ST().halls.map(h => ({ id: h.id, name: h.name })), schedule: schedOf(today()) };
 }
 /** v5.0'daki tek satırlık "saatleri elle yaz" metni → salon satırları ("SALON 4 · DUBLAJ 11:00 15:30 / SALON 2 20:00") */
 function eMigrate() {
@@ -39,7 +40,7 @@ function eFilms() {
   return out;
 }
 const E_MEDIA = () => EST().media || (EST().media = {});
-const eKind = E => E.tpl === "dikey" || (E.tpl === "vitrin" && E.vdir === "dikey") ? "dikey" : "yatay";
+const eKind = E => E.tpl === "dikey" || ((E.tpl === "vitrin" || E.tpl === "program") && E.vdir === "dikey") ? "dikey" : "yatay";
 function eBrand() {
   const E = EST(), B = E.brand || {}, b = ST().brand;
   return { on: !!B.on, pos: B.pos || "alt", name: [b.cinema, b.branch].filter(Boolean).join(" · "), sub: B.sub || "", logo: B.logo ? medyaURL(B.logo) : (typeof LOGO !== "undefined" && LOGO) || D.meta.logo || "", white: B.white !== false };
@@ -47,11 +48,11 @@ function eBrand() {
 const eCfgFilm = f => ({ key: f.key, name: f.name, age: f.age, dur: f.dur, groups: f.groups, poster: medyaURL(f.m.poster), trailer: medyaURL(f.m.trailer), crop: f.m.crop, focus: f.m.focus ?? 30, fx: f.m.fx ?? 50 });
 function eCfg(over = {}) {
   eMigrate(); const E = EST(), all = eFilms(), sel = (E.films || []).map(k => all.find(f => f.key === k)).filter(Boolean);
-  const pool = E.tpl === "izgara" || E.tpl === "vitrin" ? (sel.length ? sel : all.filter(f => f.m.trailer || f.m.poster)) : [all.find(f => f.key === E.one) || all.find(f => f.m.trailer || f.m.poster) || all[0]].filter(Boolean);
+  const pool = E.tpl === "program" ? [] : E.tpl === "izgara" || E.tpl === "vitrin" ? (sel.length ? sel : all.filter(f => f.m.trailer || f.m.poster)) : [all.find(f => f.key === E.one) || all.find(f => f.m.trailer || f.m.poster) || all[0]].filter(Boolean);
   const fmt = over.fmt || E.fmt, rotOK = eKind(E) === "dikey";
   return { tpl: E.tpl, res: fmt === "mp4eski" ? "720" : E.res, rot: rotOK ? (E.rot === true ? "cw" : E.rot || "") : "", look: E.look, accent: E.accent, font: E.font || "Segoe UI", titleK: +E.titleK || 100,
     ratio: E.ratio || "169", cw: +E.cw || 0, ch: +E.ch || 0, safe: +E.safe || 0, vdir: E.vdir || "yatay", grid: +E.grid || 6, cell: E.cell || "fragman", empty: E.empty || "ortala", slide: +E.slide || 8,
-    posterFit: E.posterFit, trailerFit: E.trailerFit, lay: E.lay, brand: eBrand(), films: pool.map(eCfgFilm), ...over };
+    posterFit: E.posterFit, trailerFit: E.trailerFit, lay: E.lay, brand: eBrand(), films: pool.map(eCfgFilm), vz: E.tpl === "program" ? vzPoster(E) : null, ...over };
 }
 const pInfo = m => m && m.pinfo ? `${m.pinfo.w}×${m.pinfo.h} · ${EM.ratioName(m.pinfo.w, m.pinfo.h)} ${m.pinfo.h > m.pinfo.w * 1.05 ? "dikey" : m.pinfo.w > m.pinfo.h * 1.05 ? "yatay" : "kare"}` : "";
 const tInfo = m => { const i = m && m.info; return i && i.w ? `${i.w}×${i.h} · ${EM.ratioName(i.w, i.h)}${i.dur ? ` · ${Math.floor(i.dur / 60)}:${String(Math.round(i.dur % 60)).padStart(2, "0")}` : ""}` : ""; };
@@ -91,7 +92,7 @@ function drawEkran() {
      ${seg("ek_src", [["local", "Bu bilgisayar"], ["ext", E.ext ? `Alınan program (${dd(String(E.ext.at || "").slice(0, 10))})` : "Alınan program"]], E.src === "ext" && E.ext ? "ext" : "local")}
      <div class="row2 wrap" style="margin-top:8px"><button class="btn sm" id="ek_pex">${ic("download")}Programı dışa aktar</button><button class="btn sm" id="ek_pim">Program dosyası al…</button></div>
      <div class="row2 wrap" style="margin-top:6px"><button class="btn sm" id="ek_kex">${ic("archive")}Paket aktar (program + medya)…</button><button class="btn sm" id="ek_kim">Paket al…</button></div>
-     <div class="hint">Program dosyası yalnızca filmleri, salonları ve saatleri taşır (satış kayıtları gelmez). Paket, afiş ve fragman dosyalarıyla seans satırlarını da bir klasöre koyar: başka bilgisayara taşırken medya yeniden seçilmez.</div></div>
+     <div class="hint">Program dosyası filmleri, salonları, saatleri ve vizyon programlarını taşır (satış kayıtları gelmez). Paket, afiş ve fragman dosyalarıyla seans satırlarını da bir klasöre koyar: başka bilgisayara taşırken medya yeniden seçilmez.</div></div>
    <div class="card"><div class="lbl"><span>Filmler · afiş ve fragman</span><span class="small" id="ek_msz"></span></div><div id="ek_miss"></div>
      ${F.length ? F.map(f => { const m = f.m, inf = m.info || {}, low = inf.h && inf.h < (E.res === "720" ? 700 : 1000), open = EOPEN.has(f.key);
        const sched = f.groups.length ? f.groups.map(g => `${esc(g.hall)}${g.lang ? " · " + esc(g.lang) : ""}: ${g.times.join(" ")}`).join(" — ") : "Seans yok";
@@ -107,14 +108,15 @@ function drawEkran() {
        ${m.poster ? `<div class="ekm"><span class="small">Afiş odağı (dikey)</span><input type="range" min="0" max="100" value="${m.focus ?? 30}" data-efo="${esc(f.key)}" style="max-width:140px" aria-label="Afiş odağı"><span class="small">Önizlemede afişin üstüne tıklayıp sürükleyerek de ayarlanır.</span></div>` : ""}
        <div class="small"><b>${f.manual ? "Elle:" : "Programdan:"}</b> ${sched} · <a class="lnk" data-ero="${esc(f.key)}">${open ? "Kapat" : f.manual ? "Düzenle" : "Elle düzenle"}</a></div>
        ${open ? eRowsHTML(f) : ""}</div></div></div>`; }).join("")
-       : `<div class="small">Programda film yok. Ayarlar → Film & Seans'tan ekleyin ya da gişeden program dosyası alın.</div>`}</div>
+       : `<div class="small">Programda film yok. Vizyon sekmesinden ekleyin ya da gişeden program dosyası alın.</div>`}</div>
   </div>
   <div class="ekp">
    <div class="card"><div class="lbl"><span>Şablon</span></div>
-     <div class="seg" id="ek_tpl" style="grid-template-columns:repeat(4,1fr)">${Object.entries(ETPL).map(([k, [a, b]]) => `<button data-v="${k}" class="${E.tpl === k ? "on" : ""}">${a}<small>${b}</small></button>`).join("")}</div>
+     <div class="seg" id="ek_tpl" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${Object.entries(ETPL).map(([k, [a, b]]) => `<button data-v="${k}" class="${E.tpl === k ? "on" : ""}">${a}<small>${b}</small></button>`).join("")}</div>
      <div class="ekopts">
        ${E.tpl === "izgara" ? `<span>Film sayısı</span>${seg("ek_grid", [[3, "3"], [4, "4"], [6, "6"], [9, "9"]], E.grid)}<span>Hücrede</span>${seg("ek_cell", [["fragman", "Fragman"], ["kart", "Film kartı"], ["afis", "Afiş"]], E.cell || "fragman")}
          <span>Boş hücre</span>${seg("ek_emp", [["ortala", "Filmleri ortala"], ["logo", "Logo koy"], ["bos", "Boş bırak"]], E.empty || "ortala")}` : ""}
+       ${E.tpl === "program" ? eVzOpts(E, seg) : ""}
        ${E.tpl === "vitrin" ? `<span>Film başına</span>${seg("ek_sl", [[6, "6 sn"], [8, "8 sn"], [12, "12 sn"], [15, "15 sn"]], E.slide)}<span>Kart</span>${seg("ek_vd", [["yatay", "Yatay (TV)"], ["dikey", "Dikey (monitör)"]], E.vdir || "yatay")}` : `<span>Süre</span>${seg("ek_dur", [[15, "15 sn"], [30, "30 sn"], [60, "60 sn"], [120, "2 dk"]], E.dur)}`}
        <span>Çıktı</span>${seg("ek_fmt", Object.entries(EFMT).map(([k, [a]]) => [k, a]), E.fmt)}
        ${E.fmt !== "mp4eski" ? `<span>Çözünürlük</span>${seg("ek_res", [["1080", "1080p"], ["720", "720p"]], E.res)}` : ""}
@@ -128,7 +130,7 @@ function drawEkran() {
        <span title="Televizyon kenarları kesiyorsa içerik içeri alınır">Kenar payı</span>${seg("ek_safe", [[0, "Yok"], [3, "%3"], [5, "%5"]], +E.safe || 0)}
        <span>Afiş</span>${seg("ek_pf", [["sigdir", "Sığdır"], ["doldur", "Doldur"]], E.posterFit)}<span>Fragman</span>${seg("ek_tf", [["doldur", "Doldur"], ["sigdir", "Sığdır"]], E.trailerFit)}</div>
      <div class="hint">Sığdır: görüntünün tamamı görünür, boş kenarlar aynı görüntünün bulanık hâliyle dolar. Doldur: kutuyu doldurur, taşan kenar kesilir (afişte odakla). Görüntü hiçbir zaman sündürülmez. Bahnschrift dar harflidir; saatler için uygundur.</div></div>
-   ${E.tpl !== "izgara" ? `<div class="card"><div class="lbl"><span>Kart düzeni (${kind === "dikey" ? "dikey" : "yatay"})</span></div>${eLayHTML(E)}</div>` : ""}
+   ${E.tpl !== "izgara" && E.tpl !== "program" ? `<div class="card"><div class="lbl"><span>Kart düzeni (${kind === "dikey" ? "dikey" : "yatay"})</span></div>${eLayHTML(E)}</div>` : ""}
    <div class="card"><div class="lbl"><span>Sinema kimliği</span></div>
      <div class="ekopts"><label><input type="checkbox" id="ek_bon" ${B.on ? "checked" : ""}> Kimlik bandı (logo, sinema adı, alt başlık)</label>${B.on ? `<span>Yeri</span>${seg("ek_bpos", [["ust", "Üstte"], ["alt", "Altta"]], B.pos || "alt")}` : ""}
        <span>Alt başlık</span><input id="ek_bsub" value="${esc(B.sub || "")}" placeholder="ör. İyi seyirler · www…" maxlength="60" style="max-width:260px">
@@ -149,7 +151,9 @@ function drawEkran() {
   pick("#ek_cell", v => { E.cell = v; }); pick("#ek_emp", v => { E.empty = v; }); pick("#ek_vd", v => { E.vdir = v; if (v !== "dikey") E.rot = ""; });
   pick("#ek_fmt", v => { E.fmt = v; }); pick("#ek_res", v => { E.res = v; }); pick("#ek_look", v => { E.look = v; }); pick("#ek_pf", v => { E.posterFit = v; }); pick("#ek_tf", v => { E.trailerFit = v; });
   pick("#ek_rot", v => { E.rot = v; }); pick("#ek_rat", v => { E.ratio = v; if (v === "ozel" && !E.cw) { E.cw = kind === "dikey" ? 1200 : 1920; E.ch = kind === "dikey" ? 1920 : 1200; } }); pick("#ek_safe", v => { E.safe = +v; });
-  pick("#ek_bpos", v => { B.pos = v; });
+  pick("#ek_bpos", v => { B.pos = v; }); pick("#ek_vzm", v => { E.vzDay = v; });
+  if ($("#ek_vzp")) $("#ek_vzp").onchange = e => save1(() => { E.vzProg = e.target.value; }); if ($("#ek_vzd")) $("#ek_vzd").onchange = e => save1(() => { E.vzD = e.target.value; });
+  if ($("#ek_vzo")) $("#ek_vzo").onclick = () => { VZT = "program"; if (E.vzProg) VZP = E.vzProg; go("vizyon"); };
   pick("#ek_lp", v => { const p = EM.PRESETS[kind].find(x => x[0] === v); if (p) { E.lay[kind] = clone(p[2]); E.layP[kind] = v; } });
   const num = (sel, fn) => { const el = $(sel); if (el) el.onchange = () => save1(() => fn(el.value)); };
   num("#ek_cw", v => { E.cw = Math.max(320, Math.min(3840, Math.round(+v / 2) * 2 || 1200)); }); num("#ek_ch", v => { E.ch = Math.max(320, Math.min(3840, Math.round(+v / 2) * 2 || 1920)); });
@@ -196,7 +200,7 @@ function drawEkran() {
   $("#ek_med").onclick = () => window.db.mediaOpen();
   $("#ek_pex").onclick = async () => { const r = await window.db.progExport(eProgExport()); if (r && r.ok) toast("Program kaydedildi"); };
   $("#ek_pim").onclick = async () => { const r = await window.db.progImport(); if (!r) return; if (!r.ok) return toast(r.err, 5000);
-    E.ext = { films: r.data.films || [], halls: r.data.halls || [], schedule: r.data.schedule || {}, at: r.data.at, from: r.data.from || "", file: r.file }; E.src = "ext"; saveST(); logAct("ekran", `Program dosyası alındı: ${r.file}`); toast(`${E.ext.films.length} film, ${E.ext.halls.length} salon alındı`); drawEkran(); };
+    E.ext = { films: r.data.films || [], halls: r.data.halls || [], schedule: r.data.schedule || {}, vizyon: r.data.vizyon || null, at: r.data.at, from: r.data.from || "", file: r.file }; E.src = "ext"; saveST(); logAct("ekran", `Program dosyası alındı: ${r.file}`); toast(`${E.ext.films.length} film, ${E.ext.halls.length} salon alındı`); drawEkran(); };
   $("#ek_kex").onclick = ePackExport; $("#ek_kim").onclick = ePackImport;
   $("#ek_odc").onclick = async () => { const d = await window.db.outDir(); if (d) save1(() => { E.outDir = d; }); };
   if ($("#ek_odr")) $("#ek_odr").onclick = () => save1(() => { E.outDir = ""; });
@@ -222,7 +226,8 @@ async function eMediaCheck(F) {
   box.innerHTML = parts.length ? `<div class="banner ${lost.length ? "warn" : ""}" style="margin-bottom:8px">${parts.join(" · ")}</div>` : "";
 }
 const eProgExport = () => ({ kind: "sinema-program", v: 1, at: new Date().toISOString(), from: [ST().brand.cinema, ST().brand.branch].filter(Boolean).join(" "),
-  films: ST().films.map(f => ({ id: f.id, name: f.name, age: f.age || "", dur: f.dur || 0 })), halls: ST().halls.map(h => ({ id: h.id, name: h.name })), schedule: ST().schedule });
+  films: ST().films.map(f => ({ id: f.id, name: f.name, age: f.age || "", dur: f.dur || 0, format: f.format || "", lang: f.lang || "" })), halls: ST().halls.map(h => ({ id: h.id, name: h.name })), schedule: schedOf(today()),
+  vizyon: VZD().progs.filter(p => p.b >= addDays(today(), -14)).map(p => ({ id: p.id, a: p.a, b: p.b, active: !!p.active, lateDays: p.lateDays, films: p.films, rows: p.rows })) });
 /** paket: program + afiş/fragman dosyaları + seans satırları + odak/kırpma ayarları → bir klasör */
 async function ePackExport() {
   const E = EST(), M = E_MEDIA(), media = {}, names = [];
@@ -237,7 +242,7 @@ async function ePackExport() {
 async function ePackImport() {
   const r = await window.db.pkgImport(); if (!r) return; if (!r.ok) return toast(r.err, 6000);
   const E = EST(), d = r.data, P = d.program || {}, M = E_MEDIA(), got = new Set(r.have || []);
-  E.ext = { films: P.films || [], halls: P.halls || [], schedule: P.schedule || {}, at: P.at || d.at, from: P.from || "", file: r.dir }; E.src = "ext";
+  E.ext = { films: P.films || [], halls: P.halls || [], schedule: P.schedule || {}, vizyon: P.vizyon || null, at: P.at || d.at, from: P.from || "", file: r.dir }; E.src = "ext";
   let n = 0; for (const [k, m] of Object.entries(d.media || {})) { const x = { ...(M[k] || {}), ...m }; if (m.poster && !got.has(m.poster.name)) delete x.poster; if (m.trailer && !got.has(m.trailer.name)) delete x.trailer; if (x.poster || x.trailer) { M[k] = x; n++; } }
   E.rows = { ...(E.rows || {}), ...(d.rows || {}) }; if (d.brand && d.brand.logo && got.has(d.brand.logo.name)) E.brand = { ...E.brand, logo: d.brand.logo };
   saveST(); logAct("ekran", `Paket alındı: ${r.dir} · ${n} filmin medyası`);
@@ -275,7 +280,7 @@ function eWarn(cfg, S) {
 /** önizleme: oynatmadan durağan kare ya da canlı oynatma; afiş üstünde sürükleyerek odak */
 async function ePreview(live) {
   if (EPV) { EPV.stopped = true; if (EPV.S) EPV.S.stop(); EPV = null; }
-  const box = $("#ek_pv"); if (!box) return; const cfg = eCfg(); if (!cfg.films.length) { box.innerHTML = `<div class="small c" style="padding:30px">Film seçin ve afiş / fragman ekleyin.</div>`; $("#ek_warn").innerHTML = ""; return; }
+  const box = $("#ek_pv"); if (!box) return; const cfg = eCfg(); if (!(cfg.films.length || (cfg.vz && cfg.vz.films.length))) { box.innerHTML = `<div class="small c" style="padding:30px">${cfg.tpl === "program" ? "Vizyon sekmesinde program oluşturun ve seans girin." : "Film seçin ve afiş / fragman ekleyin."}</div>`; $("#ek_warn").innerHTML = ""; return; }
   const me = EPV = { live, stopped: false }; box.innerHTML = `<div class="small c" style="padding:30px">Hazırlanıyor…</div>`;
   const S = me.S = await EM.scene(cfg, eHost()); if (me.stopped) return S.stop();
   const d = S.dims, cv = S.canvas; box.innerHTML = ""; box.appendChild(cv); cv.style.cssText = `width:100%;max-height:520px;object-fit:contain;background:#000;display:block;aspect-ratio:${d.W}/${d.H}`;
@@ -354,19 +359,19 @@ async function eImage(cfg, fmt) {
     const b = await new Promise(r => S.canvas.toBlob(r, fmt === "jpg" ? "image/jpeg" : "image/png", .92)); return { data: new Uint8Array(await b.arrayBuffer()), d: S.dims }; } finally { S.stop(); }
 }
 const eDur = cfg => cfg.tpl === "vitrin" ? Math.max(1, cfg.films.length) * (+cfg.slide || 8) : +EST().dur || 30;
-const eName = (cfg, ext) => `${ETPL[cfg.tpl][0].replace(/\s+/g, "_")}_${cfg.tpl === "izgara" || cfg.tpl === "vitrin" ? cfg.films.length + "_film" : (cfg.films[0] || {}).name || "film"}_${EM.dims(cfg).W}x${EM.dims(cfg).H}.${ext}`;
+const eName = (cfg, ext) => cfg.tpl === "program" ? `Vizyon_programi_${((cfg.vz || {}).label || "").replace(/[^\wğüşıöçĞÜŞİÖÇ]+/g, "_")}_${EM.dims(cfg).W}x${EM.dims(cfg).H}.${ext}` : `${ETPL[cfg.tpl][0].replace(/\s+/g, "_")}_${cfg.tpl === "izgara" || cfg.tpl === "vitrin" ? cfg.films.length + "_film" : (cfg.films[0] || {}).name || "film"}_${EM.dims(cfg).W}x${EM.dims(cfg).H}.${ext}`;
 async function eProduce(cfgs) {
-  if (EBUSY) return; cfgs = cfgs.filter(c => c.films.length); if (!cfgs.length) return toast("Film seçin ve afiş / fragman ekleyin");
+  if (EBUSY) return; cfgs = cfgs.filter(c => (c.films.length || (c.vz && c.vz.films.length))); if (!cfgs.length) return toast(EST().tpl === "program" ? "Vizyon programında seans yok (Vizyon sekmesi)" : "Film seçin ve afiş / fragman ekleyin");
   const fmt = EST().fmt, video = fmt.startsWith("mp4");
   if (video && typeof VideoEncoder === "undefined") return toast("Bu bilgisayarda video kodlayıcı yok; PNG / JPG seçin", 5000);
   if (EPV) { EPV.stopped = true; if (EPV.S) EPV.S.stop(); EPV = null; }
   EBUSY = true; const cancel = { on: false }, box = $("#ek_prog"), files = [];
   const prog = (k, msg, n) => { if (!box) return; box.innerHTML = `<div class="ekbar" role="progressbar" aria-valuenow="${Math.round(k * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(k * 100)}%"></i></div><div class="inl small" style="margin-top:6px"><span>${n || ""} ${esc(msg || "")}</span><span style="flex:1"></span><button class="btn sm" id="ek_cx">İptal</button></div>`; const c = $("#ek_cx"); if (c) c.onclick = () => { cancel.on = true; }; };
   try {
-    for (let i = 0; i < cfgs.length; i++) { const cfg = cfgs[i], tag = cfgs.length > 1 ? `(${i + 1}/${cfgs.length}) ${cfg.films[0].name}:` : "";
+    for (let i = 0; i < cfgs.length; i++) { const cfg = cfgs[i], tag = cfgs.length > 1 ? `(${i + 1}/${cfgs.length}) ${(cfg.films[0] || {}).name || ""}:` : "";
       prog(0, "hazırlanıyor", tag);
-      const r = video ? await eVideo(cfg, eDur(cfg), (k, m) => prog(k, m, tag), cancel) : await eImage(cfg, fmt);
-      const w = await window.db.outWrite(EST().outDir || "", eName(cfg, video ? "mp4" : fmt), r.data, i === cfgs.length - 1);
+      const r = video ? await eVideo(cfg, eDur(cfg), (k, m) => prog(k, m, tag), cancel) : await eImage(cfg, fmt === "pdf" ? "jpg" : fmt);
+      const w = fmt === "pdf" ? await ePdf(r, eName(cfg, "pdf").replace(/\.pdf$/, "")) : await window.db.outWrite(EST().outDir || "", eName(cfg, video ? "mp4" : fmt), r.data, i === cfgs.length - 1);
       if (!w.ok) throw new Error(`Dosya yazılamadı (${w.err}). Seçilen klasör / USB bellek takılı ve yazılabilir mi, yer var mı kontrol edin.`); files.push(w.file);
       if (r.slow) toast("Bilgisayar gerçek zamana yetişemedi; bazı kareler tekrarlandı. 720p deneyin.", 6000); }
     logAct("ekran", `${files.length} dosya üretildi: ${files.map(f => f.split(/[\\/]/).pop()).join(", ")}`);
@@ -377,7 +382,7 @@ async function eProduce(cfgs) {
 }
 /** canlı ekran: PC'ye bağlı ikinci monitörde video üretmeden oynatır; saatler dakikada bir yenilenir */
 async function eLive() {
-  const cfg = eCfg(); if (!cfg.films.length) return toast("Film seçin");
+  const cfg = eCfg(); if (!(cfg.films.length || (cfg.vz && cfg.vz.films.length))) return toast(cfg.tpl === "program" ? "Vizyon programında seans yok" : "Film seçin");
   const r = await window.db.liveOpen(cfg); toast(r.ext ? "Canlı ekran ikinci monitörde açıldı (Esc: tam ekrandan çık)" : "İkinci monitör yok; pencere bu ekranda açıldı (F11: tam ekran)", 5000);
   clearInterval(ELIVE); ELIVE = setInterval(async () => { if (!(await window.db.liveIsOpen())) return clearInterval(ELIVE); window.db.liveUpdate(eCfg()); }, 60000);
 }
@@ -397,4 +402,22 @@ async function eSysTest() {
       <div class="small">1080p kodlama: <b>${a ? a.fps + " kare/sn" : "yok"}</b> · 720p: <b>${b ? b.fps + " kare/sn" : "yok"}</b> (gerçek zaman için 30 kare/sn + fragman çözme payı gerekir)</div><div style="margin-top:6px"><b>Öneri:</b> ${rec}</div></div>`;
     logAct("ekran", `Sistem testi: 1080p ${a ? a.fps : 0} kare/sn, 720p ${b ? b.fps : 0} kare/sn`);
   } catch (e) { box.innerHTML = `<div class="small warn">Test yapılamadı: ${esc(e.message || e)}</div>`; } finally { EBUSY = false; }
+}
+/* ---------- v5.3: vizyon programı şablonu ve PDF ---------- */
+function eVzOpts(E, seg) {
+  const ext = E.src === "ext" && E.ext && E.ext.vizyon, L = ext ? [...E.ext.vizyon].sort((a, b) => b.a.localeCompare(a.a)) : vzProgs(), v = vzPoster(E), cur = v ? v.id : "";
+  if (!L.length) return `<span>Program</span><span class="small">Vizyon programı yok. <a class="lnk" id="ek_vzo">Vizyon sekmesini aç</a></span>`;
+  const p = L.find(x => x.id === cur) || L[0], days = []; for (let d = p.a; d <= p.b && days.length < 31; d = addDays(d, 1)) days.push(d);
+  return `<span>Program</span><span class="inl"><select id="ek_vzp" style="max-width:240px">${L.slice(0, 30).map(x => `<option value="${x.id}" ${x.id === cur ? "selected" : ""}>${esc(vzShort(x))} ${x.a.slice(0, 4)}${x.active ? " · satışta" : ""}</option>`).join("")}</select>${ext ? "" : `<a class="lnk" id="ek_vzo">Düzenle</a>`}</span>
+    <span>Gösterim</span>${seg("ek_vzm", [["hafta", "Bütün program"], ["gun", "Tek gün"]], E.vzDay === "gun" ? "gun" : "hafta")}
+    ${E.vzDay === "gun" ? `<span>Gün</span><select id="ek_vzd" style="max-width:240px">${days.map(d => `<option value="${d}" ${(E.vzD && MV.covers(p, E.vzD) ? E.vzD : MV.covers(p, today()) ? today() : p.a) === d ? "selected" : ""}>${esc(longDate(d))}</option>`).join("")}</select>` : ""}
+    <span>Yön</span>${seg("ek_vd", [["yatay", "Yatay (TV)"], ["dikey", "Dikey (monitör)"]], E.vdir || "yatay")}
+    <span class="small" style="grid-column:1/-1">Filmler, salonlar ve saatler Vizyon sekmesindeki programdan gelir; afiş / fragman gerekmez. Bütün programda gece seansları * ile işaretlenir.</span>`;
+}
+/** durağan görüntüyü tam sayfa PDF yapar (sayfa en boy oranı görüntüyle aynı) */
+async function ePdf(r, label) {
+  const W = r.d.W, H = r.d.H, wmm = W >= H ? 297 : 210, hmm = Math.round(wmm * H / W * 10) / 10;
+  let bin = ""; const u = r.data; for (let i = 0; i < u.length; i += 32768) bin += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${wmm}mm ${hmm}mm;margin:0}html,body{margin:0}img{width:${wmm}mm;height:${hmm}mm;display:block}</style></head><body><img src="data:image/jpeg;base64,${btoa(bin)}"></body></html>`;
+  return window.db.signPdf(html, label, EST().outDir || "");
 }

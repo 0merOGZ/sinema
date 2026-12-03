@@ -86,6 +86,7 @@ function inventoryBox(inv, arc, er) {
     ["Görev listeleri", (T.lists || []).length, fz("tasks"), span((T.lists || []).flatMap(L => [L.from, L.to])), DEL_CATS.lists.why, "Data\\tasks.json", "lists"],
     ["Personel", (T.staff || []).length, "tasks.json içinde", "—", "Görev dağıtımı için ad ve grup. Ayarlar → Görevler'den çıkarılır.", "Data\\tasks.json", ""],
     ["Notlar", Object.keys(D.notes || {}).length, fz("notes"), span(Object.keys(D.notes || {}).filter(k => k.startsWith("G:")).map(k => k.slice(2))), "Gün ve seans notları.", "Data\\notes.json", ""],
+    ["Vizyon programları", VZD().progs.length, fz("vizyon"), span(VZD().progs.flatMap(p => [p.a, p.b])), "Haftalık / tek günlük vizyon: filmler, salonlar, seanslar, dosya işaretleri ve vardiya notları.", "Data\\vizyon.json", ""],
     ["İşlem geçmişi", (D.log || []).length, fz("log"), span((D.log || []).map(l => String(l.at || "").slice(0, 10))), "Kim, ne zaman, ne yaptı. Denetim için silinemez; 8000 kaydı geçince en eskiler kendiliğinden çıkar.", "Data\\log.json", ""],
     ["Ayarlar", "—", fz("settings"), "—", "Salonlar, fiyatlar, filmler, yazıcı ve ekran ayarları.", "Data\\settings.json", ""],
     ["Arşiv (geçmiş yıllar)", `${arc.reduce((x, y) => x + y.n, 0)} satış · ${arc.length} yıl`, kb(inv.arsiv ? inv.arsiv.size : 0), arc.length ? arc.map(y => y.year).sort().join(", ") : "—", "Arşivlenmiş yılların satışları. Bu ekrandan geri alınabilir.", "Data\\Arsiv", ""],

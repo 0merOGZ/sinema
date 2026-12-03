@@ -118,8 +118,24 @@ const stairsText = h => h.stairs === "B" ? "Merdivenler her iki taraftadır" : `
 
 /* ---------- film / seans ---------- */
 const filmById = id => ST().films.find(f => f.id === id);
-const seansList = hid => ST().schedule[hid] || (ST().schedule[hid] = []);
-const seansOf = (hid, t) => seansList(hid).find(x => x.t === t);
+/* v5.3: vizyon programı. Satışa aktarılmış ve günü kapsayan program varsa seanslar ondan gelir; yoksa sabit program (ST().schedule) */
+const VZD = () => D.vizyon || (D.vizyon = { progs: [] });
+let VZC = {};
+const vizChanged = () => { VZC = {}; };
+const vizActive = d => MV.progFor(VZD().progs, d || today());
+/** günün programı { salonId: [{ t, film, lang }] } ya da null (vizyon yok) */
+function vizDay(d) {
+  if (d in VZC) return VZC[d]; const p = vizActive(d), bh = (D.settings && D.settings.businessDayHour) ?? 4;
+  return VZC[d] = p ? MV.daySchedule(p, d, id => { const f = filmById(id); return f && f.lang || ""; }, bh) : null;
+}
+/** seans listesi; gün verilmezse satış ekranındaki gün (ileri tarihli satış) */
+const schedDay = () => typeof sday === "function" && typeof S !== "undefined" ? sday() : today();
+const seansList = (hid, d) => { const v = vizDay(d || schedDay()); if (v) return v[hid] || []; return ST().schedule[hid] || (ST().schedule[hid] = []); };
+const seansOf = (hid, t, d) => seansList(hid, d).find(x => x.t === t);
+/** haftalık liste için: verilen günlerin seansları birleşik (d: ilk görüldüğü gün) */
+function seansWeek(hid, days) { const m = new Map(); for (const d of days) for (const x of seansList(hid, d)) if (!m.has(x.t)) m.set(x.t, { ...x, d }); return [...m.values()].sort((a, b) => seansOrder(a.t) - seansOrder(b.t)); }
+/** o günün bütün salonları: { salonId: [...] } */
+const schedOf = d => { const v = vizDay(d || today()); if (v) return v; const o = {}; for (const h of ST().halls) o[h.id] = ST().schedule[h.id] || []; return o; };
 function filmLabel(f, withDur = true) { if (!f) return ""; return f.name + (withDur && f.dur ? ` (${f.dur} dk)` : ""); }
 function molaText(t) {
   const m = ST().mola; if (!m.on || !m.show) return "";
@@ -127,7 +143,7 @@ function molaText(t) {
   return `Filmde ${m.min} dakika mola vardır.` + (m.noMolaAfter ? `\n${m.noMolaAfter} ve sonraki seanslarda mola yoktur.` : "");
 }
 const hasMola = t => { const m = ST().mola; return m.on && !(m.noMolaAfter && seansOrder(t) >= seansOrder(m.noMolaAfter)); };
-function seansEnd(hid, t) { const s = seansOf(hid, t), f = s && filmById(s.film); if (!f || !f.dur) return null; return fromMin(toMin(t) + (+f.dur) + (hasMola(t) ? +ST().mola.min : 0)); }
+function seansEnd(hid, t, d) { const s = seansOf(hid, t, d), f = s && filmById(s.film); if (!f || !f.dur) return null; return fromMin(toMin(t) + (+f.dur) + (hasMola(t) ? +ST().mola.min : 0)); }
 
 /* ---------- fiyat ---------- */
 const tariffById = id => ST().tariffs.find(t => t.id === id) || ST().tariffs[0];

@@ -26,5 +26,81 @@
     }
     return out;
   }
-  return { parseVizyon };
+
+  /* ---------- v5.3: vizyon programı (Cuma–Perşembe ya da tek gün) ----------
+     prog = { id, a, b (ymd), active, lateDays: [5, 6] (0 = Pazar), notes,
+              films: [{ f (film id), week, files: [hallId] }],
+              rows: [{ id, hall, f, lang, times: [], late: [] }] }   late: yalnızca lateDays günlerinde (ör. Cuma–Cumartesi gece seansı) */
+  const { addDays, dow, seansOrder } = TT;
+  const FRI = 5, LATE_DEF = [5, 6];
+  /** verilen günden önceki (ya da aynı) Cuma: vizyon haftasının ilk günü */
+  const fridayOf = d => addDays(d, -((dow(d) - FRI + 7) % 7));
+  const covers = (p, d) => !!p && p.a <= d && d <= p.b;
+  const span = p => Math.round((new Date(p.b + "T12:00") - new Date(p.a + "T12:00")) / 864e5);
+  /** o gün satışta olan program: kapsayan aktif programlardan en kısası (tek günlük program haftalığı ezer), eşitse en son kaydedilen */
+  function progFor(progs, d) {
+    const L = (progs || []).filter(p => p.active && covers(p, d));
+    L.sort((x, y) => span(x) - span(y) || String(y.upd || y.at || "").localeCompare(String(x.upd || x.at || "")));
+    return L[0] || null;
+  }
+  const isLate = (p, d) => (p.lateDays || LATE_DEF).includes(dow(d));
+  /** satırın o günkü saatleri (gece seansı yalnızca seçili günlerde), sıralı ve tekrarsız */
+  function rowTimes(p, r, d, hour = 4) {
+    const ts = [...(r.times || []), ...(d == null || isLate(p, d) ? r.late || [] : [])];
+    return [...new Set(ts.filter(Boolean))].sort((a, b) => seansOrder(a, hour) - seansOrder(b, hour));
+  }
+  /** günün seans programı: { salonId: [{ t, film, lang }] } (eski ST().schedule biçimi) */
+  function daySchedule(p, d, filmLang = () => "", hour = 4) {
+    const out = {};
+    for (const r of p.rows || []) { if (!r.hall) continue; const L = out[r.hall] = out[r.hall] || [];
+      for (const t of rowTimes(p, r, d, hour)) { const x = L.find(s => s.t === t); const v = { t, film: r.f || "", lang: r.lang || filmLang(r.f) || "" }; if (x) Object.assign(x, v); else L.push(v); } }
+    for (const k of Object.keys(out)) out[k].sort((a, b) => seansOrder(a.t, hour) - seansOrder(b.t, hour));
+    return out;
+  }
+  /** önceki programdan filmler: hafta bir artar, dosya işaretleri kalır; withRows ise salon ve seanslar da gelir */
+  function copyFrom(prev, withRows, newId) {
+    const films = (prev.films || []).map(x => ({ f: x.f, week: (+x.week || 0) + 1, files: [...(x.files || [])] }));
+    const rows = withRows ? (prev.rows || []).map(r => ({ ...r, id: newId(), times: [...(r.times || [])], late: [...(r.late || [])] })) : [];
+    return { films, rows };
+  }
+  /** kontroller: çakışma (salon hazır değilken başlayan seans), dosyası işaretlenmemiş salon, saatsiz satır, programda olmayan film.
+      info(filmId, t) → { pre, dur, mola, clean } ya da null */
+  function checks(p, info, hour = 4) {
+    const out = [], order = t => seansOrder(t, hour), F = new Map((p.films || []).map(x => [x.f, x]));
+    for (const r of p.rows || []) {
+      if (!r.hall) out.push({ k: "salon", row: r.id, msg: "salon seçilmemiş" });
+      if (!r.f) out.push({ k: "film", row: r.id, msg: "film seçilmemiş" });
+      else if (!F.has(r.f)) out.push({ k: "film", row: r.id, msg: "film programın film listesinde yok" });
+      if (!(r.times || []).length && !(r.late || []).length) out.push({ k: "saat", row: r.id, msg: "seans saati yok" });
+      if (r.f && r.hall && F.has(r.f) && !(F.get(r.f).files || []).includes(r.hall)) out.push({ k: "dosya", row: r.id, hall: r.hall, f: r.f, msg: "bu salonda filmin dosyası işaretli değil" });
+    }
+    // çakışma: normal gün ve gece seanslı gün ayrı ayrı (aynı uyarı bir kez)
+    const seen = new Set();
+    for (const late of [false, true]) {
+      const by = {}; for (const r of p.rows || []) { if (!r.hall) continue; const ts = [...(r.times || []), ...(late ? r.late || [] : [])];
+        for (const t of ts) (by[r.hall] = by[r.hall] || []).push({ t, f: r.f, row: r.id }); }
+      for (const [hall, L] of Object.entries(by)) {
+        L.sort((a, b) => order(a.t) - order(b.t));
+        L.forEach((s, i) => { const nx = L[i + 1]; if (!nx) return; const k = `${hall}|${s.t}|${nx.t}`; if (seen.has(k)) return;
+          if (nx.t === s.t) { seen.add(k); out.push({ k: "cakisma", row: nx.row, hall, t: nx.t, msg: `${s.t} saati iki kez girilmiş` }); return; }
+          const x = info(s.f, s.t); if (!x) return; const ready = order(s.t) + x.pre + x.dur + x.mola + x.clean;
+          if (order(nx.t) < ready) { seen.add(k); out.push({ k: "cakisma", row: nx.row, hall, t: nx.t, prev: s.t, ready: ready % 1440, msg: `${nx.t} seansı erken: ${s.t} seansından sonra salon ${String(Math.floor((ready % 1440) / 60)).padStart(2, "0")}:${String(ready % 60).padStart(2, "0")}'de hazır${late ? " (gece seanslı gün)" : ""}` }); } });
+      }
+    }
+    return out;
+  }
+  /** afiş / ekran için: film başına salon satırları; d verilirse o günün saatleri, verilmezse gece seansları ayrı (late) */
+  function posterRows(p, d, hour = 4) {
+    const out = [];
+    for (const x of p.films || []) {
+      const groups = [];
+      for (const r of p.rows || []) { if (r.f !== x.f || !r.hall) continue;
+        const times = d ? rowTimes(p, r, d, hour) : rowTimes(p, { times: r.times }, null, hour), late = d ? [] : rowTimes(p, { times: r.late }, null, hour).filter(t => !times.includes(t));
+        if (times.length || late.length) groups.push({ hall: r.hall, lang: r.lang || "", times, late }); }
+      if (groups.length) out.push({ f: x.f, week: x.week, groups });
+    }
+    return out;
+  }
+  const weekText = n => +n > 0 ? `${+n}. HAFTA` : "";
+  return { parseVizyon, FRI, LATE_DEF, fridayOf, covers, progFor, isLate, rowTimes, daySchedule, copyFrom, checks, posterRows, weekText };
 });

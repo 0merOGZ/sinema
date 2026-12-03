@@ -25,8 +25,8 @@ app.commandLine.appendSwitch("disable-background-timer-throttling");
 app.commandLine.appendSwitch("disable-renderer-backgrounding");
 if (!app.requestSingleInstanceLock()) app.quit();
 
-const PARTS = { settings: "settings.json", sales: "sales.json", invites: "invites.json", notes: "notes.json", tasks: "tasks.json", log: "log.json" };
-const EMPTY = { settings: null, sales: { sales: [], occupied: {} }, invites: { seq: 0, tickets: [] }, notes: {}, tasks: null, log: [] };
+const PARTS = { settings: "settings.json", sales: "sales.json", invites: "invites.json", notes: "notes.json", tasks: "tasks.json", log: "log.json", vizyon: "vizyon.json" };
+const EMPTY = { settings: null, sales: { sales: [], occupied: {} }, invites: { seq: 0, tickets: [] }, notes: {}, tasks: null, log: [], vizyon: { progs: [] } };
 let STORE = {}, META = { migrated: false, recovered: [], empty: false }, win = null, quitting = false;
 const pad = n => String(n).padStart(2, "0");
 const ymd = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -373,7 +373,7 @@ app.whenReady().then(() => {
       const tmp = path.join(os.tmpdir(), `sinema-bilet-geri-${Date.now()}`); GNC.copyTree(v.dir, tmp);    // kendi klasörü yedeklenirken üzerine yazılmasın
       GNC.installApp(tmp, APPDIR, SURUM, APP_VERSION); setTimeout(relaunch, 300); return { ok: true, version: v.version }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; }
   });
-  ipcMain.handle("save", (_e, part, obj) => { if (!PARTS[part]) return false; STORE[part] = obj;
+  ipcMain.handle("save", (_e, part, obj) => { if (!PARTS[part]) return false; STORE[part] = obj; META.empty = false;
     try { save(part); return true; } catch (e) { const err = String(e && e.message || e).slice(0, 160); logErr("kayıt", `${part}: ${err}`); return { ok: false, err: /ENOSPC/.test(err) ? "disk dolu" : /ENOENT|EPERM|EACCES|EIO|ENODEV/.test(err) ? "kayıt klasörüne ulaşılamıyor (bellek çıkarılmış olabilir)" : err }; } });
   ipcMain.handle("backupInfo", () => backupInfo());
   ipcMain.handle("inspectBackup", (_e, f) => inspectBackup(f));

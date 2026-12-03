@@ -5,6 +5,13 @@ const HELP = [
     "Uyarılar: yedek sorunu, yaklaşan fiyat değişikliği, alınmamış kapanış fişi, filmi seçilmemiş seans, açık şikayet. \"Aç\" ilgili yere götürür.",
     "Sıradaki seanslar: doluluk ve satışın kapanıp kapanmadığı.",
     "Kapanış fişi ve Seans panosu (ikinci ekranda bugünün seansları) düğmeleri buradadır."]],
+  ["vizyon", "Vizyon", "film", [
+    "Cuma – Perşembe haftalık vizyon programı ya da tek gün / özel aralık programı (ör. Perşembe özel gösterim). Hafta numarası elle düzeltilebilir.",
+    "Filmler: format, süre, hafta, dil, yaş, film şirketi, mola dakikası (ör. 45. dk) ve jenerik (sondan dakika). Film × salon tablosunda filmin dosyasının hangi salonlarda olduğu işaretlenir; oynadığı salonda dosya işaretsizse kırmızı görünür.",
+    "Seanslar: salon, film, dil, her gün saatleri ve gece seansları (varsayılan Cuma / Cumartesi; gün seçilebilir). Bitiş saati, eksik bilgi ve çakışmalar anında listelenir.",
+    "Yeni program önceki programdan filmleri alabilir (hafta +1, dosya işaretleri kalır; salon ve seanslar isteğe bağlı). \"Metinden doldur\" ile liste yapıştırılabilir.",
+    "\"Satışa aktar\" denince o tarihlerde satış ekranının salon, saat ve filmleri bu programdan gelir; program olmayan günlerde sabit program (Filmler ve sabit program) geçerlidir.",
+    "Notlar sonraki vardiyaya kalır. A4 yatay PDF, A4 görsel (PNG) ve yazdırma; \"Afiş / video\" Ekran sekmesinde metin odaklı vizyon afişini (yatay / dikey, 16:9 · 16:10 · 4:3; video, PNG, JPG, PDF) açar."]],
   ["satis", "Satış", "ticket", [
     "Salon → seans → koltuk → bilet türü sırasıyla satılır; tutar kendiliğinden hesaplanır.",
     "Gün düğmeleriyle ileri tarihli satış yapılır; bilete seans günü basılır.",
@@ -53,7 +60,7 @@ const HELP = [
     "Çıktı: PDF (birebir), PNG / JPG, Word (düzenlenebilir), doğrudan yazdır. \"Tabelalarım\"a kaydedip sonra yeniden basın."]],
   ["ekran", "Ekran", "monitor", [
     "Her filme afiş (PNG / JPG) ve fragman (MP4) ekleyin; dosyalar Medya klasöründe durur, yedeğe girmez.",
-    "Şablonlar: dikey film kartı, yatay film, 3 / 6 / 9'lu ızgara (fragman ya da film kartı), 4'lü afiş, kaydırmalı vitrin.",
+    "Şablonlar: dikey film kartı, yatay film, 3 / 6 / 9'lu ızgara (fragman ya da film kartı), 4'lü afiş, kaydırmalı vitrin ve vizyon programı (bütün hafta ya da tek gün; PDF çıktısı da var).",
     "Gelişmiş düzen: isim, fragman, afiş ve saat bölümlerinin sırası ve yüksekliği (%); hazır düzenler. Önizlemede odak noktasını sürükleyerek afiş / fragman kırpması ayarlanır.",
     "Ekran oranı (16:9, 16:10, 4:3, özel), güvenli kenar, yazı tipi ve sinema kimliği (logo, şube, alt yazı, marka rengi). İzleme mesafesine göre yazı küçükse uyarır.",
     "Medya paketi: program, afiş ve fragmanları tek klasöre çıkarır; ofis bilgisayarında içe aktarılır.",
@@ -63,7 +70,7 @@ const HELP = [
     "Sistem testi bilgisayarın hızını ölçer. Zayıf gişe bilgisayarında bu sekme Ayarlar → Genel → Modüller'den kapatılabilir."]],
   ["ayar", "Ayarlar", "settings", [
     "Genel: tema (Sade, Klasik, Gece, Kurumsal + vurgu rengi), yazı boyutu, marka, logo, satış kuralları, modüller, dokunmatik mod.",
-    "Fiyat & Tarife, Film & Seans (program, şablonlar, çakışma kontrolü), Salonlar (yerleşim editörü).",
+    "Fiyat & Tarife, Salonlar (yerleşim editörü). Film kataloğu ve sabit seans programı Vizyon sekmesinde.",
     "Fiş & Mola: bilet teması (görsel / metin), metin biletin öğeleri, hizası ve boyutu, fişte görünecekler, mola, replik havuzu.",
     "Doğrulama: bilete basılan numaranın içindeki günlük 4 haneli kod; gişe bilgisayarlarına aynı anahtar girilir.",
     "Yazdırma, Yedek & Veri (yedek sağlığı, geri yükleme, arşiv, destek paketi), Güncelleme, İşlem geçmişi.",

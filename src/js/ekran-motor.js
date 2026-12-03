@@ -27,7 +27,7 @@ const EM = (() => {
 
   /** temel çizim boyutu (1080p sınıfı): oran ve yön */
   function base(cfg) {
-    const port = cfg.tpl === "dikey" || (cfg.tpl === "vitrin" && cfg.vdir === "dikey");
+    const port = cfg.tpl === "dikey" || ((cfg.tpl === "vitrin" || cfg.tpl === "program") && cfg.vdir === "dikey");
     let a = 1920, b = cfg.ratio === "1610" ? 1200 : 1080; if (cfg.ratio === "43") a = 1440;
     if (cfg.ratio === "ozel") { const x = Math.round(+cfg.cw || 0), y = Math.round(+cfg.ch || 0); if (x >= 320 && y >= 320) { a = Math.min(2160, Math.max(x, y)); b = Math.max(320, Math.min(x, y) * a / Math.max(x, y)); } }
     a = Math.round(a / 2) * 2; b = Math.round(b / 2) * 2; return port ? [b, a] : [a, b];
@@ -243,6 +243,59 @@ const EM = (() => {
   /** vitrinde yalnızca görünen filmlerin fragmanı oynar (zayıf bilgisayar için) */
   function vitrinPlay(S, t) { const n = S.films.length, sl = Math.max(3, +S.cfg.slide || 8), i = Math.floor((t % (sl * n)) / sl), nx = (i + 1) % n;
     S.films.forEach((f, k) => { if (!f.vid) return; const on = k === i || k === nx; if (on && f.vid.paused) f.vid.play().catch(() => {}); else if (!on && !f.vid.paused) { f.vid.pause(); f.vid.currentTime = 0; } }); }
+  /* ---------- v5.3: vizyon programı (metin odaklı) ---------- */
+  /** filmler sütunlara dağıtılır; sütun sayısı en büyük yazıyı verecek şekilde seçilir. Gece seansları vurgu renginde ve * ile */
+  function program(g, S, W, H) {
+    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e", P = S.cfg.vz || { films: [] }, port = H > W, K = clamp(+S.cfg.titleK || 100, 50, 160) / 100;
+    g.fillStyle = c.bg; g.fillRect(0, 0, W, H);
+    const pad = Math.round(Math.min(W, H) * .035), hh = Math.round(H * (port ? .09 : .13)), ln = Math.max(4, Math.round(hh * .06));
+    g.fillStyle = c.band; g.fillRect(0, 0, W, hh); g.fillStyle = acc; g.fillRect(0, hh - ln, W, ln);
+    if (port) { text(g, P.title || "VİZYON PROGRAMI", W / 2, hh * .4, { size: hh * .36, weight: 900, color: c.fg, align: "center", base: "middle", maxW: W - 2 * pad, spacing: 2 });
+      text(g, P.sub || "", W / 2, hh * .76, { size: hh * .2, weight: 700, color: c.mute, align: "center", base: "middle", maxW: W - 2 * pad }); }
+    else { const s1 = text(g, P.title || "VİZYON PROGRAMI", pad, hh * .5, { size: hh * .4, weight: 900, color: c.fg, base: "middle", maxW: W * .55, spacing: 2 });
+      text(g, P.sub || "", W - pad, hh * .5, { size: Math.min(hh * .27, s1 * .8), weight: 800, color: c.mute, align: "right", base: "middle", maxW: W * .4 }); }
+    const fn = P.note ? Math.round(H * (port ? .03 : .045)) : 0, top = hh + pad * .8, bot = H - pad * .6 - fn, bh = bot - top, Fs = P.films || [];
+    if (!Fs.length) { text(g, "Programda seans yok", W / 2, top + bh / 2, { size: H * .05, weight: 700, color: c.mute, align: "center", base: "middle" }); return; }
+    // genişlik ihtiyacı (birim yazı boyu 1 için)
+    g.font = `800 100px ${FONT}`; const tw = t => g.measureText(t).width / 100;
+    const needW = f => Math.max(...f.groups.map(r => 2.9 + [...r.times, ...r.late.map(t => t + "*")].reduce((a, t) => a + tw(t) * .8 + .5, 0) + (r.lang ? tw(r.lang) * .45 + .6 : 0)), 6);
+    const units = f => 1.12 + (f.meta ? .62 : 0) + f.groups.length * 1.08 + .5;
+    let best = null;
+    for (let cols = 1; cols <= (port ? 2 : 3); cols++) {
+      if (cols > Fs.length) break; const tot = Fs.reduce((a, f) => a + units(f), 0), cl = [[]]; let acc2 = 0;
+      Fs.forEach((f, i) => { const u = units(f); if (cl.length < cols && acc2 > 0 && acc2 + u / 2 > tot / cols * cl.length) cl.push([]); cl[cl.length - 1].push(f); acc2 += u; });
+      const gap = pad * 1.2, cw = (W - 2 * pad - (cl.length - 1) * gap) / cl.length, mu = Math.max(...cl.map(L => L.reduce((a, f) => a + units(f), 0)));
+      const u = Math.min(bh / mu, cw / Math.max(...Fs.map(needW)), H * (port ? .045 : .075));
+      if (!best || u > best.u * 1.02) best = { u, cl, cw, gap };
+    }
+    const { u, cl, cw, gap } = best;
+    cl.forEach((L, ci) => {
+      const x0 = pad + ci * (cw + gap); let y = top;
+      if (ci) { g.fillStyle = c.line; g.fillRect(x0 - gap / 2 - 1, top, 2, bh); }
+      L.forEach((f, fi) => {
+        if (fi) { g.fillStyle = c.line; g.fillRect(x0, y - u * .26, cw, Math.max(1, u * .03)); }
+        const ar = f.age ? u * .46 : 0, nw = f.isNew ? u * 2.1 : 0;
+        const ns = text(g, String(f.name || "").toLocaleUpperCase("tr-TR"), x0, y + u * .5, { size: u * 1.0 * K, weight: 900, color: c.fg, base: "middle", maxW: cw - ar * 2.4 - nw - u * .3 });
+        g.font = `900 ${ns}px ${FONT}`; let ex = x0 + Math.min(g.measureText(String(f.name || "").toLocaleUpperCase("tr-TR")).width, cw - ar * 2.4 - nw) + u * .3;
+        if (f.isNew) { g.fillStyle = acc; rrect(g, ex, y + u * .5 - u * .3, u * 1.8, u * .6, u * .12); g.fill(); text(g, "YENİ", ex + u * .9, y + u * .52, { size: u * .36, weight: 900, color: c.ink, align: "center", base: "middle" }); ex += u * 2.1; }
+        if (ar) ageBadge(g, f.age, Math.min(ex + ar, x0 + cw - ar), y + u * .5, ar);
+        y += u * 1.12;
+        if (f.meta) { text(g, f.meta.toLocaleUpperCase("tr-TR"), x0, y + u * .26, { size: u * .44, weight: 700, color: c.mute, base: "middle", maxW: cw }); y += u * .62; }
+        for (const r of f.groups) {
+          const th = u * .82, tgw = u * 2.5, cy = y + u * .5;
+          g.fillStyle = acc; tag(g, x0, cy - th / 2, tgw, th, Math.min(8, th * .14)); g.fill();
+          text(g, String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), x0 + tgw * .42, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .7 });
+          let tx = x0 + tgw + u * .4; const sz = u * .8; g.textBaseline = "middle"; g.textAlign = "left"; track(sz);
+          for (const t of r.times) { g.font = `800 ${sz}px ${FONT}`; g.fillStyle = c.fg; g.fillText(t, tx, cy); tx += g.measureText(t).width + u * .5; }
+          for (const t of r.late) { g.font = `800 ${sz}px ${FONT}`; g.fillStyle = acc; g.fillText(t + "*", tx, cy); tx += g.measureText(t + "*").width + u * .5; }
+          if (r.lang) text(g, String(r.lang).toLocaleUpperCase("tr-TR"), tx + u * .1, cy, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
+          y += u * 1.08;
+        }
+        y += u * .5;
+      });
+    });
+    if (P.note) text(g, P.note, pad, H - pad * .6 - fn / 2, { size: fn * .62, weight: 700, color: acc, base: "middle", maxW: W - 2 * pad });
+  }
   /* ---------- kimlik bandı ---------- */
   function brandBand(g, S, W, bh) {
     const c = C(S.cfg), acc = S.cfg.accent || "#c8102e", B = S.cfg.brand || {}, L = S.logo, top = B.pos === "ust";
@@ -256,7 +309,7 @@ const EM = (() => {
   /* ---------- sahne ---------- */
   async function scene(cfg, host) {
     const S = { cfg, films: [], host, hits: [], rects: null, empty: 0 };
-    const list = cfg.tpl === "izgara" ? cfg.films.slice(0, GRID[+cfg.grid] ? +cfg.grid : 6) : cfg.tpl === "vitrin" ? cfg.films : cfg.films.slice(0, 1);
+    const list = cfg.tpl === "program" ? [] : cfg.tpl === "izgara" ? cfg.films.slice(0, GRID[+cfg.grid] ? +cfg.grid : 6) : cfg.tpl === "vitrin" ? cfg.films : cfg.films.slice(0, 1);
     S.films = await Promise.all(list.map(async f => ({ ...f, img: await loadImg(f.poster), vid: cfg.tpl === "izgara" && cfg.cell && cfg.cell !== "fragman" ? null : await loadVid(f.trailer, host) })));
     const B = cfg.brand || {}; if ((B.on || cfg.empty === "logo") && B.logo) S.logo = logoCanvas(await loadImg(B.logo), B.white !== false);
     const d = dims(cfg); S.dims = d;
@@ -272,13 +325,13 @@ const EM = (() => {
       const m = clamp(+cfg.safe || 0, 0, 10) / 100; if (m) { g.translate(bw * m, bh * m); g.scale(1 - 2 * m, 1 - 2 * m); }
       let H = bh; if (B.on) { const band = Math.round(bh * (bh > bw ? .055 : .085)); if (B.pos === "ust") { brandBand(g, S, bw, band); g.translate(0, band); } else { g.save(); g.translate(0, bh - band); brandBand(g, S, bw, band); g.restore(); } H = bh - band; }
       g.save(); g.beginPath(); g.rect(0, 0, bw, H); g.clip();
-      if (cfg.tpl === "dikey") card(g, S, S.films[0] || {}, bw, H, true); else if (cfg.tpl === "izgara") izgara(g, S, bw, H); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t, bw, H); } else card(g, S, S.films[0] || {}, bw, H, false);
+      if (cfg.tpl === "dikey") card(g, S, S.films[0] || {}, bw, H, true); else if (cfg.tpl === "izgara") izgara(g, S, bw, H); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t, bw, H); } else if (cfg.tpl === "program") program(g, S, bw, H); else card(g, S, S.films[0] || {}, bw, H, false);
       g.restore(); g.restore();
       S.minFont = MINF < 1e9 ? MINF : 0;
       if (cfg.rot) { const o = S.canvas.getContext("2d"); o.save(); o.setTransform(1, 0, 0, 1, 0, 0); if (cfg.rot === "ccw") { o.translate(0, S.canvas.height); o.rotate(-Math.PI / 2); } else { o.translate(S.canvas.width, 0); o.rotate(Math.PI / 2); } o.drawImage(S.work, 0, 0); o.restore(); }
     };
     /** önizleme / canlı ekran: saat, ad, yaş ve afiş odağı yenilenir (video baştan yüklenmez) */
-    S.update = c2 => { for (const f of S.films) { const n = (c2.films || []).find(x => x.key === f.key); if (n) { f.groups = n.groups; f.name = n.name; f.age = n.age; if (n.focus != null) f.focus = n.focus; if (n.fx != null) f.fx = n.fx; } } };
+    S.update = c2 => { if (c2.vz) cfg.vz = c2.vz; for (const f of S.films) { const n = (c2.films || []).find(x => x.key === f.key); if (n) { f.groups = n.groups; f.name = n.name; f.age = n.age; if (n.focus != null) f.focus = n.focus; if (n.fx != null) f.fx = n.fx; } } };
     return S;
   }
   /** fragmandaki siyah bantları bulur (üst / alt oran) */

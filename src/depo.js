@@ -2,7 +2,7 @@
 // Electron'a bağlı değildir; test/depo.test.js ile doğrudan denenir.
 const fs = require("fs"), path = require("path");
 
-const PARTS = { settings: "settings.json", sales: "sales.json", invites: "invites.json", notes: "notes.json", tasks: "tasks.json", log: "log.json" };
+const PARTS = { settings: "settings.json", sales: "sales.json", invites: "invites.json", notes: "notes.json", tasks: "tasks.json", log: "log.json", vizyon: "vizyon.json" };
 const readJSON = p => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch (e) { return undefined; } };
 const isDataDir = d => { try { return fs.statSync(d).isDirectory() && Object.values(PARTS).some(f => fs.existsSync(path.join(d, f))); } catch (e) { return false; } };
 
@@ -35,7 +35,7 @@ function summarize(store, extra = {}) {
     version, appName: (s.brand && s.brand.appName) || "", cinema: [s.brand && s.brand.cinema, s.brand && s.brand.branch].filter(Boolean).join(" · "),
     sales: sales.length, refunds: sales.filter(x => x.refundedAt).length, firstDay: days[0] || "", lastDay: days[days.length - 1] || "",
     invites: inv.length, halls: (s.halls || []).length, films: (s.films || []).length, staff: (t.staff || []).length, tasks: (t.tasks || []).length,
-    lists: (t.lists || []).length, notes: Object.keys(store.notes || {}).length, log: (store.log || []).length, ...extra,
+    lists: (t.lists || []).length, notes: Object.keys(store.notes || {}).length, vizyon: ((store.vizyon && store.vizyon.progs) || []).length, log: (store.log || []).length, ...extra,
   };
 }
 function inspectDir(dataDir) {

@@ -15,7 +15,7 @@
     <span class="sep"></span>
     <button id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="navmore"><i class="ic" data-ic="more"></i><span id="moreLbl">Diğer</span></button>
     <div class="navmore" id="navmore">
-      <button data-tab="bugun"><i class="ic" data-ic="home"></i>Bugün<span class="nbadge" id="bbadge"></span></button><button data-tab="gorev"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-tab="anons"><i class="ic" data-ic="sound"></i>Anons</button><button data-tab="rapor"><i class="ic" data-ic="chart"></i>Rapor</button><button data-tab="geri"><i class="ic" data-ic="chat"></i>Şikayet<span class="nbadge" id="gbadge"></span></button><button data-tab="tabela"><i class="ic" data-ic="sign"></i>Tabela</button><button data-tab="ekran"><i class="ic" data-ic="monitor"></i>Ekran</button><button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button>
+      <button data-tab="bugun"><i class="ic" data-ic="home"></i>Bugün<span class="nbadge" id="bbadge"></span></button><button data-tab="vizyon"><i class="ic" data-ic="film"></i>Vizyon</button><button data-tab="gorev"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-tab="anons"><i class="ic" data-ic="sound"></i>Anons</button><button data-tab="rapor"><i class="ic" data-ic="chart"></i>Rapor</button><button data-tab="geri"><i class="ic" data-ic="chat"></i>Şikayet<span class="nbadge" id="gbadge"></span></button><button data-tab="tabela"><i class="ic" data-ic="sign"></i>Tabela</button><button data-tab="ekran"><i class="ic" data-ic="monitor"></i>Ekran</button><button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button>
       <span class="sep"></span><button id="aboutBtn" title="Hakkında"><i class="ic" data-ic="info"></i>Hakkında</button>
     </div>
   </nav>
@@ -176,12 +176,16 @@
 <section class="tab pad" id="tabela"><div id="tbody2"></div></section>
 
 <!-- ================= EKRAN İÇERİKLERİ ================= -->
+<section class="tab pad" id="vizyon">
+  <div class="subnav" id="vnav"><button data-v="program" class="on"><i class="ic" data-ic="calendar"></i>Vizyon programı</button><button data-v="sabit"><i class="ic" data-ic="film"></i>Filmler ve sabit program</button></div>
+  <div id="vbody"></div>
+</section>
 <section class="tab pad" id="ekran"><div id="ebody"></div></section>
 
 <!-- ================= AYARLAR ================= -->
 <section class="tab pad" id="ayar">
   <div class="subnav" id="anav">
-    <button data-a="genel" class="on">Genel</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="film">Film & Seans</button><button data-a="salon">Salonlar</button>
+    <button data-a="genel" class="on">Genel</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="salon">Salonlar</button>
     <button data-a="fis">Fiş & Mola</button><button data-a="dogrula">Doğrulama</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="guncel">Güncelleme</button><button data-a="gecmis">İşlem geçmişi</button>
   </div>
   <div id="abody"></div>
@@ -230,6 +234,7 @@
 <script src="js/tabela.js"></script>
 <script src="js/ekran-motor.js"></script>
 <script src="js/ekran.js"></script>
+<script src="js/vizyon.js"></script>
 <script src="js/yardim.js"></script>
 <script src="js/boot.js"></script>
 </body></html>

@@ -30,7 +30,7 @@ function drawTimes() {
   $("#times").innerHTML = ts.map(t => {
     const c = (OCC()[okey(S.hall, t)] || []).length, s = seansOf(S.hall, t), f = s && filmById(s.film), pc = tot ? Math.round(c / tot * 100) : 0, cl = saleClosed(t);
     return `<button data-t="${t}" class="${t === S.time ? "on" : ""} ${td && seansOrder(t) < n - 10 ? "past" : ""} ${cl ? "closed" : ""} ${td && t === nx ? "next" : ""}"${cl ? ` title="Satış kapandı: seans ${ST().sale.closeAfter} dakikadan önce başladı"` : ""}>${t}${c ? `<span class="n">%${pc}</span>` : ""}<span class="f">${f ? esc(f.name) : "&nbsp;"}</span></button>`;
-  }).join("") || `<span class="small" style="grid-column:1/-1">Bu salonda seans yok. "Başka saat…" ya da Ayarlar → Film & Seans.</span>`;
+  }).join("") || `<span class="small" style="grid-column:1/-1">Bu salonda seans yok. "Başka saat…" ya da Vizyon sekmesi.</span>`;
   $$("#times button").forEach(b => b.onclick = () => { S.time = b.dataset.t; S.sel.clear(); resetCounts(true); drawAll(); announce(`${S.time} seansı`); });
   const f = curFilm();
   $("#seansfilm").innerHTML = S.time ? `<span class="small">Film:</span><b>${f ? esc(filmLabel(f)) + (f.age ? ` · ${esc(f.age)}` : "") : "— seçilmedi"}</b><a id="setfilm">Değiştir</a>` : "";
@@ -46,10 +46,12 @@ function drawDays() {
   el.querySelectorAll("button").forEach(b => b.onclick = () => { S.day = b.dataset.d === t ? null : b.dataset.d; S.tariff = null; S.sel.clear(); S.blockN = 0; S.time = nextTime(); resetCounts(true); drawAll(); });
 }
 function pickFilm() {
+  const vp = vizActive(sday());
+  if (vp) return confirmBox(`${longDate(sday())} seansları vizyon programından gelir (${dd(vp.a)}${vp.b !== vp.a ? " – " + dd(vp.b) : ""}). Film ya da saat değişikliği Vizyon sekmesinde yapılır.`, () => { VZP = vp.id; VZT = "program"; go("vizyon"); }, { yes: "Vizyon'u aç", cls: "dark" });
   const s = seansOf(S.hall, S.time), cur = s ? s.film : "";
   modal(`<div class="mh"><b>${esc(H().name)} · ${S.time} seansının filmi</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
    <div class="films" style="max-height:60vh;display:flex;flex-wrap:wrap;gap:6px"><button data-f="" class="${cur ? "" : "on"}">— Film yok</button>${ST().films.map(f => `<button data-f="${f.id}" class="${f.id === cur ? "on" : ""}">${esc(filmLabel(f))}</button>`).join("")}</div>
-   <div class="small" style="margin-top:12px">Film listesi ve seans programı: Ayarlar → Film & Seans. Seçim bu salonun bu saatteki seansına kaydedilir.</div>`, 760);
+   <div class="small" style="margin-top:12px">Film listesi ve sabit seans programı: Vizyon → Filmler ve sabit program. Seçim bu salonun bu saatteki seansına kaydedilir.</div>`, 760);
   $$("#mg .films button").forEach(b => b.onclick = () => {
     let x = seansOf(S.hall, S.time); if (!x) { x = { t: S.time, film: "", lang: "" }; seansList(S.hall).push(x); sortSched(S.hall); }
     x.film = b.dataset.f; saveST(); closeModal(); drawTimes(); drawMapTitle();

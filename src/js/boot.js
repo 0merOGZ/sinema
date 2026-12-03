@@ -1,5 +1,5 @@
 /* ===== Sekmeler ve başlangıç ===== */
-const MORE_TABS = ["bugun", "gorev", "anons", "rapor", "geri", "tabela", "ekran", "ayar"];
+const MORE_TABS = ["bugun", "vizyon", "gorev", "anons", "rapor", "geri", "tabela", "ekran", "ayar"];
 /** modüller: kapatılan bölümlerin sekmeleri gizlenir (Ayarlar → Genel → Modüller) */
 const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun", geri: "geri", tabela: "tabela", ekran: "ekran" };
 function applyModules() {
@@ -14,7 +14,7 @@ function go(tab) {
   const sec = MORE_TABS.includes(tab), lb = sec && $(`nav button[data-tab="${tab}"]`);
   $("#moreBtn").classList.toggle("on", !!sec); $("#moreLbl").textContent = lb ? lb.textContent.trim() : "Diğer"; closeMore();
   if (tab === "satis") drawAll(); if (tab === "skayit") drawRec(); if (tab === "dkayit") drawInv(); if (tab === "rapor") drawRapor(); if (tab === "ayar") drawSet();
-  if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons(); if (tab === "bugun") { drawBugun(); refreshHealth(); } if (tab === "geri") drawGeri(); if (tab === "tabela") drawTabela(); if (tab === "ekran") drawEkran();
+  if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons(); if (tab === "bugun") { drawBugun(); refreshHealth(); } if (tab === "geri") drawGeri(); if (tab === "tabela") drawTabela(); if (tab === "ekran") drawEkran(); if (tab === "vizyon") drawVz();
   if (tab === "dolustur") { drawPM(); drawLimits(); drawKvkkNote(); } if (tab === "dkullan") { drawPM(); setTimeout(() => $("#u_code").focus(), 50); }
 }
 $$("nav button[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));

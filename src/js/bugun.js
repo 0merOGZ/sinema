@@ -33,13 +33,16 @@ function bugunAlerts() {
   const sold = liveSales().some(s => bdayOf(new Date(s.at)) === t), closed = D.log.some(l => l.type === "kapanış fişi" && bdayOf(new Date(l.at)) === t);
   if (sold && !closed && nowOrder() >= 22 * 60) A.push({ t: "Bugünün kapanış fişi henüz alınmadı (Satış Kayıt → Kapanış fişi).", go: "kapanis" });
   if (mod("geri")) { const o = fbOpen().filter(f => f.kind === "sikayet"); if (o.length) A.push({ t: `${o.length} açık şikayet var: ${o.slice(0, 2).map(f => (f.topic ? f.topic + " — " : "") + f.text.slice(0, 40)).join(" · ")}${o.length > 2 ? " …" : ""}`, go: "geri", red: true }); }
-  const halls = ST().halls.filter(h => !seansList(h.id).length); if (halls.length && ST().halls.length) A.push({ t: `Seansı olmayan salon: ${halls.map(h => h.name).join(", ")}.`, go: "film" });
-  const nofilm = ST().halls.reduce((a, h) => a + seansList(h.id).filter(x => !x.film).length, 0); if (nofilm) A.push({ t: `${nofilm} seansın filmi seçilmemiş.`, go: "film" });
+  { const tm = addDays(t, 1), vt = vizActive(t), vn = vizActive(tm), draft = VZD().progs.find(p => !p.active && MV.covers(p, tm));
+    if (!vn && draft) A.push({ t: `Yarının vizyon programı (${vzShort(draft)}) taslakta: satışa aktarılmadı.`, go: "film" });
+    else if (vt && !vn) A.push({ t: `Vizyon programı bugün bitiyor (${vzShort(vt)}). Yeni programı hazırlayıp satışa aktarın; yoksa yarın sabit program kullanılır.`, go: "film" }); }
+  const halls = ST().halls.filter(h => !seansList(h.id, t).length); if (halls.length && ST().halls.length) A.push({ t: `Seansı olmayan salon: ${halls.map(h => h.name).join(", ")}.`, go: "film" });
+  const nofilm = ST().halls.reduce((a, h) => a + seansList(h.id, t).filter(x => !x.film).length, 0); if (nofilm) A.push({ t: `${nofilm} seansın filmi seçilmemiş.`, go: "film" });
   return A;
 }
 function drawBugun() {
   const t = today(), m = metrics(t, t), c = closeSum(t), n = nowOrder(), A = bugunAlerts();
-  const up = []; for (const h of ST().halls) for (const x of seansList(h.id)) { const o = seansOrder(x.t); if (o >= n - 30 && o <= n + 240) { const k = `${t}|${h.id}|${x.t}`, tot = hallSeatCount(h), oc = (OCC()[k] || []).length, f = filmById(x.film);
+  const up = []; for (const h of ST().halls) for (const x of seansList(h.id, t)) { const o = seansOrder(x.t); if (o >= n - 30 && o <= n + 240) { const k = `${t}|${h.id}|${x.t}`, tot = hallSeatCount(h), oc = (OCC()[k] || []).length, f = filmById(x.film);
     up.push({ h, t: x.t, o, f, oc, tot, closed: (+ST().sale.closeAfter || 0) > 0 && n - o > +ST().sale.closeAfter }); } }
   up.sort((a, b) => a.o - b.o);
   const adv = liveSales().filter(s => s.bday > t), tasks = mod("gorev") && typeof TK === "function" && TK() && TK().tasks ? TK().tasks.filter(x => MG.isDue(x, t)).length : 0;
@@ -55,13 +58,13 @@ function drawBugun() {
       <div class="card"><h3>Sıradaki seanslar</h3><table><caption class="sr">Önümüzdeki 4 saatin seansları</caption><tbody>${up.map(x => `<tr class="${x.closed ? "past" : ""}"><td style="width:64px"><b>${x.t}</b></td><td>${esc(x.h.name)}</td><td>${x.f ? esc(x.f.name) + (x.f.age ? ` <b>${esc(x.f.age)}</b>` : "") : `<span class="small">film yok</span>`}</td><td style="width:90px">${x.oc}/${x.tot}</td><td style="width:26%">${bar(x.oc, x.tot)}</td></tr>`).join("") || `<tr><td class="small">Önümüzdeki 4 saatte seans yok</td></tr>`}</tbody></table></div>
     </div>`;
   $("#bg_cf").onclick = closeDialog; $("#bg_s").onclick = () => go("satis"); if ($("#bg_bd")) $("#bg_bd").onclick = openBoard;
-  bind("[data-ag]", "onclick", e => { const g = e.dataset.ag; if (g === "kapanis") return closeDialog(); if (g === "geri") return go("geri"); go("ayar"); ATAB = g; drawSet(); });
+  bind("[data-ag]", "onclick", e => { const g = e.dataset.ag; if (g === "kapanis") return closeDialog(); if (g === "geri") return go("geri"); if (g === "film") { VZT = "program"; return go("vizyon"); } go("ayar"); ATAB = g; drawSet(); });
 }
 
 /* ---------- seans panosu: lobideki ikinci ekranda bugünün filmleri ve seansları ---------- */
 function boardBody(n = nowOrder()) {
   const t = today(), B = ST().brand, cut = +ST().sale.closeAfter || 0, G = {};
-  for (const h of ST().halls) for (const x of seansList(h.id)) { const o = seansOrder(x.t); if (o < n - cut) continue; const f = filmById(x.film), key = f ? f.id : "_" + h.id;
+  for (const h of ST().halls) for (const x of seansList(h.id, today())) { const o = seansOrder(x.t); if (o < n - cut) continue; const f = filmById(x.film), key = f ? f.id : "_" + h.id;
     const tot = hallSeatCount(h), oc = (OCC()[`${t}|${h.id}|${x.t}`] || []).length;
     (G[key] = G[key] || { f, list: [] }).list.push({ h, t: x.t, o, lang: x.lang || "", full: tot && oc >= tot, few: tot && oc / tot >= 0.9 }); }
   const films = Object.values(G).sort((a, b) => Math.min(...a.list.map(x => x.o)) - Math.min(...b.list.map(x => x.o)));

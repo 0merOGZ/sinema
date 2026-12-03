@@ -118,7 +118,7 @@ function seansRefundDialog() {
     <label class="k2">NEDEN (zorunlu)</label><input id="sr_w" value="Seans iptali" aria-label="İade nedeni">
     <div class="row2" style="margin-top:14px"><button class="btn red big1" id="sr_ok" disabled>Seansı iade et</button></div>`, 680);
   const list = () => { const k = `${$("#sr_d").value}|${$("#sr_h").value}|${$("#sr_t").value}`; return liveSales().filter(s => s.okey === k); };
-  const fillT = () => { const d = $("#sr_d").value, hid = $("#sr_h").value; const ts = [...new Set([...seansList(hid).map(x => x.t), ...SALES().filter(s => s.bday === d && s.hallId === hid).map(s => s.time)])];
+  const fillT = () => { const d = $("#sr_d").value, hid = $("#sr_h").value; const ts = [...new Set([...seansList(hid, d).map(x => x.t), ...SALES().filter(s => s.bday === d && s.hallId === hid).map(s => s.time)])];
     $("#sr_t").innerHTML = sortTimes(ts).map(t => `<option>${t}</option>`).join(""); info(); };
   const info = () => { const L = list(), n = L.reduce((a, s) => a + nTickets(s), 0), sum = L.reduce((a, s) => a + s.total, 0), dv = L.reduce((a, s) => a + (s.dav || 0), 0);
     $("#sr_info").innerHTML = L.length ? `<div class="banner">${L.length} fiş · ${n} bilet · <b>${money(sum)}</b>${dv ? ` · ${dv} davetiyeli` : ""}${L.some(s => s.pay) ? " · " + Object.entries(L.reduce((a, s) => { a[s.pay || "-"] = (a[s.pay || "-"] || 0) + s.total; return a; }, {})).map(([k, v]) => `${MS.PAY[k] || "Belirtilmemiş"} ${money(v)}`).join(", ") : ""}</div>` : `<div class="small">Bu seansa kesilmiş (iade edilmemiş) bilet yok.</div>`;

@@ -185,12 +185,12 @@ function seansHTML(w) {
   const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(w, i)), B = ST().brand, bx = `<span class="bx"></span>`;
   let rows = "";
   for (const h of ST().halls) {
-    const sl = [...seansList(h.id)].sort((a, b) => seansOrder(a.t) - seansOrder(b.t)); if (!sl.length) continue;
-    sl.forEach((s, i) => { const f = filmById(s.film), end = seansEnd(h.id, s.t);
+    const sl = seansWeek(h.id, days); if (!sl.length) continue;
+    sl.forEach((s, i) => { const f = filmById(s.film), end = seansEnd(h.id, s.t, s.d);
       rows += `<tr>${i === 0 ? `<td rowspan="${sl.length + 1}" style="font-weight:900;font-size:11pt;text-align:center;vertical-align:middle">${esc(h.name)}</td>` : ""}<td><b>${s.t}</b></td><td>${end || ""}</td><td>${esc(f ? f.name : "")}${s.lang ? ` <span style="font-size:7pt">${esc(s.lang)}</span>` : ""}</td>${days.map(() => `<td class="b">${bx}</td><td class="b">${bx}</td>`).join("")}</tr>`; });
     rows += `<tr><td colspan="3"><b>Son kontrol</b> (ışık, klima, kapılar, salon boş)</td>${days.map(() => `<td class="b" colspan="2">${bx}</td>`).join("")}</tr>`;
   }
   return `<h1 style="font-size:16pt;margin:0 0 1mm">Haftalık Seans Görev Listesi · ${dd(days[0])} – ${dd(days[6])}</h1><div class="sub" style="font-size:9pt;margin-bottom:2mm">${esc(B.cinema)} ${esc(B.branch)} · B = Film başlat + anons · T = Seans sonu temizlik</div>
   <table style="width:100%;border-collapse:collapse"><thead><tr><th rowspan="2">Salon</th><th rowspan="2">Seans</th><th rowspan="2">Bitiş</th><th rowspan="2">Film</th>${days.map(d => `<th colspan="2" style="text-align:center">${DSH[dow(d)]} ${dd(d).slice(0, 5)}</th>`).join("")}</tr>
-  <tr>${days.map(() => `<th style="text-align:center">B</th><th style="text-align:center">T</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan="18">Seans programı boş (Ayarlar → Film & Seans).</td></tr>`}</tbody></table>`;
+  <tr>${days.map(() => `<th style="text-align:center">B</th><th style="text-align:center">T</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td colspan="18">Seans programı boş (Vizyon sekmesi).</td></tr>`}</tbody></table>`;
 }

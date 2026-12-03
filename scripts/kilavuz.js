@@ -231,6 +231,21 @@ app.whenReady().then(async () => {
   await step("ekran_duzen", `EST().tpl = "dikey"; EST().adv = true; drawEkran();`);
   await sleep(1500); await shot("ekran_duzen");
   await js(`EST().tpl = "dikey"; EST().adv = false; saveST();`);
+
+  /* ---------- v5.3 vizyon ---------- */
+  await step("vizyon_program", `(() => { const H = ST().halls, FL = ST().films, a = MV.fridayOf(today()), rows = [], films = [], hm = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+    const meta = [["2D", "TÜRKÇE", "Örnek Film Dağıtım", 45, 8], ["2D", "TÜRKÇE DUBLAJ", "Uydurma Yapım", 40, 6], ["3D", "ALTYAZILI", "Örnek Film Dağıtım", 55, 10], ["2D", "TÜRKÇE", "Deneme Pictures", 70, 7], ["2D", "TÜRKÇE DUBLAJ", "Uydurma Yapım", 40, 5]];
+    H.forEach((h, i) => { const f = FL[i % FL.length], m = meta[i % meta.length], st = Math.ceil((f.dur + 45) / 15) * 15, ts = []; Object.assign(f, { format: m[0], lang: m[1], company: m[2], molaAt: m[3], credits: m[4] });
+      for (let t = 11 * 60 + (i % 3) * 30; t <= 21 * 60 + 15 && ts.length < 5; t += st) ts.push(hm(t));
+      rows.push({ id: uid("r"), hall: h.id, f: f.id, lang: "", times: ts, late: [] }); films.push({ f: f.id, week: [3, 1, 2, 1, 4][i % 5], files: H.filter((x, k) => k !== (i + 2) % H.length || i === 0).map(x => x.id) }); });
+    const sh = rows.find(r => (filmById(r.f) || {}).dur < 100); if (sh) sh.late = ["23:30"];
+    const p = { id: uid("v"), a, b: addDays(a, 6), active: true, lateDays: [5, 6], notes: "Salon 2 projektör lambası kontrol edilecek.\\nCumartesi gece seansı için ek görevli yazıldı.", at: new Date().toISOString(), films, rows };
+    VZD().progs = [p]; vzSave(p); saveST(); VZP = p.id; VZT = "program"; go("vizyon"); })()`);
+  await sleep(400); await js(`window.scrollTo(0, 0); [...document.querySelectorAll("*")].forEach(e => { if (e.scrollTop) e.scrollTop = 0; })`); await shot("vizyon_program");
+  await step("ekran_vizyon", `EST().tpl = "program"; EST().vzProg = VZP; EST().vdir = "yatay"; go("ekran"); drawEkran();`, { el: "#ek_pv", pad: 4 });
+  await js(`document.getElementById("ek_pv").scrollIntoView({ block: "center" })`);
+  await sleep(1200); await shot("ekran_vizyon", { el: "#ek_pv", pad: 4 });
+  await js(`EST().tpl = "dikey"; saveST();`);
   await step("ayar_pcyedek", `(async () => { await window.db.backupNow(); go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("pc_on").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#pc_on)", pad: 6 });
   await step("ayar_envanter", `document.querySelector("table.inv").closest(".sbox").scrollIntoView()`, { el: ".sbox:has(table.inv)", pad: 6 });
   await step("hakkinda_yardim", `(async () => { go("satis"); await showAbout(); document.querySelector('[data-hp="tabela"]').click(); document.getElementById("ab_help").closest(".ab-box").scrollIntoView(); })()`, { el: "#ab_help", pad: 14 });

@@ -699,3 +699,17 @@ body.t-kurumsal .banner{border-width:1px;border-left-width:4px;font-weight:500}
 .themes{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1150px}
 .thc{align-items:stretch}.thc .sw{width:100%}
 input[type=color]{width:60px;height:38px;padding:3px;cursor:pointer;flex:none}
+/* v5.3 Vizyon */
+.vzbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.vzbar select{width:auto}
+.vzps{flex-wrap:wrap}
+.tscroll{overflow-x:auto;max-width:100%}
+.vzf,.vzr{min-width:760px}
+.vzf input,.vzf select,.vzr select{min-width:0}
+.vzf td,.vzr td{vertical-align:top}
+.vzfiles{display:flex;gap:4px;flex-wrap:wrap}
+.vzfiles label{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border:1px solid var(--line,#ccc);border-radius:6px;font-size:12px;cursor:pointer;white-space:nowrap}
+.vzfiles label.miss{border-color:#d33;color:#d33;background:rgba(220,50,50,.08)}
+.vziss{margin:0 0 10px}
+.vzbtns .btn{flex:1 1 auto;white-space:nowrap;padding:0 14px}
+.vzfiles label{padding:2px 5px}

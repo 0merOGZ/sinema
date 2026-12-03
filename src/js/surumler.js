@@ -1,5 +1,16 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.3", t: "Vizyon programı", items: [
+    "Vizyon sekmesi (Bugün'ün yanında): Cuma – Perşembe haftalık ya da tek gün / özel aralık programı; hafta numarası elle düzeltilebilir",
+    "Filmlerde format, süre, hafta, dil, yaş, film şirketi, mola dakikası ve jenerik; film × salon dosya tablosu (eksik dosya kırmızı)",
+    "Seanslarda her gün saatleri ve gece seansları (varsayılan Cuma / Cumartesi); bitiş saati, eksik bilgi ve çakışma kontrolü",
+    "Önceki programdan film alma (hafta +1, dosya işaretleri kalır; salon ve seans isteğe bağlı) ve metinden doldurma",
+    "Satışa aktar: o günlerde satış, Bugün, anons, rapor ve görevler vizyon programını kullanır; program olmayan günlerde sabit program",
+    "Ayarlar → Film & Seans, Vizyon → Filmler ve sabit program altına taşındı",
+    "Sonraki vardiyaya notlar; A4 yatay PDF, A4 görsel (PNG) ve yazdırma",
+    "Ekran'da Vizyon programı şablonu: metin odaklı, bütün hafta ya da tek gün, yatay / dikey, 16:9 · 16:10 · 4:3; video, PNG, JPG, PDF",
+    "Program dosyası ve medya paketi vizyon programlarını da taşır",
+    "Düzeltme: boş klasörle ilk açılıştan sonra sayfa yenilenince karşılama penceresi yeniden çıkmıyor"] },
   { v: "v5.2", t: "Klavye, erişilebilirlik ve Kurumsal tema", items: [
     "Klavyeyle satış: gruplarda yön tuşları, sayaçta + / −, F6 ile bölgeler arası, Ctrl+1…9 sekmeler; görünür odak",
     "Ekran okuyucu bildirimleri (salon / seans, sayaç, kaydedilen fiş); düğme ve sayaç etiketleri",

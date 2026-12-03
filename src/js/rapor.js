@@ -41,7 +41,7 @@ function metrics(a, b, F = {}) {
   const hist = D.sales.occHist || {}, occ = OCC();
   for (const src of [hist, occ]) for (const k of Object.keys(src)) { const bd = k.slice(0, 10); if (bd < a || bd > b || m.seans[k]) continue;
     const [, hid, time] = k.split("|"); const h = hallById(hid); if ((src[k] || 0) === 0 || (Array.isArray(src[k]) && !src[k].length)) continue;
-    const sc = seansOf(hid, time), f = sc && filmById(sc.film); if ((F.hall && hid !== F.hall) || (F.film && (f ? filmLabel(f) : "") !== F.film)) continue; m.seans[k] = { sold: 0, bilet: 0, ciro: 0, film: f ? filmLabel(f) : "", hall: h ? h.name : hid, time, bday: bd }; }
+    const sc = seansOf(hid, time, bd), f = sc && filmById(sc.film); if ((F.hall && hid !== F.hall) || (F.film && (f ? filmLabel(f) : "") !== F.film)) continue; m.seans[k] = { sold: 0, bilet: 0, ciro: 0, film: f ? filmLabel(f) : "", hall: h ? h.name : hid, time, bday: bd }; }
   let taken = 0, cap = 0;
   for (const [k, x] of Object.entries(m.seans)) {
     const hid = k.split("|")[1], h = hallById(hid), c = h ? hallSeatCount(h) : 0; if (!c) continue;

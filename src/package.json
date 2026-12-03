@@ -1,18 +1,21 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "5.2.0",
+ "version": "5.3.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "Klavyeyle satış: gruplarda yön tuşları, sayaçta + / −, F6 ile bölgeler arası, Ctrl+1…9 sekmeler; görünür odak",
-  "Ekran okuyucu bildirimleri (salon / seans, sayaç, kaydedilen fiş); düğme ve sayaç etiketleri",
-  "Yazı boyutu %90–130 (Ayarlar → Genel ya da Ctrl + / − / 0); dokunmatik mod pencerelerde de; dar ekranda alt alta düzen",
-  "Anlaşılır hata mesajları: ne oldu, ne yapmalı ve kod (H01…H99); Nasıl kullanılır → Hata mesajları",
-  "Kurumsal tema: açık başlık, gri-lacivert, marka renginiz vurgu rengi olarak; okunur yazı rengi otomatik",
-  "Tasarım değişkenleri (renk, köşe, yazı, boşluk) ve dört uyarı tipi: bilgi, başarı, uyarı, hata",
-  "Metin bilette film repliği basılır; önizlemede 'Başka replik' yalnızca repliği değiştirir, doğrulama numarası ve süs barkod baskıdakiyle aynı kalır"
+  "Vizyon sekmesi (Bugün'ün yanında): Cuma – Perşembe haftalık ya da tek gün / özel aralık programı; hafta numarası elle düzeltilebilir",
+  "Filmlerde format, süre, hafta, dil, yaş, film şirketi, mola dakikası ve jenerik; film × salon dosya tablosu (eksik dosya kırmızı)",
+  "Seanslarda her gün saatleri ve gece seansları (varsayılan Cuma / Cumartesi); bitiş saati, eksik bilgi ve çakışma kontrolü",
+  "Önceki programdan film alma (hafta +1, dosya işaretleri kalır; salon ve seans isteğe bağlı) ve metinden doldurma",
+  "Satışa aktar: o günlerde satış, Bugün, anons, rapor ve görevler vizyon programını kullanır; program olmayan günlerde sabit program",
+  "Ayarlar → Film & Seans, Vizyon → Filmler ve sabit program altına taşındı",
+  "Sonraki vardiyaya notlar; A4 yatay PDF, A4 görsel (PNG) ve yazdırma",
+  "Ekran'da Vizyon programı şablonu: metin odaklı, bütün hafta ya da tek gün, yatay / dikey, 16:9 · 16:10 · 4:3; video, PNG, JPG, PDF",
+  "Program dosyası ve medya paketi vizyon programlarını da taşır",
+  "Düzeltme: boş klasörle ilk açılıştan sonra sayfa yenilenince karşılama penceresi yeniden çıkmıyor"
  ]
 }

@@ -29,7 +29,7 @@ function anTick() {
   if (!D) return; const now = nowOrder() + new Date().getSeconds() / 60, day = today();
   let best = null;
   for (const h of ST().halls) { const s = anSalon(h.id); if (!s.active) continue;
-    for (const x of seansList(h.id)) { if ((s.off || []).includes(x.t)) continue; const m = anOrder(x.t), id = `${day}|${h.id}|${x.t}`, diff = now - m;
+    for (const x of seansList(h.id, day)) { if ((s.off || []).includes(x.t)) continue; const m = anOrder(x.t), id = `${day}|${h.id}|${x.t}`, diff = now - m;
       if (ANS().master && diff >= 0 && diff < LATE_MIN && !AN.played.has(id)) { anMark(id); anEnqueue(h.id, x.t); }
       if (m >= Math.floor(now) && !AN.played.has(id) && (!best || m < best.m)) best = { m, h, t: x.t };
       for (const e of anExtras()) { if (!e.active || !e.file) continue; const me = anOrder(x.t, +e.min || 0), ide = `${id}|e${e.id}`, de = now - me;
@@ -40,8 +40,8 @@ function anTick() {
 function drawAnonsChips() {
   const day = today(), now = nowOrder();
   for (const h of ST().halls) { const el = $(`#anc_${h.id}`); if (!el) continue; const s = anSalon(h.id);
-    el.innerHTML = seansList(h.id).map(x => { const id = `${day}|${h.id}|${x.t}`, off = (s.off || []).includes(x.t), done = AN.played.has(id) || anOrder(x.t) < now - LATE_MIN;
-      return `<button data-t="${x.t}" class="${off ? "off" : done ? "done" : ""}" title="${off ? "Kapalı — açmak için dokunun" : "Kapatmak için dokunun"}">${x.t}</button>`; }).join("") || `<span class="small">Seans yok (Ayarlar → Film & Seans)</span>`;
+    el.innerHTML = seansList(h.id, day).map(x => { const id = `${day}|${h.id}|${x.t}`, off = (s.off || []).includes(x.t), done = AN.played.has(id) || anOrder(x.t) < now - LATE_MIN;
+      return `<button data-t="${x.t}" class="${off ? "off" : done ? "done" : ""}" title="${off ? "Kapalı — açmak için dokunun" : "Kapatmak için dokunun"}">${x.t}</button>`; }).join("") || `<span class="small">Seans yok (Vizyon sekmesi)</span>`;
     el.querySelectorAll("button").forEach(b => b.onclick = () => { const t = b.dataset.t, o = s.off = s.off || []; const i = o.indexOf(t); if (i >= 0) o.splice(i, 1); else o.push(t); saveST(); drawAnonsChips(); }); }
 }
 function drawAnons() {
