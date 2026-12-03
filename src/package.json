@@ -1,19 +1,20 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "5.0.0",
+ "version": "5.1.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "Bilet doğrulama: 7-8 haneli numaranın içinde günün 4 haneli kodu (anahtardan otomatik ya da elle); üst çubukta gün kodu; numara kontrolü",
-  "Metin bilet teması: öğe seçimi, hiza ve boyut, koltuk yazımı, yazı tipi, süs barkod; satış ekranında Görsel / Metin bilet seçimi",
-  "Şikayet ve tavsiye kayıtları: Bugün ekranında, kapanış fişinde, günlük / aylık raporda ve hazır raporda (haftalık / aylık)",
-  "Görev listesi: 1-2-3 hafta ve 1-2-3 ay; görev iş yükü (hafif / orta / ağır) ve yüke göre adil dağıtım, yük puanı",
-  "Tabela stüdyosu: bilgilendirme, yön, uyarı, yasak, duyuru şablonları; hazır metinler, piktogram ve emoji, renk, çerçeve; A4 / A3, 2 × A4 ve 4 × A4 bölme; PDF, PNG, JPG, Word",
-  "Ekran içerikleri: dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (uyumlu / eski TV), PNG, JPG; döndürülmüş dosya; fragman sesi; canlı ekran; sistem testi",
-  "Program aktarma (gişe → ofis bilgisayarı); afiş ve fragmanlar Medya klasöründe (yedeğe girmez); siyah bant kırpma ve düşük çözünürlük uyarısı",
-  "Hakkında → Nasıl kullanılır: her alan için madde madde yardım"
+  "Ekran stüdyosu 2.0: bölüm sırası ve yükseklikleri (isim, fragman, afiş, saatler), hazır düzenler, salon etiketi ve madde madde saatler; yatay kart düzenleri",
+  "6 / 9'lu ızgara: fragman ya da film kartı, saatler yan sütunda veya bantta; 4'lü afiş ızgarası; boş hücre (ortala, logo, boş)",
+  "Ekran oranı 16:9 / 16:10 / 4:3 / özel, güvenli kenar, yazı tipi, en küçük yazı ve izleme mesafesi uyarısı; sinema kimliği (logo, şube, alt yazı, marka rengi)",
+  "Medya paketi: program, afiş ve fragmanlar tek klasörde dışa / içe aktarılır",
+  "Bilgisayar içi saatlik yedek (Belgeler): güncel, önceki günün son hâli, haftanın ilk yedeği; bellek kaybolursa ilk açılışta buradan devam",
+  "Gün sonu kontrol listesi: ödeme tipi eksik satışlar (sonradan girilebilir), iade ve değişim, açık şikayet, günün görevleri, yedek, kasa sayımı; fiş ya da rapor (PDF + Excel); vardiya için de",
+  "Görev listesinde 'yapıldı' işareti (liste, kapanış ve Excel'de)",
+  "Veri envanteri (ne, ne kadar, nerede, neden) ve güvenli silme: yalnızca geçmiş günler, önce tam kopya, kayıt sayısı yazılarak onay, işlem geçmişine kayıt",
+  "Koltuk lejantında yalnızca salonda olan koltuk tipleri; ödeme tipi kapalıyken kapanış ve raporlarda ödeme dökümü gizlenir"
  ]
 }

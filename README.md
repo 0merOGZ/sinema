@@ -26,7 +26,7 @@ Her sürümde iki dosya yayınlanır: tam paket (`Sinema_Bilet_v…_Windows.zip`
 
 Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
-## Özellikler (v5.0)
+## Özellikler (v5.1)
 
 | Alan | Neler var |
 |---|---|
@@ -51,6 +51,9 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Şikayet ve görev (v5) | Şikayet / tavsiye / teşekkür kayıtları (Bugün, kapanış fişi, raporlar); görev listesi 1-2-3 hafta / 1-2-3 ay, iş yükü ve yüke göre adil dağıtım |
 | Tabela (v5) | Uyarı, bilgilendirme, yön ve yasak tabelaları: hazır metinler, piktogramlar, renk, çerçeve; A4 / A3, 2 × A4 / 4 × A4 bölme; PDF, PNG, JPG, Word |
 | Ekran içerikleri (v5) | Televizyon ve monitörler için film videosu ve afişi: dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (H.264, ek program olmadan), PNG, JPG; döndürülmüş dosya; canlı ekran; program aktarma; sistem testi |
+| Ekran stüdyosu (v5.1) | Bölüm sırası ve yükseklikleri, hazır düzenler, salon etiketi ve madde madde saatler; 6 / 9 ızgarada fragman ya da kart, 4'lü afiş; 16:9 / 16:10 / 4:3 / özel oran, güvenli kenar, yazı tipi, izleme mesafesi uyarısı; sinema kimliği; medya paketi dışa / içe aktarma |
+| Yedek ve gün sonu (v5.1) | Belgeler'e saatlik yedek (güncel / önceki gün / hafta); gün sonu kontrol listesi (ödeme tipi, iade, şikayet, görev, yedek, kasa sayımı), kapanış fişi ya da PDF + Excel rapor; görevlerde "yapıldı" |
+| Veri envanteri (v5.1) | Hangi kayıt nerede, ne kadar ve neden tutuluyor; geçmiş günlerin satış, şikayet, davetiye, kapanış ve görev listelerini önce kopya alıp sayı yazarak onaylayıp silme |
 | Görünüm | Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu) |
 
 ## Proje yapısı
@@ -114,8 +117,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.0.0
-git push origin v5.0.0
+git tag v5.1.0
+git push origin v5.1.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -127,6 +130,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.1.0:** Ekran stüdyosu 2.0 (bölüm sırası ve yükseklikleri, salon etiketi, 6 / 9 ızgarada kart, afiş ızgarası, ekran oranları, güvenli kenar, yazı tipi, izleme mesafesi, sinema kimliği, medya paketi), Belgeler'e saatlik yedek, gün sonu kontrol listesi ve kasa sayımı, görevlerde "yapıldı", veri envanteri ve güvenli silme, lejant ve ödeme dökümü düzeltmeleri.
 - **v5.0.0:** Bilet doğrulama kodu, metin odaklı bilet teması, şikayet ve tavsiye kayıtları, görev listesinde iş yükü ve 1-3 ay, tabela stüdyosu (PDF / PNG / JPG / Word, A4 bölme), ekran içerikleri (MP4 / PNG / JPG video ve afiş, canlı ekran, program aktarma, sistem testi), uygulama içi "Nasıl kullanılır".
 - **v4.3.0:** Gişe operasyonları (ileri tarihli satış, satış kapanışı, yaş uyarısı, yan yana koltuk, ödeme tipi, bilet değiştirme, kısmi / seans iadesi, kapanış fişi, fiş no ve arama), Bugün ekranı, ısı haritası ve iade raporu, CSV, program şablonları ve çakışma kontrolü, ek anonslar, seans panosu, yedek sağlığı ve doğrulama, açılış veri kontrolü, denetim kaydı, destek paketi, yazıcı profilleri, fiş şablonu, dokunmatik mod, modüller.
 - **v4.2.2:** Ayarlar → Fiş & Mola'da düzenlenebilir replik havuzu (ara, ekle, sil, varsayılana dön); üst menüde yer oldukça bütün sekmeler, "Diğer" yalnızca sığmadığında.

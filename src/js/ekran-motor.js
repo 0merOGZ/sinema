@@ -1,29 +1,65 @@
-/* ===== v5: ekran içerikleri çizim motoru (uygulama ve canlı ekran penceresi ortak kullanır) =====
-   cfg = { tpl: dikey|yatay|izgara|vitrin, res: "1080"|"720", rot, look: koyu|acik, accent, grid: 3|6|9, slide (sn), dur (sn),
-           films: [{ name, age, dur, poster (url), trailer (url), crop:{t,b}, focus (0-100), groups:[{ hall, short, lang, times:[] }], text }],
-           posterFit: sigdir|doldur, trailerFit: sigdir|doldur, brand } */
+/* ===== v5.1: ekran içerikleri çizim motoru (uygulama ve canlı ekran penceresi ortak kullanır) =====
+   cfg = { tpl: dikey|yatay|izgara|vitrin, res: "1080"|"720", rot: ""|cw|ccw, look: koyu|acik, accent, font, titleK (%),
+           ratio: 169|1610|43|ozel, cw, ch (özel boyut), safe (kenar payı %), vdir (vitrin: yatay|dikey),
+           grid: 3|4|6|9, cell: fragman|kart|afis, empty: ortala|logo|bos, slide (sn),
+           lay: { dikey: {order, pct}, yatay: {aside, side, aw, order, pct} }, posterFit, trailerFit,
+           brand: { on, pos: ust|alt, name, sub, logo (url), white },
+           films: [{ key, name, age, poster (url), trailer (url), crop:{t,b}, focus (0-100), fx (0-100), groups:[{ hall, short, lang, times:[] }] }] } */
 const EM = (() => {
-  const BASE = { dikey: [1080, 1920], yatay: [1920, 1080], izgara: [1920, 1080], vitrin: [1920, 1080] };
-  const FONT = '"Segoe UI",Bahnschrift,Arial,sans-serif';
+  const BLOCKS = { ad: "Film adı", fragman: "Fragman", afis: "Afiş", saat: "Salon ve saatler" };
+  const LAY_DEF = { dikey: { order: ["ad", "fragman", "afis", "saat"], pct: { ad: 14, fragman: 32, afis: 40, saat: 14 } },
+    yatay: { aside: "afis", side: "L", aw: 33, order: ["ad", "fragman", "saat"], pct: { ad: 14, fragman: 62, saat: 24 } } };
+  /** hazır düzenler: kullanıcı ayar yapmak zorunda kalmasın */
+  const PRESETS = {
+    dikey: [["dengeli", "Dengeli", LAY_DEF.dikey],
+      ["afis", "Afiş odaklı", { order: ["ad", "fragman", "afis", "saat"], pct: { ad: 9, fragman: 24, afis: 55, saat: 12 } }],
+      ["afisust", "Afiş üstte", { order: ["ad", "afis", "fragman", "saat"], pct: { ad: 9, afis: 47, fragman: 32, saat: 12 } }],
+      ["fragman", "Fragman odaklı", { order: ["ad", "fragman", "afis", "saat"], pct: { ad: 11, fragman: 42, afis: 32, saat: 15 } }],
+      ["yalnizafis", "Yalnız afiş", { order: ["ad", "afis", "saat"], pct: { ad: 10, afis: 75, saat: 15 } }]],
+    yatay: [["afissol", "Afiş solda", LAY_DEF.yatay],
+      ["afissag", "Afiş sağda", { ...LAY_DEF.yatay, side: "R" }],
+      ["fragman", "Fragman büyük", { aside: "afis", side: "L", aw: 24, order: ["ad", "fragman", "saat"], pct: { ad: 11, fragman: 71, saat: 18 } }],
+      ["saatyan", "Saatler yanda", { aside: "saat", side: "R", aw: 28, order: ["ad", "fragman"], pct: { ad: 13, fragman: 87 } }],
+      ["yalnizafis", "Yalnız afiş", { aside: "afis", side: "L", aw: 42, order: ["ad", "saat"], pct: { ad: 22, saat: 78 } }]] };
+  const FONTS = ["Segoe UI", "Bahnschrift", "Arial", "Arial Black", "Calibri", "Tahoma", "Trebuchet MS", "Verdana", "Georgia", "Impact", "Franklin Gothic Medium"];
+  let FONT = '"Segoe UI",Bahnschrift,Arial,sans-serif', MINF = 1e9;
+  const setFont = cfg => { FONT = `"${String(cfg.font || "Segoe UI").replace(/"/g, "")}","Segoe UI",Arial,sans-serif`; };
+
+  /** temel çizim boyutu (1080p sınıfı): oran ve yön */
+  function base(cfg) {
+    const port = cfg.tpl === "dikey" || (cfg.tpl === "vitrin" && cfg.vdir === "dikey");
+    let a = 1920, b = cfg.ratio === "1610" ? 1200 : 1080; if (cfg.ratio === "43") a = 1440;
+    if (cfg.ratio === "ozel") { const x = Math.round(+cfg.cw || 0), y = Math.round(+cfg.ch || 0); if (x >= 320 && y >= 320) { a = Math.min(2160, Math.max(x, y)); b = Math.max(320, Math.min(x, y) * a / Math.max(x, y)); } }
+    a = Math.round(a / 2) * 2; b = Math.round(b / 2) * 2; return port ? [b, a] : [a, b];
+  }
   /** çıktı boyutu: döndürülmüş dikey → yatay dosya */
-  function dims(cfg) { const [w, h] = BASE[cfg.tpl] || BASE.yatay, s = cfg.res === "720" ? 2 / 3 : 1; const W = Math.round(w * s / 2) * 2, H = Math.round(h * s / 2) * 2; return cfg.rot ? { W: H, H: W, cw: W, ch: H } : { W, H, cw: W, ch: H }; }
-  const C = cfg => cfg.look === "acik" ? { bg: "#f2f1ee", fg: "#141414", mute: "#555", band: "#ffffff", line: "#d8d6d0" } : { bg: "#0b0b0d", fg: "#ffffff", mute: "#b9b9b9", band: "#151518", line: "#2a2a2e" };
+  function dims(cfg) { const [w, h] = base(cfg), s = cfg.res === "720" ? 2 / 3 : 1; const W = Math.round(w * s / 2) * 2, H = Math.round(h * s / 2) * 2; return cfg.rot ? { W: H, H: W, cw: W, ch: H, bw: w, bh: h } : { W, H, cw: W, ch: H, bw: w, bh: h }; }
+  const C = cfg => cfg.look === "acik" ? { bg: "#f2f1ee", fg: "#141414", mute: "#555", band: "#ffffff", line: "#d8d6d0", ink: "#fff" } : { bg: "#0b0b0d", fg: "#ffffff", mute: "#b9b9b9", band: "#151518", line: "#2a2a2e", ink: "#fff" };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
   /* ---------- kaynaklar ---------- */
-  function loadImg(url) { return new Promise(r => { if (!url) return r(null); const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); }
+  function loadImg(url) { return new Promise(r => { if (!url) return r(null); const i = new Image(); if (!/^data:/.test(url)) i.crossOrigin = "anonymous"; i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); }
   function loadVid(url, host) {
     return new Promise(r => { if (!url) return r(null); const v = document.createElement("video"); v.crossOrigin = "anonymous"; v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
       let done = false; const ok = () => { if (!done) { done = true; r(v); } }; v.oncanplay = ok; v.onerror = () => { if (!done) { done = true; r(null); } }; setTimeout(() => { if (!done) { done = true; r(v.readyState >= 2 ? v : null); } }, 15000);
       v.src = url; host.appendChild(v); });
+  }
+  /** logo: "beyaz" seçilirse koyu kısımlar beyaz olur, açık zemin saydamlaşır (siyah fiş logosu koyu ekranda görünsün) */
+  function logoCanvas(img, white) {
+    if (!img) return null; const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height; if (!w || !h) return null;
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0); if (!white) return c;
+    try { const d = x.getImageData(0, 0, w, h), p = d.data; for (let i = 0; i < p.length; i += 4) { const l = .299 * p[i] + .587 * p[i + 1] + .114 * p[i + 2]; p[i + 3] = Math.round((255 - l) * p[i + 3] / 255); p[i] = p[i + 1] = p[i + 2] = 255; } x.putImageData(d, 0, 0); } catch (e) {}
+    return c;
   }
   /** küçük tuvale çizilip büyütülen kopya = ucuz bulanık arka plan */
   const tiny = document.createElement("canvas"); tiny.width = 32; tiny.height = 18;
   function srcSize(s) { return s ? (s.videoWidth ? [s.videoWidth, s.videoHeight] : [s.naturalWidth || s.width, s.naturalHeight || s.height]) : [0, 0]; }
   /** kaynak kırpma: siyah bantlar (oran olarak) */
   function srcRect(s, crop) { const [w, h] = srcSize(s), t = crop ? Math.round(h * (crop.t || 0)) : 0, b = crop ? Math.round(h * (crop.b || 0)) : 0; return [0, t, w, Math.max(1, h - t - b)]; }
-  function drawFit(g, s, x, y, w, h, mode, focus = 50, crop) {
-    if (!s) return false; const [sx, sy, sw, sh] = srcRect(s, crop); if (!sw || !sh) return false;
+  function drawFit(g, s, x, y, w, h, mode, focus = 50, crop, fx = 50) {
+    if (!s || w < 2 || h < 2) return false; const [sx, sy, sw, sh] = srcRect(s, crop); if (!sw || !sh) return false;
     g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
-    if (mode === "doldur") { const k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k; g.drawImage(s, sx, sy, sw, sh, x + (w - dw) / 2, y + (h - dh) * (focus / 100), dw, dh); }
+    if (mode === "doldur") { const k = Math.max(w / sw, h / sh), dw = sw * k, dh = sh * k; g.drawImage(s, sx, sy, sw, sh, x + (w - dw) * (fx / 100), y + (h - dh) * (focus / 100), dw, dh); }
     else {
       const tg = tiny.getContext("2d"); tg.drawImage(s, sx, sy, sw, sh, 0, 0, 32, 18); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "low";
       const kc = Math.max(w / 32, h / 18); g.drawImage(tiny, x + (w - 32 * kc) / 2, y + (h - 18 * kc) / 2, 32 * kc, 18 * kc); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x, y, w, h);
@@ -32,116 +68,197 @@ const EM = (() => {
     g.restore(); return true;
   }
   /* ---------- yazı ---------- */
+  const track = s => { if (s < MINF) MINF = s; };
   function fitFont(g, text, maxW, size, weight = 800, min = 10) { let s = size; g.font = `${weight} ${s}px ${FONT}`; while (s > min && g.measureText(text).width > maxW) { s *= .94; g.font = `${weight} ${s}px ${FONT}`; } return s; }
   /** satırlara böler (en çok n satır), sığdırır */
   function wrap(g, text, maxW, size, weight, n) {
     let s = size;
-    for (let it = 0; it < 30; it++) { g.font = `${weight} ${s}px ${FONT}`; const words = String(text).split(/\s+/), lines = []; let cur = "";
+    for (let it = 0; it < 40; it++) { g.font = `${weight} ${s}px ${FONT}`; const words = String(text).split(/\s+/), lines = []; let cur = "";
       for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } } if (cur) lines.push(cur);
       if (lines.length <= n && lines.every(l => g.measureText(l).width <= maxW)) return { lines, s }; s *= .92; }
     return { lines: [String(text)], s };
   }
   function text(g, t, x, y, { size = 40, weight = 800, color = "#fff", align = "left", base = "alphabetic", maxW, spacing } = {}) {
-    if (maxW) size = fitFont(g, t, maxW, size, weight); g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = base;
+    if (!t) return size; if (maxW) size = fitFont(g, t, maxW, size, weight); g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = base; track(size);
     if (spacing && "letterSpacing" in g) g.letterSpacing = spacing + "px"; g.fillText(t, x, y); if ("letterSpacing" in g) g.letterSpacing = "0px"; return size;
   }
-  function rrect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function rrect(g, x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  /** salon etiketi: sağa bakan ok biçimli kutu (yanındaki saatleri işaret eder) */
+  function tag(g, x, y, w, h, r) { const p = Math.min(h * .32, w * .2); g.beginPath(); g.moveTo(x + r, y); g.lineTo(x + w - p, y); g.lineTo(x + w, y + h / 2); g.lineTo(x + w - p, y + h); g.lineTo(x + r, y + h); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   /** yaş derecelendirmesi rozeti */
   function ageBadge(g, age, cx, cy, r) {
-    if (!age) return; const a = String(age), gen = /genel/i.test(a);
+    if (!age || r < 6) return; const a = String(age), gen = /genel/i.test(a);
     g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill(); g.lineWidth = r * .14; g.strokeStyle = "#141414"; g.beginPath(); g.arc(cx, cy, r * .86, 0, Math.PI * 2); g.stroke();
     if (gen) { text(g, "GENEL", cx, cy - r * .06, { size: r * .42, weight: 900, color: "#141414", align: "center", base: "middle", maxW: r * 1.5 }); text(g, "İZLEYİCİ", cx, cy + r * .38, { size: r * .26, weight: 800, color: "#141414", align: "center", base: "middle", maxW: r * 1.4 }); }
     else text(g, a.replace(/\s+/g, ""), cx, cy + r * .04, { size: r * .78, weight: 900, color: "#141414", align: "center", base: "middle", maxW: r * 1.45 });
     g.restore();
   }
-  /** seans satırları: "SALON 4 · DUBLAJ" + "11:00  15:30  17:15" */
-  function timeRows(f) {
-    if (f.text) return String(f.text).split("\n").filter(Boolean).map(l => ({ head: "", times: l }));
-    return (f.groups || []).map(gr => ({ head: [gr.hall, gr.lang].filter(Boolean).join(" · ").toLocaleUpperCase("tr-TR"), times: gr.times.join("   ") }));
+  const upper = s => String(s || "").toLocaleUpperCase("tr-TR");
+  const rowsOf = f => (f.groups || []).filter(r => (r.times || []).length);
+
+  /* ---------- salon ve saatler ---------- */
+  /** geniş bant: her satırda solda ok biçimli salon etiketi (altında dil), sağında saatler; çok satırda iki sütun */
+  function drawSched(g, f, x, y, w, h, c, acc, { band = true, line = true } = {}) {
+    if (band) { g.fillStyle = c.band; g.fillRect(x, y, w, h); }
+    if (line) { g.fillStyle = acc; g.fillRect(x, y, w, Math.max(3, h * .025)); }
+    const rows = rowsOf(f); if (!rows.length) return;
+    const pad = clamp(Math.min(w, h) * .07, 6, 30), ix = x + pad, iy = y + pad + (line ? h * .02 : 0), iw = w - 2 * pad, ih = h - 2 * pad - (line ? h * .02 : 0);
+    const cols = rows.length >= 4 && iw >= 800 ? 2 : 1, nr = Math.ceil(rows.length / cols), cgap = pad * 1.5, colw = (iw - (cols - 1) * cgap) / cols, rh = ih / nr;
+    rows.forEach((r, i) => {
+      const rx = ix + Math.floor(i / nr) * (colw + cgap), ry = iy + (i % nr) * rh, bh = Math.min(rh * .84, 190), by = ry + (rh - bh) / 2;
+      const lw = Math.min(colw * .36, bh * 3.4), hall = upper(r.short && colw < 500 ? r.short : r.hall), lang = upper(r.lang);
+      g.fillStyle = acc; tag(g, rx, by, lw, bh, Math.min(10, bh * .12)); g.fill();
+      const tw0 = lw - bh * .32 - bh * .22;
+      if (lang && bh >= 44) { text(g, hall, rx + bh * .2, by + bh * .47, { size: bh * .38, weight: 900, color: c.ink, maxW: tw0 }); text(g, lang, rx + bh * .2, by + bh * .82, { size: bh * .22, weight: 800, color: "rgba(255,255,255,.88)", maxW: tw0 }); }
+      else text(g, lang ? `${hall} · ${lang}` : hall, rx + bh * .2, by + bh / 2, { size: bh * .4, weight: 900, color: c.ink, base: "middle", maxW: tw0 });
+      // saatler: tek satıra sığmazsa iki satır; yine sığmazsa küçülür
+      const tx = rx + lw + Math.max(10, bh * .25), tw = rx + colw - tx, T = r.times;
+      const lay1 = sz => { g.font = `800 ${sz}px ${FONT}`; const gp = sz * .55; return T.reduce((a, t) => a + g.measureText(t).width, 0) + gp * (T.length - 1); };
+      let sz = Math.min(bh * .62, 120), lines = [T];
+      if (lay1(sz) > tw && T.length > 2 && bh >= 70) { const h2 = Math.ceil(T.length / 2); lines = [T.slice(0, h2), T.slice(h2)]; sz = Math.min(bh * .4, 90); }
+      const widest = () => Math.max(...lines.map(L => { g.font = `800 ${sz}px ${FONT}`; return L.reduce((a, t) => a + g.measureText(t).width, 0) + sz * .55 * (L.length - 1); }));
+      while (sz > 8 && widest() > tw) sz *= .95;
+      g.font = `800 ${sz}px ${FONT}`; g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "middle"; track(sz);
+      lines.forEach((L, li) => { let cx = tx; const cy = lines.length === 1 ? by + bh / 2 : by + bh * (li === 0 ? .27 : .75);
+        L.forEach(t => { g.fillText(t, cx, cy); cx += g.measureText(t).width + sz * .55; }); });
+    });
   }
-  function drawTimes(g, f, x, y, w, h, c, acc, align = "center") {
-    const rows = timeRows(f); if (!rows.length) return;
-    // çok salonda gösterilen film: iki sütun; satır kısaysa salon ve saatler tek satırda
-    const cols = rows.length > 3 ? 2 : 1, nr = Math.ceil(rows.length / cols), gap = 24, cw = (w - (cols - 1) * gap) / cols, per = h / nr;
-    rows.forEach((r, i) => { const xx = x + Math.floor(i / nr) * (cw + gap), yy = y + (i % nr) * per, ax = align === "center" ? xx + cw / 2 : align === "right" ? xx + cw : xx;
-      if (!r.head) return text(g, r.times, ax, yy + per * .66, { size: Math.min(per * .5, 80), weight: 800, color: c.fg, align, maxW: cw });
-      if (per >= 120) { text(g, r.head, ax, yy + per * .38, { size: Math.min(per * .3, 60), weight: 800, color: acc, align, maxW: cw, spacing: 2 }); text(g, r.times, ax, yy + per * .82, { size: Math.min(per * .42, 96), weight: 800, color: c.fg, align, maxW: cw }); return; }
-      let sz = Math.min(per * .52, 64); g.font = `800 ${sz}px ${FONT}`; const hd = r.head + "   ", tot = g.measureText(hd).width + g.measureText(r.times).width; if (tot > cw) sz *= cw / tot;
-      g.font = `800 ${sz}px ${FONT}`; const hw = g.measureText(hd).width, tw = g.measureText(r.times).width, sx = align === "center" ? xx + (cw - hw - tw) / 2 : align === "right" ? xx + cw - hw - tw : xx, by = yy + per * .64;
-      g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = acc; g.font = `800 ${sz * .78}px ${FONT}`; g.fillText(r.head, sx, by); g.fillStyle = c.fg; g.font = `800 ${sz}px ${FONT}`; g.fillText(r.times, sx + hw, by); });
+  /** dar sütun: salon (etiket), dil, alt alta saatler; saat çoğaldıkça küçülür, sığmazsa iki sütun */
+  function sideSched(g, f, x, y, w, h, c, acc) {
+    const rows = rowsOf(f); if (!rows.length) return;
+    const pad = clamp(w * .06, 4, 16), iw = w - 2 * pad, ih = h - 2 * pad;
+    // salon ve dil tam satır; saatler tek sütun, sığmazsa ikişerli (soldan sağa, yukarıdan aşağı okunur)
+    const build = two => { const L = []; for (const r of rows) { L.push({ t: [upper(r.short || r.hall)], k: "h" }); if (r.lang) L.push({ t: [upper(r.lang)], k: "l" });
+      for (let i = 0; i < r.times.length; i += two ? 2 : 1) L.push({ t: r.times.slice(i, i + (two ? 2 : 1)), k: "t" }); } return L; };
+    let L = build(false), lh = ih / L.length; if (lh < iw * .2 && rows.some(r => r.times.length > 1)) { L = build(true); lh = ih / L.length; }
+    lh = Math.min(lh, iw * .42); const top = y + pad + (ih - lh * L.length) / 2, cx = x + pad + iw / 2;
+    L.forEach((e, i) => { const cy = top + i * lh + lh / 2;
+      if (e.k === "h") { g.fillStyle = acc; rrect(g, cx - iw * .46, cy - lh * .44, iw * .92, lh * .88, Math.min(8, lh * .2)); g.fill(); text(g, e.t[0], cx, cy, { size: lh * .62, weight: 900, color: c.ink, align: "center", base: "middle", maxW: iw * .84 }); }
+      else if (e.k === "l") text(g, e.t[0], cx, cy, { size: lh * .5, weight: 800, color: c.mute, align: "center", base: "middle", maxW: iw * .94 });
+      else if (e.t.length === 1) text(g, e.t[0], cx, cy, { size: lh * .74, weight: 800, color: c.fg, align: "center", base: "middle", maxW: iw * .94 });
+      else e.t.forEach((t, j) => text(g, t, x + pad + iw * (j ? .75 : .25), cy, { size: lh * .74, weight: 800, color: c.fg, align: "center", base: "middle", maxW: iw * .47 })); });
   }
+  /** tek satırlık kısa saat yazısı (bant içinde): "S4 11:00 14:30 · S2 20:00" */
+  const shortTimes = f => rowsOf(f).map(r => `${r.short || r.hall}${r.lang ? " " + upper(r.lang).slice(0, 3) : ""}  ${r.times.join("  ")}`).join("   ·   ");
   function placeholder(g, x, y, w, h, c, label) { g.fillStyle = c.band; g.fillRect(x, y, w, h); text(g, label, x + w / 2, y + h / 2, { size: Math.min(w, h) * .08, weight: 600, color: c.mute, align: "center", base: "middle", maxW: w * .9 }); }
 
-  /* ---------- şablonlar (temel koordinatlarda) ---------- */
-  function dikey(g, S, f, t) {
-    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e"; g.fillStyle = c.bg; g.fillRect(0, 0, 1080, 1920);
-    // üst: film adı
-    const w = wrap(g, (f.name || "").toLocaleUpperCase("tr-TR"), 1000, 104, 900, 2);
-    g.font = `900 ${w.s}px ${FONT}`; g.fillStyle = c.fg; g.textAlign = "center"; g.textBaseline = "middle";
-    const top = 150; w.lines.forEach((l, i) => g.fillText(l, 540, top + (i - (w.lines.length - 1) / 2) * w.s * 1.05));
-    g.fillStyle = acc; g.fillRect(40, 286, 1000, 8);
-    // fragman 16:9
-    if (!drawFit(g, f.vid, 0, 310, 1080, 608, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, 0, 310, 1080, 608, "doldur", f.focus) || placeholder(g, 0, 310, 1080, 608, c, "Fragman");
-    // afiş
-    if (!drawFit(g, f.img, 0, 930, 1080, 690, S.cfg.posterFit, f.focus)) placeholder(g, 0, 930, 1080, 690, c, "Afiş");
-    // alt: salon ve saatler
-    g.fillStyle = c.band; g.fillRect(0, 1630, 1080, 290); g.fillStyle = acc; g.fillRect(0, 1630, 1080, 8);
-    drawTimes(g, f, f.age ? 250 : 40, 1650, f.age ? 790 : 1000, 250, c, acc, "center");
-    ageBadge(g, f.age, 130, 1775, 92);
+  /* ---------- kart düzeni ---------- */
+  /** düzen → bloklar: yan sütun (yatay) + üst üste bloklar (yüzdeye göre) */
+  function rects(lay, W, H, port) {
+    const R = {}; let x0 = 0, cw = W;
+    if (!port && lay.aside && BLOCKS[lay.aside]) { const aw = Math.round(W * clamp(+lay.aw || 33, 10, 70) / 100); R[lay.aside] = { x: lay.side === "R" ? W - aw : 0, y: 0, w: aw, h: H }; x0 = lay.side === "R" ? 0 : aw; cw = W - aw; }
+    const ks = (lay.order || []).filter(k => BLOCKS[k] && !R[k] && (+(lay.pct || {})[k] || 0) > 0), tot = ks.reduce((a, k) => a + +lay.pct[k], 0) || 1; let y = 0;
+    ks.forEach((k, i) => { const h = i === ks.length - 1 ? H - y : Math.round(H * lay.pct[k] / tot); R[k] = { x: x0, y, w: cw, h }; y += h; });
+    return R;
   }
-  function yatayPanel(g, S, f, t, ox = 0) {
-    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e";
-    g.save(); g.translate(ox, 0); g.fillStyle = c.bg; g.fillRect(0, 0, 1920, 1080);
-    if (!drawFit(g, f.img, 0, 0, 640, 1080, S.cfg.posterFit, f.focus)) placeholder(g, 0, 0, 640, 1080, c, "Afiş");
-    ageBadge(g, f.age, 100, 980, 70);
-    const nm = (f.name || "").toLocaleUpperCase("tr-TR"); text(g, nm, 1280, 120, { size: 92, weight: 900, color: c.fg, align: "center", maxW: 1200 });
-    g.fillStyle = acc; g.fillRect(700, 160, 1160, 7);
-    if (!drawFit(g, f.vid, 700, 190, 1160, 653, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, 700, 190, 1160, 653, "sigdir", f.focus) || placeholder(g, 700, 190, 1160, 653, c, "Fragman");
-    drawTimes(g, f, 700, 860, 1160, 200, c, acc, "center");
+  function hit(g, S, f, r) { const m = g.getTransform(), a = m.transformPoint({ x: r.x, y: r.y }), b = m.transformPoint({ x: r.x + r.w, y: r.y + r.h }); S.hits.push({ key: f.key, x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) }); }
+  function title(g, S, f, r, c, acc, age) {
+    const K = clamp(+S.cfg.titleK || 100, 50, 160) / 100, ln = Math.max(4, Math.min(r.h * .05, 9)), pad = Math.max(16, r.w * .035), ar = age && f.age ? Math.min(r.h * .34, 86) : 0;
+    const maxW = r.w - 2 * pad - (ar ? ar * 2 + pad * .6 : 0), w = wrap(g, upper(f.name), maxW, Math.min(r.h * .44, 130) * K, 900, r.h > 150 ? 2 : 1);
+    const room = (r.h - ln) * .84; if (w.lines.length * w.s * 1.08 > room) w.s = room / (w.lines.length * 1.08);
+    g.font = `900 ${w.s}px ${FONT}`; g.fillStyle = c.fg; g.textAlign = "center"; g.textBaseline = "middle"; track(w.s);
+    const cx = r.x + pad + maxW / 2, cy = r.y + (r.h - ln) / 2; w.lines.forEach((l, i) => g.fillText(l, cx, cy + (i - (w.lines.length - 1) / 2) * w.s * 1.05));
+    if (ar) ageBadge(g, f.age, r.x + r.w - pad - ar, cy, ar);
+    g.fillStyle = acc; g.fillRect(r.x + pad * .6, r.y + r.h - ln, r.w - pad * 1.2, ln);
+  }
+  function card(g, S, f, W, H, port) {
+    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e", lay = (S.cfg.lay || {})[port ? "dikey" : "yatay"] || LAY_DEF[port ? "dikey" : "yatay"], R = rects(lay, W, H, port);
+    g.fillStyle = c.bg; g.fillRect(0, 0, W, H);
+    for (const [k, r] of Object.entries(R)) {
+      if (k === "fragman") { if (!drawFit(g, f.vid, r.x, r.y, r.w, r.h, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, r.x, r.y, r.w, r.h, "sigdir", f.focus, null, f.fx) || placeholder(g, r.x, r.y, r.w, r.h, c, "Fragman"); }
+      else if (k === "afis") { if (!drawFit(g, f.img, r.x, r.y, r.w, r.h, S.cfg.posterFit, f.focus, null, f.fx)) placeholder(g, r.x, r.y, r.w, r.h, c, "Afiş"); hit(g, S, f, r); }
+      else if (k === "saat") { const side = !port && lay.aside === "saat"; g.fillStyle = c.band; g.fillRect(r.x, r.y, r.w, r.h); if (side) { g.fillStyle = acc; g.fillRect(lay.side === "R" ? r.x : r.x + r.w - 6, r.y, 6, r.h); sideSched(g, f, r.x + 6, r.y, r.w - 12, r.h, c, acc); } else drawSched(g, f, r.x, r.y, r.w, r.h, c, acc); }
+      else if (k === "ad") title(g, S, f, r, c, acc, true);
+    }
+    if (!R.ad && f.age) { const t = R.afis || R.fragman; if (t) { const ar = Math.min(t.w, t.h) * .09; ageBadge(g, f.age, t.x + t.w - ar * 1.4, t.y + ar * 1.4, ar); } }
+    S.rects = R;
+  }
+  /* ---------- ızgara ---------- */
+  const GRID = { 3: [3, 1], 4: [2, 2], 6: [2, 3], 9: [3, 3] };
+  function brandCell(g, S, x, y, w, h, c) {
+    g.fillStyle = c.band; g.fillRect(x, y, w, h); const B = S.cfg.brand || {}, L = S.logo;
+    if (L) { const k = Math.min(w * .6 / L.width, h * .38 / L.height); g.drawImage(L, x + (w - L.width * k) / 2, y + h * .42 - L.height * k, L.width * k, L.height * k); }
+    text(g, upper(B.name || ""), x + w / 2, y + h * (L ? .62 : .5), { size: Math.min(h * .12, 60), weight: 900, color: c.fg, align: "center", base: "middle", maxW: w * .86 });
+    if (B.sub) text(g, B.sub, x + w / 2, y + h * (L ? .76 : .66), { size: Math.min(h * .07, 34), weight: 700, color: c.mute, align: "center", base: "middle", maxW: w * .86 });
+  }
+  /** bilgi bandı (hücrenin altına bindirilir): ad ve kısa saatler */
+  function overBand(g, f, x, y, w, h, c, acc) {
+    const bh = Math.max(40, h * .26), by = y + h - bh, gr = g.createLinearGradient(0, by - bh * .5, 0, y + h); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(.35, "rgba(0,0,0,.78)"); gr.addColorStop(1, "rgba(0,0,0,.9)");
+    g.fillStyle = gr; g.fillRect(x, by - bh * .5, w, bh * 1.5); g.fillStyle = acc; g.fillRect(x + 12, by + bh * .06, Math.min(90, w * .15), 4);
+    const st = shortTimes(f), ar = f.age ? bh * .26 : 0;
+    text(g, upper(f.name), x + 14, by + bh * (st ? .42 : .6), { size: bh * (st ? .3 : .38), weight: 900, color: "#fff", maxW: w - 28 - ar * 2.4 });
+    if (st) text(g, st, x + 14, by + bh * .82, { size: bh * .25, weight: 800, color: "#fff", maxW: w - 28 });
+    if (ar) ageBadge(g, f.age, x + w - ar * 1.3, by + bh * .4, ar);
+  }
+  function cell(g, S, f, x, y, cw, ch, c, acc) {
+    const mode = S.cfg.cell || "fragman";
+    g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip(); g.fillStyle = c.band; g.fillRect(x, y, cw, ch);
+    if (ch > cw * 1.2) {                       // 3'lü: uzun hücre → üstte ad, fragman, afiş, altta saatler
+      const nh = Math.max(60, ch * .085), th = ch * .22; title(g, S, f, { x, y, w: cw, h: nh }, c, acc, true);
+      let yy = y + nh; if (mode === "fragman") { const vh = cw * 9 / 16; if (!drawFit(g, f.vid, x, yy, cw, vh, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, x, yy, cw, vh, "doldur", f.focus, null, f.fx) || placeholder(g, x, yy, cw, vh, c, "Fragman"); yy += vh; }
+      const ph = y + ch - th - yy; if (!drawFit(g, f.img, x, yy, cw, ph, S.cfg.posterFit, f.focus, null, f.fx)) placeholder(g, x, yy, cw, ph, c, "Afiş"); hit(g, S, f, { x, y: yy, w: cw, h: ph });
+      drawSched(g, f, x, y + ch - th, cw, th, c, acc);
+    } else if (mode === "afis") {               // afiş hücreyi kaplar, ad ve saatler altta
+      if (!drawFit(g, f.img, x, y, cw, ch, S.cfg.posterFit, f.focus, null, f.fx)) placeholder(g, x, y, cw, ch, c, "Afiş"); hit(g, S, f, { x, y, w: cw, h: ch }); overBand(g, f, x, y, cw, ch, c, acc);
+    } else if (mode === "kart") {               // solda 2:3 afiş, yanında ad ve saatler
+      const pw = Math.min(cw * .45, ch * 2 / 3); if (!drawFit(g, f.img, x, y, pw, ch, S.cfg.posterFit, f.focus, null, f.fx)) placeholder(g, x, y, pw, ch, c, "Afiş"); hit(g, S, f, { x, y, w: pw, h: ch });
+      const rx = x + pw, rw = cw - pw, nh = Math.max(44, ch * (rw > 500 ? .26 : .22)); title(g, S, f, { x: rx, y, w: rw, h: nh }, c, acc, true);
+      if (rw > 500) drawSched(g, f, rx, y + nh, rw, ch - nh, c, acc, { band: false, line: false }); else sideSched(g, f, rx, y + nh, rw, ch - nh, c, acc);
+    } else if (cw / ch > 2.2) {                 // 6'lı (2 × 3): tam 16:9 fragman, sağ sütunda ad ve alt alta saatler
+      const vw = Math.min(cw * .7, ch * 16 / 9), vh = Math.min(ch, vw * 9 / 16), vy = y + (ch - vh) / 2;
+      if (!drawFit(g, f.vid, x, vy, vw, vh, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, x, vy, vw, vh, "sigdir", f.focus, null, f.fx) || placeholder(g, x, vy, vw, vh, c, "Fragman");
+      const rx = x + vw, rw = cw - vw; g.fillStyle = acc; g.fillRect(rx, y, 5, ch);
+      const nm = wrap(g, upper(f.name), rw - 26, Math.min(ch * .13, 46), 900, 3), nh = nm.lines.length * nm.s * 1.08 + 18, ar = f.age ? Math.min(ch * .08, 26) : 0;
+      g.font = `900 ${nm.s}px ${FONT}`; g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "top"; track(nm.s); nm.lines.forEach((l, i) => g.fillText(l, rx + 16, y + 10 + i * nm.s * 1.08));
+      if (ar) ageBadge(g, f.age, x + vw - ar * 1.4, vy + ar * 1.4, ar);
+      sideSched(g, f, rx + 5, y + nh, rw - 5, ch - nh, c, acc);
+    } else {                                    // 4'lü / 9'lu: hücre 16:9 → fragman tam hücre, bilgi alta bindirilir
+      if (!drawFit(g, f.vid, x, y, cw, ch, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, x, y, cw, ch, "sigdir", f.focus, null, f.fx) || placeholder(g, x, y, cw, ch, c, "Fragman");
+      overBand(g, f, x, y, cw, ch, c, acc);
+    }
     g.restore();
   }
-  function yatay(g, S, f, t) { yatayPanel(g, S, f, t); }
-  function izgara(g, S, t) {
-    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e", n = [3, 6, 9].includes(+S.cfg.grid) ? +S.cfg.grid : 6, cols = 3, rows = n / 3, gap = 8;
-    g.fillStyle = c.bg; g.fillRect(0, 0, 1920, 1080);
-    const cw = (1920 - gap * (cols + 1)) / cols, chh = (1080 - gap * (rows + 1)) / rows;
-    for (let i = 0; i < n; i++) { const f = S.films[i]; const x = gap + (i % cols) * (cw + gap), y = gap + Math.floor(i / cols) * (chh + gap); if (!f) { g.fillStyle = c.band; g.fillRect(x, y, cw, chh); continue; }
-      const nh = Math.max(36, chh * .14); g.fillStyle = c.band; g.fillRect(x, y, cw, nh); g.fillStyle = acc; g.fillRect(x, y + nh - 4, cw, 4);
-      text(g, (f.name || "").toLocaleUpperCase("tr-TR"), x + 14, y + nh * .66, { size: nh * .5, weight: 900, color: c.fg, maxW: cw - 28 - (f.age ? nh : 0) });
-      if (f.age) ageBadge(g, f.age, x + cw - nh * .55, y + nh * .48, nh * .4);
-      const by = y + nh, bh = chh - nh;
-      if (rows === 1) {           // 3'lü: hücre uzun → fragman üstte, afiş ortada, saatler altta
-        const vh = cw * 9 / 16; if (!drawFit(g, f.vid, x, by, cw, vh, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, x, by, cw, vh, "doldur", f.focus) || placeholder(g, x, by, cw, vh, c, "Fragman");
-        const th = Math.min(220, bh * .3); if (!drawFit(g, f.img, x, by + vh, cw, bh - vh - th, S.cfg.posterFit, f.focus)) placeholder(g, x, by + vh, cw, bh - vh - th, c, "Afiş");
-        g.fillStyle = c.band; g.fillRect(x, y + chh - th, cw, th); drawTimes(g, f, x + 10, y + chh - th, cw - 20, th, c, acc, "center");
-      } else {                    // 6 / 9: fragman solda, saatler sağ sütunda dikey
-        const sw = Math.max(110, cw * .2), vw = cw - sw; if (!drawFit(g, f.vid, x, by, vw, bh, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, x, by, vw, bh, "sigdir", f.focus) || placeholder(g, x, by, vw, bh, c, "Fragman");
-        g.fillStyle = c.band; g.fillRect(x + vw, by, sw, bh); sideTimes(g, f, x + vw, by, sw, bh, c, acc);
-      } }
+  function izgara(g, S, W, H) {
+    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e", n = GRID[+S.cfg.grid] ? +S.cfg.grid : 6, [cols, rows] = GRID[n], gap = 8, emp = S.cfg.empty || "ortala";
+    g.fillStyle = c.bg; g.fillRect(0, 0, W, H);
+    const cw = (W - gap * (cols + 1)) / cols, ch = (H - gap * (rows + 1)) / rows, cnt = Math.min(n, S.films.length);
+    const usedRows = Math.ceil(cnt / cols), oy = emp === "ortala" ? (rows - usedRows) * (ch + gap) / 2 : 0, lastN = cnt - (usedRows - 1) * cols;
+    for (let i = 0; i < n; i++) {
+      const row = Math.floor(i / cols), col = i % cols, ox = emp === "ortala" && row === usedRows - 1 && i < cnt ? (cols - lastN) * (cw + gap) / 2 : 0;
+      const x = gap + col * (cw + gap) + ox, y = gap + row * (ch + gap) + oy;
+      if (i < cnt) cell(g, S, S.films[i], x, y, cw, ch, c, acc);
+      else if (emp === "logo") brandCell(g, S, x, y, cw, ch, c);
+      else if (emp === "bos") { g.fillStyle = c.band; g.fillRect(x, y, cw, ch); }
+    }
+    S.empty = n - cnt;
   }
-  /** ızgara yan sütunu: "S4" ve alt alta saatler */
-  function sideTimes(g, f, x, y, w, h, c, acc) {
-    const L = []; if (f.text) String(f.text).split(/[\n,]+/).map(s => s.trim()).filter(Boolean).forEach(s => L.push([s, c.fg]));
-    else for (const gr of f.groups || []) { L.push([gr.short || gr.hall, acc]); if (gr.lang) L.push([String(gr.lang).toLocaleUpperCase("tr-TR"), c.mute]); gr.times.forEach(tm => L.push([tm, c.fg])); }
-    if (!L.length) return; const lh = Math.min(h / L.length, w * .42);
-    L.forEach(([s, col], i) => text(g, s, x + w / 2, y + (h - lh * L.length) / 2 + lh * (i + .72), { size: lh * .78, weight: col === c.fg ? 800 : 900, color: col, align: "center", maxW: w - 10 }));
-  }
-  function vitrin(g, S, t) {
-    const n = S.films.length; if (!n) return; const sl = Math.max(3, +S.cfg.slide || 8), tr = .8, cyc = t % (sl * n), i = Math.floor(cyc / sl), p = cyc - i * sl;
-    if (p > sl - tr) { const k = (p - (sl - tr)) / tr, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; yatayPanel(g, S, S.films[i], t, -1920 * e); yatayPanel(g, S, S.films[(i + 1) % n], t, 1920 * (1 - e)); }
-    else yatayPanel(g, S, S.films[i], t);
-    // ilerleme noktaları
-    const c = C(S.cfg); for (let k = 0; k < n; k++) { g.beginPath(); g.arc(960 - (n - 1) * 14 + k * 28, 1056, 7, 0, Math.PI * 2); g.fillStyle = k === i ? (S.cfg.accent || "#c8102e") : c.line; g.fill(); }
+  /* ---------- vitrin ---------- */
+  function vitrin(g, S, t, W, H) {
+    const n = S.films.length; if (!n) return; const port = S.cfg.vdir === "dikey", sl = Math.max(3, +S.cfg.slide || 8), tr = .8, cyc = t % (sl * n), i = Math.floor(cyc / sl), p = cyc - i * sl;
+    const pane = (f, ox) => { g.save(); g.translate(ox, 0); g.beginPath(); g.rect(0, 0, W, H); g.clip(); card(g, S, f, W, H, port); g.restore(); };
+    if (p > sl - tr) { const k = (p - (sl - tr)) / tr, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pane(S.films[i], -W * e); pane(S.films[(i + 1) % n], W * (1 - e)); }
+    else pane(S.films[i], 0);
+    const c = C(S.cfg), dy = H - Math.max(14, H * .012); for (let k = 0; k < n; k++) { g.beginPath(); g.arc(W / 2 - (n - 1) * 14 + k * 28, dy, 7, 0, Math.PI * 2); g.fillStyle = k === i ? (S.cfg.accent || "#c8102e") : c.line; g.fill(); }
   }
   /** vitrinde yalnızca görünen filmlerin fragmanı oynar (zayıf bilgisayar için) */
   function vitrinPlay(S, t) { const n = S.films.length, sl = Math.max(3, +S.cfg.slide || 8), i = Math.floor((t % (sl * n)) / sl), nx = (i + 1) % n;
     S.films.forEach((f, k) => { if (!f.vid) return; const on = k === i || k === nx; if (on && f.vid.paused) f.vid.play().catch(() => {}); else if (!on && !f.vid.paused) { f.vid.pause(); f.vid.currentTime = 0; } }); }
+  /* ---------- kimlik bandı ---------- */
+  function brandBand(g, S, W, bh) {
+    const c = C(S.cfg), acc = S.cfg.accent || "#c8102e", B = S.cfg.brand || {}, L = S.logo, top = B.pos === "ust";
+    g.fillStyle = c.band; g.fillRect(0, 0, W, bh); g.fillStyle = acc; g.fillRect(0, top ? bh - 5 : 0, W, 5);
+    const pad = bh * .3; let x = pad;
+    if (L) { const k = Math.min(bh * .62 / L.height, W * .3 / L.width); g.drawImage(L, x, (bh - L.height * k) / 2, L.width * k, L.height * k); x += L.width * k + pad; }
+    text(g, upper(B.name || ""), x, bh / 2, { size: bh * .36, weight: 900, color: c.fg, base: "middle", maxW: W * (B.sub ? .66 : .9) - x });
+    if (B.sub) text(g, B.sub, W - pad, bh / 2, { size: bh * .3, weight: 700, color: c.mute, align: "right", base: "middle", maxW: W * .3 });
+  }
 
   /* ---------- sahne ---------- */
   async function scene(cfg, host) {
-    const S = { cfg, films: [], host };
-    const list = cfg.tpl === "izgara" ? cfg.films.slice(0, +cfg.grid || 6) : cfg.tpl === "vitrin" ? cfg.films : cfg.films.slice(0, 1);
-    S.films = await Promise.all(list.map(async f => ({ ...f, img: await loadImg(f.poster), vid: await loadVid(f.trailer, host) })));
+    const S = { cfg, films: [], host, hits: [], rects: null, empty: 0 };
+    const list = cfg.tpl === "izgara" ? cfg.films.slice(0, GRID[+cfg.grid] ? +cfg.grid : 6) : cfg.tpl === "vitrin" ? cfg.films : cfg.films.slice(0, 1);
+    S.films = await Promise.all(list.map(async f => ({ ...f, img: await loadImg(f.poster), vid: cfg.tpl === "izgara" && cfg.cell && cfg.cell !== "fragman" ? null : await loadVid(f.trailer, host) })));
+    const B = cfg.brand || {}; if ((B.on || cfg.empty === "logo") && B.logo) S.logo = logoCanvas(await loadImg(B.logo), B.white !== false);
     const d = dims(cfg); S.dims = d;
     S.canvas = document.createElement("canvas"); S.canvas.width = d.W; S.canvas.height = d.H;
     S.work = cfg.rot ? Object.assign(document.createElement("canvas"), { width: d.cw, height: d.ch }) : S.canvas;
@@ -149,12 +266,19 @@ const EM = (() => {
     S.seek = async frac => { await Promise.all(S.films.filter(f => f.vid).map(f => new Promise(r => { f.vid.pause(); const to = (f.vid.duration || 10) * frac; if (Math.abs(f.vid.currentTime - to) < .05) return r(); f.vid.onseeked = () => r(); f.vid.currentTime = to; setTimeout(r, 4000); }))); };
     S.stop = () => { S.films.forEach(f => { if (f.vid) { f.vid.pause(); f.vid.removeAttribute("src"); f.vid.load(); f.vid.remove(); } }); };
     S.draw = t => {
-      const g = S.work.getContext("2d"), [bw] = BASE[cfg.tpl] || BASE.yatay; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const k = S.work.width / bw; g.scale(k, k);
-      if (cfg.tpl === "dikey") dikey(g, S, S.films[0] || {}, t); else if (cfg.tpl === "izgara") izgara(g, S, t); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t); } else yatay(g, S, S.films[0] || {}, t);
-      g.restore();
+      setFont(cfg); MINF = 1e9; S.hits = [];
+      const g = S.work.getContext("2d"), bw = d.bw, bh = d.bh, c = C(cfg); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const k = S.work.width / bw; g.scale(k, k);
+      g.fillStyle = c.bg; g.fillRect(0, 0, bw, bh);
+      const m = clamp(+cfg.safe || 0, 0, 10) / 100; if (m) { g.translate(bw * m, bh * m); g.scale(1 - 2 * m, 1 - 2 * m); }
+      let H = bh; if (B.on) { const band = Math.round(bh * (bh > bw ? .055 : .085)); if (B.pos === "ust") { brandBand(g, S, bw, band); g.translate(0, band); } else { g.save(); g.translate(0, bh - band); brandBand(g, S, bw, band); g.restore(); } H = bh - band; }
+      g.save(); g.beginPath(); g.rect(0, 0, bw, H); g.clip();
+      if (cfg.tpl === "dikey") card(g, S, S.films[0] || {}, bw, H, true); else if (cfg.tpl === "izgara") izgara(g, S, bw, H); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t, bw, H); } else card(g, S, S.films[0] || {}, bw, H, false);
+      g.restore(); g.restore();
+      S.minFont = MINF < 1e9 ? MINF : 0;
       if (cfg.rot) { const o = S.canvas.getContext("2d"); o.save(); o.setTransform(1, 0, 0, 1, 0, 0); if (cfg.rot === "ccw") { o.translate(0, S.canvas.height); o.rotate(-Math.PI / 2); } else { o.translate(S.canvas.width, 0); o.rotate(Math.PI / 2); } o.drawImage(S.work, 0, 0); o.restore(); }
     };
-    S.update = c2 => { for (const f of S.films) { const n = (c2.films || []).find(x => x.key === f.key); if (n) { f.groups = n.groups; f.text = n.text; f.name = n.name; f.age = n.age; } } };
+    /** önizleme / canlı ekran: saat, ad, yaş ve afiş odağı yenilenir (video baştan yüklenmez) */
+    S.update = c2 => { for (const f of S.films) { const n = (c2.films || []).find(x => x.key === f.key); if (n) { f.groups = n.groups; f.name = n.name; f.age = n.age; if (n.focus != null) f.focus = n.focus; if (n.fx != null) f.fx = n.fx; } } };
     return S;
   }
   /** fragmandaki siyah bantları bulur (üst / alt oran) */
@@ -168,5 +292,15 @@ const EM = (() => {
     const info = { w: v.videoWidth, h: v.videoHeight, dur: v.duration }; v.removeAttribute("src"); v.load(); v.remove();
     const r = x => x > .04 ? Math.round(x * 1000) / 1000 : 0; return { t: r(top), b: r(bot), ...info };
   }
-  return { dims, scene, detectBars, BASE };
+  /** görüntü oranı adı: 1920×1080 → "16:9" */
+  function ratioName(w, h) {
+    if (!w || !h) return ""; const r = w / h, L = [[16 / 9, "16:9"], [16 / 10, "16:10"], [4 / 3, "4:3"], [3 / 2, "3:2"], [1, "1:1"], [2 / 3, "2:3"], [27 / 40, "27:40"], [3 / 4, "3:4"], [9 / 16, "9:16"], [10 / 16, "10:16"], [2.39, "2.39:1"], [1.85, "1.85:1"]];
+    let best = null, bd = 1; for (const [v, n] of L) { const d = Math.abs(r - v) / v; if (d < bd) { bd = d; best = n; } } return bd < .03 ? best : (r >= 1 ? r.toFixed(2) + ":1" : "1:" + (1 / r).toFixed(2));
+  }
+  /** yerel yazı tipi yüklü mü (ölçü karşılaştırması) */
+  function fontOK(name) {
+    const c = document.createElement("canvas").getContext("2d"), s = "ŞİĞÜÇÖ wmWMil 0123456789";
+    return ["monospace", "serif"].some(fb => { c.font = `72px ${fb}`; const a = c.measureText(s).width; c.font = `72px "${name}",${fb}`; return c.measureText(s).width !== a; });
+  }
+  return { dims, base, scene, detectBars, rects, ratioName, fontOK, BLOCKS, LAY_DEF, PRESETS, FONTS, GRID };
 })();

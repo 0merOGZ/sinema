@@ -66,7 +66,7 @@ const SEED = `(async () => {
       const tar = s.dayTariff[dow(day)], counts = { tam: Math.max(1, q - rnd(0, 1)) }; if (q - counts.tam > 0) counts.ogr = q - counts.tam;
       const unit = { ...tariffById(tar).prices }, total = Object.entries(counts).reduce((a, [k2, v]) => a + v * unit[k2], 0);
       SALES().push({ id: uid("s"), at: new Date(day + "T" + x.t + ":00").toISOString(), bday: day, okey: day + "|" + h.id + "|" + x.t, hallId: h.id, hallName: h.name, time: x.t, film: filmLabel(f),
-        seats, counts, unit, dav: 0, davCode: "", tariff: tariffById(tar).name, total, ...(rnd(0, 30) === 0 ? { refundedAt: new Date(day + "T23:00:00").toISOString(), refundReason: "Müşteri vazgeçti" } : {}) });
+        seats, counts, unit, dav: 0, davCode: "", tariff: tariffById(tar).name, total, ...(rnd(0, 24) ? { pay: rnd(0, 2) ? "nakit" : "kart" } : {}), ...(rnd(0, 30) === 0 ? { refundedAt: new Date(day + "T23:00:00").toISOString(), refundReason: "Müşteri vazgeçti" } : {}) });
       if (day === t) { const o = OCC()[day + "|" + h.id + "|" + x.t] || []; OCC()[day + "|" + h.id + "|" + x.t] = [...new Set([...o, ...seats])]; } } }
   const mk = (name, persons, reason, opt = {}) => { D.invites.seq++; const tk = { no: "DV-" + String(D.invites.seq).padStart(5, "0"), code: newCode(), name, phone: opt.phone || "", persons, remaining: persons,
     expires: opt.exp ?? addMonths(t, 1), reason, note: "", issuedBy: "Gişe", createdAt: new Date(addDays(t, -(opt.ago || 3)) + "T15:00:00").toISOString(), uses: [], limit: { days: [], halls: [] }, cancelledAt: null, cancelReason: "" };
@@ -172,7 +172,8 @@ app.whenReady().then(async () => {
   await js(`closeModal()`);
   await step("skayit_arama", `KP = "week"; KQ = "Salon 1"; $("#kq").value = KQ; drawRec();`);
   await js(`KQ = ""; $("#kq").value = ""; drawRec();`);
-  await step("kapanis_fisi", `closeDialog()`, { el: "#mg_box", pad: 2 });
+  await step("kapanis_kontrol", `(async () => { closeDialog({ kasa: String(closeExpected(closeSum(today())) - 50).replace(".", ",") }); await new Promise(r => setTimeout(r, 700)); })()`, { el: "#mg_box", pad: 2 });
+  await step("kapanis_fisi", `document.getElementById("ck_next").click()`, { el: "#mg_box", pad: 2 });
   await js(`closeModal()`);
   await step("seans_iadesi", `seansRefundDialog()`, { el: "#mg_box", pad: 2 });
   await js(`closeModal()`);
@@ -227,7 +228,11 @@ app.whenReady().then(async () => {
   await sleep(1500); await shot("ekran_izgara", { el: "#ek_pv", pad: 4 });
   await step("ekran_yatay", `EST().tpl = "yatay"; drawEkran();`, { el: "#ek_pv", pad: 4 });
   await sleep(1500); await shot("ekran_yatay", { el: "#ek_pv", pad: 4 });
-  await js(`EST().tpl = "dikey"; saveST();`);
+  await step("ekran_duzen", `EST().tpl = "dikey"; EST().adv = true; drawEkran();`);
+  await sleep(1500); await shot("ekran_duzen");
+  await js(`EST().tpl = "dikey"; EST().adv = false; saveST();`);
+  await step("ayar_pcyedek", `(async () => { await window.db.backupNow(); go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("pc_on").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#pc_on)", pad: 6 });
+  await step("ayar_envanter", `document.querySelector("table.inv").closest(".sbox").scrollIntoView()`, { el: ".sbox:has(table.inv)", pad: 6 });
   await step("hakkinda_yardim", `(async () => { go("satis"); await showAbout(); document.querySelector('[data-hp="tabela"]').click(); document.getElementById("ab_help").closest(".ab-box").scrollIntoView(); })()`, { el: "#ab_help", pad: 14 });
   await js(`closeModal(); const V = ST().verify; V.mask = true; drawVcode();`);
 

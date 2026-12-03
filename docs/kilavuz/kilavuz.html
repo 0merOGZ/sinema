@@ -57,7 +57,7 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 .new{display:inline-block;background:#c8102e;color:#fff;font-size:7.5pt;font-weight:800;border-radius:1mm;padding:0 1.3mm;vertical-align:1mm;letter-spacing:.2mm}
 .page.sec{counter-increment:page sec}.ph .no:empty::before{content:counter(sec,decimal-leading-zero)}body{counter-reset:page sec}
 .shot.mid{width:80%;margin-left:auto;margin-right:auto}.two.sv h3{margin:2.5mm 0 1mm;font-size:10.5pt}.two.sv li{margin-bottom:.6mm}.two.sv ul{margin-bottom:1mm}
-.toc{font-size:7.8pt;column-gap:7mm}.toc a{padding:.25mm 0}
+.toc{columns:3;font-size:7.2pt;column-gap:5mm}.toc a{padding:.2mm 0}
 </style></head>
 <body>
 
@@ -454,17 +454,29 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
 </div>
 
 <div class="page sec" id="kapanis">
-  <div class="ph"><span class="no"></span><h2>Kapanış fişi, seans iadesi, arama</h2></div>
+  <div class="ph"><span class="no"></span><h2>Gün sonu: kontrol listesi ve kapanış fişi</h2></div>
+  <p class="lead">Satış Kayıt ya da Bugün → <b>Kapanış fişi</b>. İki adımdır: önce kontrol listesi, sonra fiş ya da rapor. Saat aralığı girilirse vardiya kapanışı olur. <span class="new">v5.1</span></p>
+  <div class="two" style="gap:4mm"><img class="shot" src="img/kapanis_kontrol.png" alt="" style="margin-top:0"><img class="shot" src="img/kapanis_fisi.png" alt="" style="margin-top:0"></div>
+  <ul style="font-size:9.6pt">
+    <li><b>Ödeme tipi:</b> ödeme tipi seçilmeden kesilen fişler listelenir; "Ödeme tipini belirt" ile sonradan nakit / kart / havale seçilir (işlem geçmişine yazılır). Ödeme tipi kapalıysa bu madde görünmez.</li>
+    <li><b>İade ve değişim</b> sayısı ve tutarı · <b>açık şikayetler</b> · <b>günün görevleri</b> (buradan "yapıldı" işaretlenir) · <b>yedek</b> (son yedek ve bilgisayar içi yedek; "Şimdi yedekle").</li>
+    <li><b>Kasa sayımı</b> (isteğe bağlı): kasada sayılan tutarı yazın; beklenen (ödeme tipi açıksa nakit, değilse net kasa) ve fark gösterilir, fişe ve rapora yazılır.</li>
+    <li><b>Adım 2:</b> <b>Kapanış fişini yazdır</b> (termal) ya da <b>Raporu kaydet</b>: günlük kapanış raporu PDF ve Excel olarak masaüstüne. Her kapanış kaydedilir.</li>
+  </ul>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="kapanis2">
+  <div class="ph"><span class="no"></span><h2>Kasa hesabı, seans iadesi, arama</h2></div>
   <div class="two-r" style="grid-template-columns:1fr 88mm">
     <div style="font-size:9.8pt">
-      <p style="margin-top:0"><b>Kapanış fişi</b> (Satış Kayıt ya da Bugün → <b>Kapanış fişi</b>): günün satışları, bilet türleri, ödeme tiplerine göre satış − iade = net, iadeler, değişimler, <b>NET KASA</b> ve imza alanları. İsterseniz saat aralığı girin (vardiya). Termal yazıcıya basılır.</p>
+      <p style="margin-top:0"><b>Kapanış fişinde</b> günün satışları, bilet türleri, ödeme tiplerine göre satış − iade = net, iadeler, değişimler, <b>NET KASA</b>, varsa kasa sayımı ve imza alanları bulunur.</p>
       <p>Satış <b>kesildiği</b> saate, iade <b>yapıldığı</b> saate sayılır: dün satılıp bugün iade edilen bilet bugünün kasasından düşer; yarına bugün satılan bilet bugünün kasasına girer.</p>
       <p><b>Seans iadesi</b> (Satış Kayıt → <b>Seans iadesi…</b>): seans iptal olunca gün, salon ve saat seçilir; o seansın bütün biletleri tek seferde iade edilir, koltuklar boşalır, davetiye hakları isteğe bağlı geri verilir.</p>
       <p><b>Arama:</b> Satış Kayıt'taki kutuya fiş no (#12), film, salon, saat, koltuk (E9), tutar (440), davetiye kodu, "kart", "iade" yazılabilir; birden çok kelime birlikte aranır. <b>Aralık…</b> ile tarih aralığı seçilir; uzun listeler 100'erli sayfalanır.</p>
     </div>
-    <img class="shot" src="img/kapanis_fisi.png" alt="" style="margin-top:0">
+    <img class="shot" src="img/seans_iadesi.png" alt="" style="margin-top:0">
   </div>
-  <img class="shot" src="img/seans_iadesi.png" alt="" style="width:60%">
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
@@ -615,11 +627,25 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <div class="ph"><span class="no"></span><h2>Şablonlar, çıktı ve bilgisayar seçimi</h2></div>
   <div class="two" style="gap:4mm"><img class="shot" src="img/ekran_izgara.png" alt="" style="margin-top:0"><img class="shot" src="img/ekran_yatay.png" alt="" style="margin-top:0"></div>
   <ul style="font-size:9.4pt">
-    <li><b>Şablonlar:</b> dikey film kartı (dikey monitör), yatay film, <b>3 / 6 / 9'lu fragman ızgarası</b> (televizyon; ad ve "S1 11:00" gibi kısa saatler), <b>kaydırmalı vitrin</b> (seçilen filmler sırayla yana kayar).</li>
+    <li><b>Şablonlar:</b> dikey film kartı (dikey monitör), yatay film, <b>3 / 6 / 9'lu ızgara</b> (her hücrede fragman ya da film kartı), <b>4'lü afiş ızgarası</b>, <b>kaydırmalı vitrin</b> (seçilen filmler sırayla yana kayar).</li>
     <li><b>Çıktı:</b> MP4 · uyumlu (H.264, 1080p ya da 720p, 30 kare/sn — çoğu televizyon ve USB oynatıcı), MP4 · eski TV (720p, en basit profil), PNG, JPG (televizyon fotoğraf göstericisi). Eski .mpg biçimi üretilmez. Dikey videoyu açmayan oynatıcılar için <b>90° sağa / sola döndürülmüş</b> dosya. Kayıt yeri olarak USB bellek seçilebilir.</li>
     <li><b>Süre:</b> 15 / 30 / 60 sn / 2 dk; video gerçek süresinde hazırlanır (30 sn'lik video ≈ 30 sn). Fragman sesi isteğe bağlıdır.</li>
     <li><b>Canlı ekranda oynat:</b> PC'ye bağlı ikinci monitörde video üretmeden oynatır; saatler dakikada bir yenilenir.</li>
     <li><b>Ofis bilgisayarında üretim:</b> gişede "Programı dışa aktar" ile USB'ye alın, ofiste "Program dosyası al". <b>Sistem testi</b> bilgisayarın hızını ölçüp 1080p / 720p önerir. Zayıf gişe bilgisayarında bu sekme Ayarlar → Genel → Modüller'den kapatılabilir.</li>
+  </ul>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="ekran51">
+  <div class="ph"><span class="no"></span><h2>Ekran stüdyosu 2.0: düzen, oran ve kimlik</h2></div>
+  <p class="lead">Şablonun bölümlerini ve görünümünü ayarlayın; aynı ayarlar vitrinde de kullanılır. <span class="new">v5.1</span></p>
+  <img class="shot" src="img/ekran_duzen.png" alt="" style="width:94%;margin-left:auto;margin-right:auto">
+  <ul style="font-size:9.4pt">
+    <li><b>Gelişmiş düzen:</b> film adı, fragman, afiş ve saatler bölümlerinin <b>sırası</b> (yukarı / aşağı) ve <b>yüksekliği</b> (%). Hazır düzenlerden biriyle başlayın. Yaş sınırı film adının sağındadır; salon etiketi sol altta, saatleri yanında madde madde.</li>
+    <li><b>6 / 9'lu ızgara:</b> hücrede fragman ya da film kartı; saatler yan sütunda ya da alt bantta. Boş kalan hücre: ortala, logo ya da boş bırak.</li>
+    <li><b>Ekran oranı:</b> 16:9, 16:10, 4:3 ya da özel; <b>güvenli kenar</b> (televizyon kenarı kesiyorsa), <b>yazı tipi</b>. Ekran boyutu ve izleme mesafesine göre en küçük yazı okunmuyorsa uyarı çıkar.</li>
+    <li><b>Sinema kimliği:</b> logo, şube, alt yazı ve marka rengi üst bantta. Önizlemede afiş / fragman üzerinde sürükleyerek odak noktası seçilir; eksik medya ve düşük çözünürlük uyarılır.</li>
+    <li><b>Medya paketi:</b> program, afiş ve fragmanlar tek klasöre çıkarılır (USB); ofis bilgisayarında "Paketi içe aktar" ile aynı hâliyle açılır.</li>
   </ul>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
@@ -743,6 +769,22 @@ Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
     <li><b>Arşiv:</b> geçmiş bir yılın satışlarını <code>Data\Arsiv\satis-YIL.json</code> dosyasına taşır; günlük satış dosyası küçük kalır, program yıllarca hızlı çalışır. Arşiv buradan Excel'e aktarılır. <b>Hata günlüğü:</b> beklenmeyen hatalar kaydedilir; "Masaüstüne kaydet" ile geliştiriciye gönderilir. <span class="new">v4.2</span></li>
   </ul>
   <div class="box info"><b class="t">KVKK — kişisel veriler</b>Davetiyelerdeki telefon isteğe bağlıdır. İşi biten davetiyelerin telefonu seçtiğiniz süre sonra (30 / 90 / 180 gün / 1 yıl; varsayılan 90) kendiliğinden silinir. Kayıtlar bellekte şifresiz durur: belleği güvenli yerde saklayın.</div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="yedek51">
+  <div class="ph"><span class="no"></span><h2>Bilgisayar içi yedek, veri envanteri, güvenli silme</h2></div>
+  <p class="lead">Ayarlar → Yedek & Veri. <span class="new">v5.1</span></p>
+  <img class="shot" src="img/ayar_pcyedek.png" alt="" style="width:86%;margin-left:auto;margin-right:auto">
+  <ul style="font-size:9.4pt">
+    <li><b>Bilgisayar içi yedek (saatlik):</b> program bellekte dursa bile kayıtların kopyası her saat bu bilgisayarın <code>Belgeler\Sinema Bilet Yedek</code> klasörüne yazılır: <b>Güncel</b> (değişiklik varsa her saat), <b>Önceki günün son yedeği</b>, <b>Haftanın ilk yedeği</b>. "Bu yedeğe dön" ile geri yüklenir; önce o anki kayıtlar ayrıca kopyalanır.</li>
+    <li>Bellek kaybolur ya da bozulursa programı yeni belleğe kopyalayıp aynı bilgisayarda açın: ilk açılışta <b>"Bu bilgisayardaki saatlik yedekle devam et"</b> önerilir.</li>
+  </ul>
+  <img class="shot" src="img/ayar_envanter.png" alt="">
+  <ul style="font-size:9.4pt">
+    <li><b>Veri envanteri:</b> her kayıt türünün adedi, dosya boyutu, tarih aralığı, neden tutulduğu ve nerede durduğu.</li>
+    <li><b>Güvenli silme</b> (envanterde "Sil…" ya da Satış Kayıt → "Bu dönemi kalıcı sil…"): satışlar, çözülmüş şikayetler, işi biten davetiyeler, kapanış kayıtları, bitmiş görev listeleri. Yalnızca <b>geçmiş günler</b> silinir; önce tam kopya <code>Yedek\Silme_oncesi_…</code> klasörüne alınır; silinecek <b>kayıt sayısı yazılarak</b> onaylanır ve işlem geçmişine yazılır. İşlem geçmişi silinemez.</li>
+  </ul>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 

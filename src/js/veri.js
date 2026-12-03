@@ -37,13 +37,13 @@ async function doImport(src) {
 /** Kayıt klasörü boşken: v3'ten devam / v2 / başka konum / sıfırdan. "Sıfırdan" seçilince çözülür; aktarımda sayfa yenilenir. */
 function startChooser(sources) {
   return new Promise(res => {
-    const best = sources.find(s => s.kind === "dir");
+    const best = sources.find(s => s.kind === "dir") || sources.find(s => s.kind === "pc");
     const draw = () => {
       lockModal(true);
       modal(`<div class="mh"><b>Hoş geldiniz — kayıtlarla nasıl başlayalım?</b></div>
        <div class="small">Bu programın kayıt klasörü (Data) boş. Eski sürümün kayıtlarıyla devam edebilir, başka bir yerden kayıt alabilir ya da sıfırdan başlayabilirsiniz.</div>
        <div class="startc">
-        ${sources.map((s, i) => `<button class="sc ${s === best ? "rec" : ""}" data-i="${i}">${ic(s.kind === "v2" ? "archive" : "repeat")}<div><b>${s.kind === "v2" ? "Bu bilgisayardaki v2 kayıtlarıyla devam et" : `"${esc(s.name)}" kayıtlarıyla devam et`}</b>
+        ${sources.map((s, i) => `<button class="sc ${s === best ? "rec" : ""}" data-i="${i}">${ic(s.kind === "v2" ? "archive" : "repeat")}<div><b>${s.kind === "v2" ? "Bu bilgisayardaki v2 kayıtlarıyla devam et" : s.kind === "pc" ? `Bu bilgisayardaki saatlik yedekle devam et: ${esc(s.name)}${s.at ? ` (${dt(s.at)})` : ""}` : `"${esc(s.name)}" kayıtlarıyla devam et`}</b>
           <span>${esc(srcLine(s.summary))}${s.summary.lastDay ? ` · son satış ${dd(s.summary.lastDay)}` : ""}</span>${s === best ? `<em>Önerilen</em>` : ""}</div></button>`).join("")}
         <button class="sc" id="st_pick">${ic("download")}<div><b>Başka konumdan veri al…</b><span>Dışa aktarılmış klasör, başka bellekteki program klasörü ya da Data klasörü</span></div></button>
         <button class="sc" id="st_new">${ic("plus")}<div><b>Sıfırdan başla</b><span>Boş kayıtlarla açılır; ilk kurulum sihirbazı sinema adı, salonlar ve yazdırmayı sorar</span></div></button>

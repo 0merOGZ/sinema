@@ -89,7 +89,7 @@ const E = [
  ["V04","Bilet değiştirme","satis_degisim","Eski bileti başka seans / koltuğa taşıma.","Satış Kayıt → Değiştir.","Mavi kutu: eski bilet, alınacak / iade edilecek fark, vazgeç.","js/satis.js (startExchange, drawExch, recordSale)"],
  ["V05","Kısmi iade","skayit_iade","Fişin bazı koltuklarını iade.","Satış Kayıt → İade.","Koltuk seçimi, iade edilen biletler, önerilen tutar, davetiye hakkı, zorunlu neden.","js/kayit.js (refundDialog), mantik/satis.js (splitSale)"],
  ["V06","Satış Kayıt arama","skayit_arama","Gelişmiş arama ve sayfalar.","Satış Kayıt → arama kutusu.","#fiş no, film, koltuk, tutar, kart, iade; Aralık…; 100'erli sayfa.","js/kayit.js (saleMatch, recRows)"],
- ["V07","Kapanış fişi","kapanis_fisi","Gün / vardiya kasa özeti.","Satış Kayıt ya da Bugün → Kapanış fişi.","Satış, bilet türleri, ödeme tipleri (satış − iade = net), iade ve değişim, NET KASA, imza.","js/kayit.js (closeDialog, closeHTML), mantik/satis.js (closeSummary)"],
+ ["V07","Kapanış fişi","kapanis_fisi","Gün / vardiya kasa özeti.","Kapanış fişi → kontrol listesi → Kapanış fişine geç.","Satış, bilet türleri, ödeme tipleri (satış − iade = net), iade ve değişim, NET KASA, imza.","js/kayit.js (closeDialog, closeHTML), mantik/satis.js (closeSummary)"],
  ["V08","Seans iadesi","seans_iadesi","Bir seansın bütün biletlerini iade.","Satış Kayıt → Seans iadesi….","Gün, salon, saat; fiş / bilet / tutar özeti; davetiye hakları; neden.","js/kayit.js (seansRefundDialog)"],
  ["V09","Isı haritası","rapor_isi","Gün × saat doluluk.","Rapor → Pano.","Doluluk / bilet seçimi; koltuk tiplerine göre gelir.","js/rapor.js (heatHTML), mantik/satis.js (heatmap)"],
  ["V10","İade ve değişim raporu","rapor_iade","Hazır rapor.","Rapor → Hazır raporlar → İade ve değişim.","Nedenlere göre, iadeler, değişimler; PDF / Excel / CSV.","js/rapor.js (repRefunds)"],
@@ -101,6 +101,10 @@ const E = [
  ["V16","Denetim kaydı","ayar_denetim","İşlem geçmişi.","Ayarlar → İşlem geçmişi.","Tür / tarih süzgeci, önce → sonra, bilgisayar; Excel / CSV.","js/ayarlar.js (AT.gecmis), js/core.js (logAct)"],
  ["V17","Ek anonslar","anons_ek","Ortak ses, seanstan X dk önce.","Anons.","Etkin, zaman, ses seç, dene; anons zamanı (seans / film); ses cihazı testi.","js/anons.js (anExtras, anBeep)"],
  ["V18","Seans panosu","seans_panosu","İkinci ekran.","Bugün → Seans panosu.","Filmler, yaş, süre, dil; saatler ve salonlar; sıradaki kırmızı.","js/bugun.js (boardDoc), main.js (boardOpen)"],
+ ["W01","Gün sonu kontrolü","kapanis_kontrol","Kapanıştan önce kontrol listesi.","Satış Kayıt ya da Bugün → Kapanış fişi (adım 1).","Ödeme tipi eksik satışlar (sonradan girilir), iade ve değişim, açık şikayet, günün görevleri (yapıldı), yedek, kasa sayımı; Kapanış fişine geç.","js/kapanis.js (closeDialog, closeNoPay, closeTasks)"],
+ ["W02","Ekran gelişmiş düzen","ekran_duzen","Bölüm sırası ve yükseklikleri.","Ekran → Gelişmiş düzen.","İsim / fragman / afiş / saat sırası ve %; hazır düzenler; oran, güvenli kenar, yazı tipi, sinema kimliği; okunabilirlik uyarısı.","js/ekran.js, js/ekran-motor.js"],
+ ["W03","Bilgisayar içi yedek","ayar_pcyedek","Belgeler'e saatlik yedek.","Ayarlar → Yedek & Veri.","Aç / kapa, klasör, son yedek, hata; Güncel / Önceki gün / Hafta dosyaları ve Bu yedeğe dön.","main.js (pcBackup), mantik/yedek.js"],
+ ["W04","Veri envanteri ve silme","ayar_envanter","Hangi kayıt nerede, neden.","Ayarlar → Yedek & Veri.","Adet, boyut, tarih aralığı, neden, yer; Sil… (geçmiş günler, önce kopya, sayı yazarak onay).","js/envanter.js (inventoryBox, deleteDialog)"],
 ];
 const U = [
  ["U01", "Kapanış mesajı", "Program kapanırken", "Tüm kayıtlar kaydedildi ve yedeklendi; belleği güvenle çıkarın (Windows penceresi)."],

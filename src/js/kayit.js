@@ -133,6 +133,7 @@ function seansRefundDialog() {
 }
 $("#seansref").onclick = seansRefundDialog;
 $("#closefis").onclick = () => closeDialog();
+$("#delper").onclick = () => { const [a, b] = kRange(); deleteDialog({ cat: "sales", a: a === "0000" ? "" : a, b: b === "9999" ? "" : b }); };
 /** kapanış fişi: günün (ya da bir saat aralığının, ör. vardiya) satış, iade ve ödeme özeti; termal yazıcıya basılır.
     Satışlar kesildiği güne, iadeler yapıldığı güne sayılır (ileri tarihli satış bugünün kasasına girer). */
 const closeSum = (d, from, to) => MS.closeSummary(SALES(), d, iso => bdayOf(new Date(iso)), from, to);
@@ -142,28 +143,16 @@ function closeHTML(c) {
 <div class="s" style="font-size:calc(var(--k)*15pt)">KAPANIŞ FİŞİ</div><div class="w">${esc([B.cinema, B.branch].filter(Boolean).join(" · "))}</div>
 <div class="dt">${esc(longDate(c.day))}${c.from || c.to ? `<br>${esc(c.from || "…")} – ${esc(c.to || "…")}` : ""}</div>
 <div class="sec">SATIŞ</div>${L("Fiş", c.fis)}${L("Bilet", c.bilet)}${T.filter(t => c.counts[t.id]).map(t => L("  " + t.name, c.counts[t.id])).join("")}${c.dav ? L("  Davetiye", c.dav) : ""}${L("Satış toplamı", money(c.total))}
-${c.pays.length ? `<div class="sec">ÖDEME</div>${c.pays.map(p => L(p.name, p.ref ? `${money(p.sold)} − ${money(p.ref)} = ${money(p.net)}` : money(p.net))).join("")}` : ""}
+${c.pays.length && payVisible(c.pays) ? `<div class="sec">ÖDEME</div>${c.pays.map(p => L(p.name, p.ref ? `${money(p.sold)} − ${money(p.ref)} = ${money(p.net)}` : money(p.net))).join("")}` : ""}
 <div class="sec">İADE VE DEĞİŞİM</div>${L("İade", c.refN)}${L("Değişim", c.exN)}${L("İade toplamı", money(c.refSum))}${c.exch ? L("Değişim farkı", money(c.exchDiff)) : ""}
 ${L("NET KASA", money(c.net), "big")}
+${c.kasa ? `<div class="sec">KASA SAYIMI</div>${L("Beklenen " + c.kasa.lab, money(c.kasa.exp))}${L("Sayılan", money(c.kasa.counted))}${L("Fark", moneySigned(c.kasa.diff), c.kasa.diff ? "big" : "")}` : ""}
 ${typeof fbCount === "function" && fbCount(c.day, c.day).n ? (() => { const f = fbCount(c.day, c.day); return `<div class="sec">ŞİKAYET & TAVSİYE</div>${L("Şikayet", f.sikayet)}${L("Tavsiye / teşekkür", f.tavsiye + f.tesekkur)}${L("Açık kalan", f.acik)}`; })() : ""}
 ${c.adv ? `<div class="sec">İLERİ TARİHLİ</div>${L("Sonraki günlere satış", `${c.adv} fiş · ${money(c.advSum)}`)}` : ""}
 <div class="mt">Basım: ${dt(new Date().toISOString())}${D.meta.host ? " · " + esc(D.meta.host) : ""}</div>
 <div class="sg"><div>Teslim eden</div><div>Teslim alan</div></div></div>`;
 }
-function closeDialog() {
-  let d = today(), from = "", to = "";
-  modal(`<div class="mh"><b>Kapanış fişi</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
-    <div class="inl"><span>Gün</span><input type="date" id="cf_d" value="${d}" style="width:170px;flex:none"><span>Saat aralığı <small>(isteğe bağlı, vardiya)</small></span><input id="cf_a" placeholder="09:00" style="width:80px;flex:none" aria-label="Başlangıç saati"><span>–</span><input id="cf_b" placeholder="17:00" style="width:80px;flex:none" aria-label="Bitiş saati"></div>
-    <div class="small" style="margin-top:6px">Satışlar kesildiği saate, iadeler yapıldığı saate göre sayılır. Ödeme tipi seçilmeden yapılan satışlar "Belirtilmemiş" görünür.</div>
-    <div style="background:#e9e9e6;padding:12px;border-radius:10px;margin-top:10px;display:flex;justify-content:center;max-height:52vh;overflow:auto"><div class="pvbox" id="cf_pv"></div></div>
-    <div class="row2" style="margin-top:12px"><button class="btn dark big1" id="cf_p">${ic("printer")}Kapanış fişini yazdır</button></div>`, 720);
-  const pv = () => { d = $("#cf_d").value || today(); from = normT($("#cf_a").value) || ""; to = normT($("#cf_b").value) || ""; $("#cf_pv").innerHTML = closeHTML(closeSum(d, from, to)); };
-  ["#cf_d", "#cf_a", "#cf_b"].forEach(s => $(s).onchange = pv); pv();
-  $("#cf_p").onclick = async () => { const c = closeSum(d, from, to), P = ST().print;
-    const r = await window.db.printHtml(printDocHTML(closeHTML(c)), { silent: P.silent, deviceName: P.printer || undefined, widthMm: tW() });
-    if (r && r.ok) { toast("Kapanış fişi yazdırıldı"); logAct("kapanış fişi", `${dd(d)}${from || to ? ` ${from}–${to}` : ""} · ${c.fis} fiş · net ${money(c.net)}`); }
-    else if (r && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err, 5000); };
-}
+/* closeDialog: js/kapanis.js (kontrol listesi + fiş) */
 
 /* ---------- aylık rapor ---------- */
 let RM = new Date(); RM.setDate(1);

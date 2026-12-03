@@ -12,6 +12,7 @@ function healthWarnings() {
   if (H.dataOk === false) w.push({ red: 1, t: "Kayıt klasörüne ulaşılamıyor (bellek çıkarılmış olabilir)." });
   if (H.free != null && H.free < 200 * MB) w.push({ red: H.free < 50 * MB, t: `Kayıtların durduğu diskte az yer kaldı: ${Math.round(H.free / MB)} MB.` });
   if (H.err) w.push({ t: `Son yedek alınamadı: ${H.err}` });
+  if (H.pcOn && H.pcErr) w.push({ t: `Bilgisayardaki saatlik yedek alınamadı: ${H.pcErr}. Ayarlar → Yedek & Veri.` });
   if (H.lastOk && Date.now() - new Date(H.lastOk) > 26 * 3600e3 && SALES().length) w.push({ t: `Son başarılı yedek ${dt(H.lastOk)}. Ayarlar → Yedek & Veri → Şimdi yedekle.` });
   return w;
 }
@@ -46,7 +47,7 @@ function drawBugun() {
   $("#bgbody").innerHTML = `<div class="inl" style="margin-bottom:12px"><h2 style="margin:0">${esc(longDate(t))}</h2><span style="flex:1"></span>
       <button class="btn dark" id="bg_cf">${ic("cash")}Kapanış fişi</button>${mod("board") ? `<button class="btn" id="bg_bd">${ic("monitor")}Seans panosu</button>` : ""}<button class="btn" id="bg_s">${ic("ticket")}Satışa git</button></div>
     <div class="kpis">${kpi("Ciro", money(m.ciro), `${m.fis} fiş`)}${kpi("Bilet", m.bilet, Object.keys(m.counts).filter(k => m.counts[k]).map(k => `${esc(typeName(k))} ${m.counts[k]}`).concat(m.dav ? [`Davetiye ${m.dav}`] : []).join(" · "))}
-      ${kpi("Kasa (net)", money(c.net), c.pays.filter(p => p.net).map(p => `${p.name} ${money(p.net)}`).join(" · ") || "ödeme tipi yok")}${kpi("Doluluk", pct(m.doluluk), `${m.seansN} seans`)}
+      ${kpi("Kasa (net)", money(c.net), (payVisible(c.pays) ? c.pays.filter(p => p.net).map(p => `${p.name} ${money(p.net)}`).join(" · ") : "") || "ödeme tipi yok")}${kpi("Doluluk", pct(m.doluluk), `${m.seansN} seans`)}
       ${kpi("İleri tarihli", adv.length, adv.length ? `${money(adv.reduce((a, s) => a + s.total, 0))} · sonraki günler` : "")}</div>
     <div class="rgrid" style="margin-top:14px">
       <div class="card"><h3>Uyarılar ${A.length ? `<span class="nbadge on">${A.length}</span>` : ""}</h3>${A.length ? `<ul class="alerts">${A.map((a, i) => `<li class="${a.red ? "red" : ""}">${ic(a.red ? "warn" : "info")}<span>${esc(a.t)}</span>${a.go ? `<a class="lnk" data-ag="${a.go}">Aç</a>` : ""}</li>`).join("")}</ul>` : `<div class="banner okb">${ic("check")} Her şey yolunda: kayıtlar yazılıyor, yedek güncel.</div>`}

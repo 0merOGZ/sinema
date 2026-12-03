@@ -16,7 +16,8 @@ const HELP = [
   ["skayit", "Satış Kayıt", "list", [
     "Dönem seçin, arama kutusuna fiş no (#12), koltuk (E9), tutar, film ya da kod yazın.",
     "Satır sonundaki bağlantılar: tekrar yazdır, Değiştir (seans / koltuk değişimi), İade (tam ya da koltuk koltuk kısmi).",
-    "Kapanış fişi: günün satış, ödeme, iade, değişim ve şikayet özetini termal fişe basar.",
+    "Kapanış fişi: önce gün sonu kontrol listesi (ödeme tipi eksik satışlar, iade ve değişim, açık şikayet, günün görevleri, yedek, isteğe bağlı kasa sayımı), sonra fiş ya da rapor (PDF + Excel). Saat aralığı girilirse vardiya kapanışı olur.",
+    "Bu dönemi kalıcı sil: yalnızca geçmiş günler silinir; önce tam kopya alınır ve silinecek kayıt sayısı yazılarak onaylanır.",
     "Seans iadesi: iptal edilen seansın tüm biletlerini tek seferde iade eder.",
     "Excel / CSV masaüstüne kaydedilir."]],
   ["dolustur", "Davetiye", "mail", [
@@ -31,6 +32,7 @@ const HELP = [
     "Görevler sekmesinde her görevin sıklığını, kaç kişilik olduğunu, iş yükünü (hafif 1 · orta 2 · ağır 3) ve kimlerin sorumlu olduğunu (kişi ya da grup) seçin.",
     "Görev listesi: 1 / 2 / 3 hafta ya da 1 / 2 / 3 ay için oluşturulur. Dağıtım yüke göre adildir: ağır iş alan kişiye hafif işler daha az düşer.",
     "Adalet özetinde herkesin görev sayısı ve yük puanı görünür; hücreye dokunup kişiyi elle değiştirebilirsiniz.",
+    "Hücreye dokunup \"Yapıldı\" işaretleyin (gün sonu kontrol listesinden de olur); yapılanlar listede yeşil, Excel'de ✓ görünür.",
     "A4 yazdır ve Excel; Seans görev listesi ayrı bir A4 çıktısıdır."]],
   ["anons", "Anons", "sound", [
     "Her salona \"film başlıyor\" ses dosyası seçin; seans saatinde (ya da seçtiğiniz dakika önce) lobide çalar.",
@@ -51,7 +53,10 @@ const HELP = [
     "Çıktı: PDF (birebir), PNG / JPG, Word (düzenlenebilir), doğrudan yazdır. \"Tabelalarım\"a kaydedip sonra yeniden basın."]],
   ["ekran", "Ekran", "monitor", [
     "Her filme afiş (PNG / JPG) ve fragman (MP4) ekleyin; dosyalar Medya klasöründe durur, yedeğe girmez.",
-    "Şablonlar: dikey film kartı, yatay film, 3 / 6 / 9'lu fragman ızgarası, kaydırmalı vitrin.",
+    "Şablonlar: dikey film kartı, yatay film, 3 / 6 / 9'lu ızgara (fragman ya da film kartı), 4'lü afiş, kaydırmalı vitrin.",
+    "Gelişmiş düzen: isim, fragman, afiş ve saat bölümlerinin sırası ve yüksekliği (%); hazır düzenler. Önizlemede odak noktasını sürükleyerek afiş / fragman kırpması ayarlanır.",
+    "Ekran oranı (16:9, 16:10, 4:3, özel), güvenli kenar, yazı tipi ve sinema kimliği (logo, şube, alt yazı, marka rengi). İzleme mesafesine göre yazı küçükse uyarır.",
+    "Medya paketi: program, afiş ve fragmanları tek klasöre çıkarır; ofis bilgisayarında içe aktarılır.",
     "Saatler, salon ve yaş sınırı programdan gelir; film başına elle de yazılabilir. Gişe programı USB ile ofis bilgisayarına aktarılır.",
     "Çıktı: MP4 uyumlu, MP4 eski TV, PNG, JPG; dikey monitör için 90° döndürülmüş dosya. Kayıt yeri olarak USB seçilebilir.",
     "Canlı ekranda oynat: PC'ye bağlı ikinci monitörde video üretmeden oynatır.",
@@ -61,7 +66,9 @@ const HELP = [
     "Fiyat & Tarife, Film & Seans (program, şablonlar, çakışma kontrolü), Salonlar (yerleşim editörü).",
     "Fiş & Mola: bilet teması (görsel / metin), metin biletin öğeleri, hizası ve boyutu, fişte görünecekler, mola, replik havuzu.",
     "Doğrulama: bilete basılan numaranın içindeki günlük 4 haneli kod; gişe bilgisayarlarına aynı anahtar girilir.",
-    "Yazdırma, Yedek & Veri (yedek sağlığı, geri yükleme, arşiv, destek paketi), Güncelleme, İşlem geçmişi."]],
+    "Yazdırma, Yedek & Veri (yedek sağlığı, geri yükleme, arşiv, destek paketi), Güncelleme, İşlem geçmişi.",
+    "Bilgisayar içi yedek: kayıtlar her saat Belgeler\Sinema Bilet Yedek'e de yazılır (güncel, önceki günün son hâli, haftanın ilk yedeği); \"Bu yedeğe dön\" ile geri yüklenir. Bellek kaybolursa programı yeni belleğe kopyalayıp açın, ilk açılışta bu yedekle devam edin.",
+    "Veri envanteri: hangi kayıt nerede, ne kadar ve neden tutuluyor; geçmiş günlerin kayıtları buradan güvenle silinir."]],
 ];
 function helpHTML(cur) {
   const h = HELP.find(x => x[0] === cur) || HELP[1];

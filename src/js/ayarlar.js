@@ -435,7 +435,7 @@ function testPack() {
 AT.yedek = async () => {
   const m = D.meta, bs = await window.db.listBackups(), er = await window.db.errInfo(), arc = await window.db.archiveList();
   const curY = +today().slice(0, 4), yrs = {}; SALES().forEach(s => { const y = +s.bday.slice(0, 4); if (y < curY) yrs[y] = (yrs[y] || 0) + 1; });
-  const hi = await window.db.backupInfo();
+  const hi = await window.db.backupInfo(), pc = await window.db.pcBackupInfo(), inv = await window.db.dataInventory();
   if (ATAB !== "yedek") return;   // bu arada başka alt sekmeye geçildiyse çizme
   const HW = healthWarnings();
   $("#abody").innerHTML = (m.portable ? "" : `<div class="banner red" style="max-width:1200px;margin-bottom:12px">Uygulama klasörüne yazılamıyor (salt okunur konum). Kayıtlar geçici olarak bu bilgisayarda tutuluyor: ${esc(m.dataDir)}. Programı belleğe/yazılabilir bir klasöre kopyalayıp oradan açın.</div>`)
@@ -449,6 +449,10 @@ AT.yedek = async () => {
      <div class="hint">Tüm kayıtlar programın yanındaki <b>Data</b> klasöründe durur (settings, sales, invites, notes, tasks, log .json). Belleği hangi bilgisayara takarsanız kayıtlar onunla gelir. Değişiklik olduğunda günlük ve haftalık yedek kendiliğinden alınır (en fazla 10 dakikada bir; son 14 gün + 12 hafta). Programı kapatınca ve "Şimdi yedekle" ile hemen yedek alınır.</div>`)
   + box("İkinci yedek konumu", `<div class="inl"><span style="word-break:break-all;flex:1">${ST().backup2 ? esc(ST().backup2) : `<span class="small">Seçilmedi</span>`}</span><button class="btn" id="b2_c">Klasör seç…</button>${ST().backup2 ? `<button class="btn danger" id="b2_x">Kaldır</button>` : ""}</div>
      <div class="hint">İsteğe bağlı: bilgisayarın diski, ağ klasörü veya ikinci bir bellek. Klasör o an erişilebilirse yedekler oraya da kopyalanır.</div>`)
+  + box("Bilgisayar içi yedek (saatlik)", `<div class="inl"><label><input type="checkbox" id="pc_on" ${pc.on ? "checked" : ""}> Her saat bu bilgisayarın Belgeler klasörüne yedekle</label>${pc.on ? `<button class="btn sm" id="pc_o">${ic("folder")}Klasörü aç</button>` : ""}</div>
+     ${pc.on ? `<div class="det" style="grid-template-columns:170px 1fr"><b>Klasör</b><span style="word-break:break-all" title="${esc(pc.dir)}">${esc(pc.label || pc.dir)}</span><b>Son yedek</b><span>${pc.last ? dt(pc.last) : "henüz yok (açılıştan 1,5 dk sonra alınır)"}</span>${pc.err ? `<b>Hata</b><span><b class="redt">${esc(pc.err)}</b></span>` : ""}</div>
+     <table class="ed" style="margin-top:10px;max-width:860px"><thead><tr><th>Dosya</th><th>Ne zaman</th><th>Boyut</th><th></th></tr></thead><tbody>${pc.files.map(f => `<tr><td><b>${{ cur: "Güncel", prev: "Önceki günün son yedeği", week: "Haftanın ilk yedeği" }[f.k]}</b><div class="small">${esc(f.f)}</div></td><td>${f.at ? dt(f.at) : "—"}</td><td>${f.size ? (f.size / 1024).toFixed(0) + " KB" : ""}</td><td>${f.at ? `<button class="btn sm" data-pcr="${esc(f.f)}">Bu yedeğe dön</button>` : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+     <div class="hint">Program bellekte dursa bile kayıtların bir kopyası bu bilgisayarda kalır. <b>Güncel</b> her saat (kayıt değiştiyse) yenilenir; gün değişince dünün son hâli <b>önceki gün</b> olur; her haftanın ilk yedeği ayrıca saklanır. Bellek kaybolursa programı yeni belleğe kopyalayıp açın: ilk açılışta "Bu bilgisayardaki saatlik yedekle devam et" seçeneği çıkar.</div>`)
   + box("Kayıtları taşı (başka bilgisayar / bellek)", `<div class="row2" style="max-width:760px"><button class="btn dark" id="dt_x">${ic("download")}Kayıtları başka konuma kaydet…</button><button class="btn" id="dt_i">${ic("repeat")}Başka konumdan kayıt al…</button></div>
      <div class="hint"><b>Kaydet:</b> tüm kayıtlar (satışlar, davetiyeler, ayarlar, görevler, notlar, logo, anons sesleri) seçtiğiniz yerde "Sinema Bilet Veri &lt;tarih&gt;" klasörüne kopyalanır. <b>Al:</b> başka bilgisayarda bu klasörü (ya da eski sürümün program klasörünü / Data klasörünü) seçin; önizlemeden sonra kayıtlar bu programa alınır ve aynı kayıtlarla devam edilir. Almadan önce şu anki kayıtların kopyası Yedek klasörüne konur.</div>`)
   + box("Arşiv (geçmiş yıllar)", `${Object.keys(yrs).length ? `<div class="inl">${Object.keys(yrs).sort().map(y => `<button class="btn sm" data-arc="${y}">${y} yılını arşivle (${yrs[y]} satış)</button>`).join("")}</div>` : `<div class="small">Arşivlenecek geçmiş yıl satışı yok.</div>`}
@@ -457,6 +461,7 @@ AT.yedek = async () => {
   + box("Hata günlüğü ve destek", `<div class="inl"><span>${er.count ? `<b>${er.count}</b> kayıt` : "Kayıtlı hata yok."}</span>${er.count ? `<button class="btn sm" id="er_x">${ic("download")}Masaüstüne kaydet</button><button class="btn sm danger" id="er_c">Temizle</button>` : ""}<button class="btn sm dark" id="er_sp">${ic("shield")}Destek paketi oluştur</button></div>
      ${er.last.length ? `<pre class="errl">${esc(er.last.join("\n"))}</pre>` : ""}
      <div class="hint">Beklenmeyen hatalar ve çökmeler <b>Data\\_hata\\hata.log</b> dosyasına yazılır. Bir sorun olursa "Masaüstüne kaydet" ile oluşan dosyayı geliştiriciye gönderin; kişisel kayıt (satış, davetiye) içermez.</div>`)
+  + inventoryBox(inv, arc, er)
   + box("Kişisel veriler (KVKK)", `<div class="inl"><span>İşi biten davetiyelerin (kullanıldı, süresi doldu, iptal) telefon numarasını</span><select id="kv_d">${[[30, "30 gün"], [90, "90 gün"], [180, "180 gün"], [365, "1 yıl"], [0, "hiç silme"]].map(([v, l]) => `<option value="${v}" ${ST().privacy.phoneDays === v ? "selected" : ""}>${l}</option>`).join("")}</select><span>sonra sil.</span><button class="btn sm" id="kv_now">Şimdi uygula</button></div>
      <div class="hint">Telefon isteğe bağlıdır; yalnızca gerekliyse alın. Ad, kod ve kullanım bilgileri kayıt için kalır; telefon numarası belirtilen süre sonunda kalıcı olarak silinir (yedeklerden de 12 hafta içinde çıkar). Kayıtlar USB bellekte şifresiz durur: belleği güvenli yerde saklayın.</div>`)
   + box("Excel'e aktar", `<div class="row2" style="max-width:420px"><button class="btn dark" id="ex_o">${ic("download")}Masaüstüne Excel kaydet…</button></div>`)
@@ -466,6 +471,15 @@ AT.yedek = async () => {
   $("#b2_c").onclick = async () => { const p = await window.db.chooseBackup2(); if (p) { ST().backup2 = p; await save("settings", true); await window.db.backupNow(); toast("İkinci konuma da yedeklendi"); AT.yedek(); } };
   if ($("#b2_x")) $("#b2_x").onclick = () => { ST().backup2 = ""; saveST(); AT.yedek(); };
   $("#ex_o").onclick = () => exportDialog({ period: "m1" });
+  $("#pc_on").onchange = async e => { ST().backupPc = e.target.checked; await save("settings", true); const r = await window.db.pcBackupSet(e.target.checked);
+    logAct("yedek", `Bilgisayar içi saatlik yedek ${e.target.checked ? "açıldı" : "kapatıldı"}`); if (r && r.err) toast("Yedek alınamadı: " + r.err, 6000); AT.yedek(); };
+  bind("[data-dlc]", "onclick", e => deleteDialog({ cat: e.dataset.dlc }));
+  if ($("#pc_o")) $("#pc_o").onclick = () => window.db.pcBackupOpen();
+  bind("[data-pcr]", "onclick", e => { const f = e.dataset.pcr, info = pc.files.find(x => x.f === f);
+    confirmBox(`Kayıtlar "${f}" yedeğindeki hâline (${dt(info.at)}) döndürülsün mü?
+Şu anki kayıtlar önce Yedek klasörüne ayrıca kopyalanır; sonra program yenilenir.`, async () => {
+      await flushAll(); const r = await window.db.pcBackupRestore(f);
+      if (r.ok) { toast("Yedek yüklendi, yenileniyor…"); setTimeout(() => location.reload(), 600); } else toast("Yedek okunamadı", 5000); }, { yes: "Bu yedeğe dön", cls: "dark" }); });
   $("#dt_x").onclick = exportDataUI; $("#dt_i").onclick = importDataUI;
   bind("[data-arc]", "onclick", e => { const y = e.dataset.arc; confirmBox(`${y} yılının ${yrs[y]} satışı arşive taşınsın mı?\nKayıtlar silinmez: Data\\Arsiv\\satis-${y}.json dosyasına alınır ve buradan Excel'e aktarılabilir. Satış Kayıt ve Rapor ekranlarında artık görünmez.`, async () => {
     await flushAll(); await window.db.backupNow(); const rows = SALES().filter(s => s.bday.startsWith(y + "-"));

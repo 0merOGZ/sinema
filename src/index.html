@@ -39,7 +39,7 @@
       <span class="msep"></span><button id="clearOcc" class="danger" title="Bu seansın tüm dolu işaretlerini siler"><i class="ic" data-ic="reset"></i>Seansı sıfırla</button>
     </div>
     <div class="mapwrap" id="mapwrap"><div class="stitle" id="stitle"></div><div class="sinfo" id="sinfo"></div><div class="mapscroll" id="mapscroll"><div id="mapbox" role="group" aria-label="Koltuk haritası: yön tuşlarıyla gezin, Enter ya da Boşluk ile seçin"></div></div>
-      <div class="legend"><span class="blkbar" id="blkbar" role="group" aria-label="Yan yana boş koltuk bul"></span><span><i class="lg-sel"></i>Seçili</span><span><i class="lg-occ"></i>Dolu</span><span><i class="lg-blk"></i>Kapalı</span><span><i class="lg-vip"></i>VIP</span><span><i class="lg-bed"></i>Yataklı</span><span><i class="lg-pair"></i>Çift</span><span><i class="lg-dis"></i>Engelli</span></div></div>
+      <div class="legend"><span class="blkbar" id="blkbar" role="group" aria-label="Yan yana boş koltuk bul"></span><span><i class="lg-sel"></i>Seçili</span><span><i class="lg-occ"></i>Dolu</span><span id="lgx"></span></div></div>
   </div>
   <div class="colR">
     <div class="exbar" id="exbar" role="status"></div>
@@ -64,7 +64,7 @@
   <div class="stat" id="kstat"></div>
   <div id="kdays"></div>
   <div class="bar"><input id="kq" placeholder="Ara: #fiş no, film, salon, saat, koltuk (E9), tutar (440), davetiye kodu, kart, iade…" aria-label="Satış ara"></div>
-  <div class="row2 wrap" style="max-width:1200px"><button class="btn dark" id="closefis"><i class="ic" data-ic="cash"></i>Kapanış fişi</button><button class="btn" id="seansref"><i class="ic" data-ic="reset"></i>Seans iadesi…</button><button class="btn" data-export><i class="ic" data-ic="download"></i>Masaüstüne Excel / CSV kaydet</button><button class="btn danger" id="delper"><i class="ic" data-ic="trash"></i>Bu dönemi kalıcı sil</button></div>
+  <div class="row2 wrap" style="max-width:1200px"><button class="btn dark" id="closefis"><i class="ic" data-ic="cash"></i>Kapanış fişi</button><button class="btn" id="seansref"><i class="ic" data-ic="reset"></i>Seans iadesi…</button><button class="btn" data-export><i class="ic" data-ic="download"></i>Masaüstüne Excel / CSV kaydet</button><button class="btn danger" id="delper"><i class="ic" data-ic="trash"></i>Bu dönemi kalıcı sil…</button></div>
   <div class="tw"><table><caption class="sr">Satış kayıtları</caption><thead><tr><th>No</th><th>Tarih</th><th>Saat</th><th>Salon</th><th>Seans</th><th>Film</th><th>Koltuklar</th><th>Biletler</th><th>Tarife / ödeme</th><th>Tutar</th><th></th></tr></thead><tbody id="ktb"></tbody></table></div>
   <div class="pager" id="kpg"></div>
 </section>
@@ -221,6 +221,8 @@
 <script src="js/rapor.js"></script>
 <script src="js/bugun.js"></script>
 <script src="js/geri.js"></script>
+<script src="js/kapanis.js"></script>
+<script src="js/envanter.js"></script>
 <script src="js/piktogram.js"></script>
 <script src="js/tabela.js"></script>
 <script src="js/ekran-motor.js"></script>

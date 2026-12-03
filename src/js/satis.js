@@ -74,6 +74,15 @@ $("#note").oninput = () => { notePend = { k: noteKey(), v: $("#note").value }; c
 /* ---------- koltuk haritası ---------- */
 function drawMapTitle() { const f = curFilm(), h = H(), a = ageNum(f);
   $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${!isToday() ? ` <span class="advb">İLERİ TARİH · ${esc(longDate(sday()))}</span>` : ""}${saleClosed(S.time) ? ` <span class="advb red">SATIŞ KAPANDI</span>` : ""}${a ? ` <span class="advb age">${a}+</span>` : ""}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
+/** koltuk göstergesi: yalnızca bu salonda bulunan koltuk türleri (kapalı, VIP, yataklı, çift, engelli) */
+function drawLegend(h, meta = seatMeta(h), T = seatTypes()) {
+  const el = $("#lgx"); if (!el) return; const tags = new Set(Object.values(meta.tag)), L = [];
+  if ((h.blocked || []).length) L.push(["blk", "Kapalı"]);
+  for (const k of ["vip", "bed"]) if (tags.has(k)) L.push([k, T[k].name]);
+  if ((h.pairs || []).length) L.push(["pair", T.pair.name.replace(/ koltuk$/i, "")]);
+  if (tags.has("dis")) L.push(["dis", T.dis.name]);
+  el.innerHTML = L.map(([k, n]) => `<span><i class="lg-${k}"></i>${esc(n)}</span>`).join("");
+}
 function drawMap() {
   const h = H(); if (!h || !S.time) { $("#mapbox").innerHTML = `<div class="small" style="padding:40px">Salon ve seans seçin.</div>`; $("#sinfo").textContent = ""; drawMapTitle(); return; }
   const occ = occSet(S.hall, S.time), blk = new Set(h.blocked || []), vip = new Set(h.vip || []), dis = new Set(h.dis || []), rows = hallRows(h);
@@ -103,6 +112,7 @@ function drawMap() {
   const w = W * (cs + 4);
   html += `</div><div class="perde" style="width:${w}px;margin-left:auto;margin-right:auto">PERDE</div><div class="mside" style="width:${w}px;margin:6px auto 0;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>`;
   $("#mapbox").innerHTML = html;
+  drawLegend(h, meta, T);
   $$("#mapbox .seat").forEach(e => e.onclick = () => tapSeat(e.dataset.id));
   // klavye: haritaya Tab ile tek durak; içinde yön tuşları, Enter/Boşluk seçer
   const seats = [...$$("#mapbox .seat")], start = seats.find(e => e.dataset.id === focusId) || seats.find(e => !e.classList.contains("blk")) || seats[0];
@@ -200,6 +210,8 @@ function drawRight() {
 }
 /** ödeme tipi: nakit / kart / havale (kapanış fişinde ayrılır) */
 const payOn = () => mod("pay") && ST().sale.pay !== false;
+/** ödeme dökümü gösterilsin mi: ödeme tipi açıksa ya da dönemde ödeme tipi seçilmiş satış varsa */
+const payVisible = pays => payOn() || (pays || []).some(p => p.pay !== "-");
 function drawPay() {
   const el = $("#paycard"); if (!el) return; el.style.display = payOn() ? "" : "none"; if (!payOn()) return;
   if (!S.pay) S.pay = ST().sale.defaultPay || "nakit";

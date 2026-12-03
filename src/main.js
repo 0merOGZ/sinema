@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net, screen, protocol } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), { execFile } = require("child_process");
 const XLSX = require("./xlsx.js");
-const DEPO = require("./depo.js"), GNC = require("./guncelle.js"), STUDYO = require("./studyo.js");
+const DEPO = require("./depo.js"), GNC = require("./guncelle.js"), STUDYO = require("./studyo.js"), YEDEK = require("./mantik/yedek.js"), crypto = require("crypto");
 STUDYO.registerScheme(protocol);                 // medya:// (afiş + fragman) uygulama hazır olmadan kaydedilmeli
 
 const APP_TITLE = "Sinema Bilet";
@@ -88,6 +88,7 @@ function sources() {
   const v2 = readV2();
   if (v2) list.push({ kind: "v2", name: "Bu bilgisayardaki v2 kayıtları", dir: app.getPath("appData"),
     summary: DEPO.summarize({ settings: { legacy: v2.settings || {} }, sales: { sales: v2.sales || [] }, invites: v2.inv || { tickets: [] }, notes: v2.notes || {} }) });
+  list.push(...pcSources());
   return list;
 }
 function stamp() { const n = new Date(); return `${ymd(n)}_${pad(n.getHours())}${pad(n.getMinutes())}`; }
@@ -96,6 +97,10 @@ function importData(kind, dir) {
   const hadData = DEPO.isDataDir(DATA);
   if (hadData) { backup(); DEPO.safetyCopy(DATA, BACK, `Ice_aktarma_oncesi_${stamp()}`); }
   if (kind === "v2") { if (!importV2()) return { ok: false, err: "v2 kayıtları bulunamadı" }; META.migrated = true; }
+  else if (kind === "pc") {                                     // Belgeler'deki saatlik yedekten devam
+    const s = readJSON(String(dir)); if (!s || !s.surum) return { ok: false, err: "Yedek dosyası okunamadı" };
+    for (const k of Object.keys(PARTS)) if (s[k] !== undefined) writeSafe(path.join(DATA, PARTS[k]), s[k]);
+  }
   else {
     const src = DEPO.resolveDataDir(dir); if (!src) return { ok: false, err: "Seçilen klasörde kayıt bulunamadı" };
     if (path.resolve(src) === path.resolve(DATA)) return { ok: false, err: "Bu zaten programın kendi kayıt klasörü" };
@@ -127,7 +132,7 @@ function backup() {
     const all = fs.readdirSync(BACK);
     const prune = (pre, n) => all.filter(f => f.startsWith(pre)).sort().reverse().slice(n).forEach(f => { try { fs.unlinkSync(path.join(BACK, f)); } catch (e) {} });
     prune("Gunluk_Yedek_", 14); prune("Haftalik_Yedek_", 12);
-    for (const pre of ["Ice_aktarma_oncesi_", "Guncelleme_oncesi_", "Geri_donus_oncesi_"])         // güvenlik kopyalarından son 5'i kalır
+    for (const pre of ["Ice_aktarma_oncesi_", "Guncelleme_oncesi_", "Geri_donus_oncesi_", "Geri_yukleme_oncesi_", "Silme_oncesi_"])         // güvenlik kopyalarından son 5'i kalır
       all.filter(f => f.startsWith(pre)).sort().reverse().slice(5).forEach(f => { try { fs.rmSync(path.join(BACK, f), { recursive: true, force: true }); } catch (e) {} });
     const b2 = STORE.settings && STORE.settings.backup2;
     if (b2 && fs.existsSync(b2)) {
@@ -139,11 +144,53 @@ function backup() {
     return true;
   } catch (e) { lastBackupErr = String(e && e.message || e).slice(0, 200); logErr("yedek", lastBackupErr); return false; }
 }
+/* ---------------- bilgisayar içi saatlik yedek (Belgeler\Sinema Bilet Yedek) ----------------
+   Program bellekte (USB) dursa bile kayıtların bir kopyası bu bilgisayarda kalır: bellek kaybolur ya da bozulursa buradan devam edilir.
+   Üç dosya: güncel (saatlik, değiştiyse) · önceki günün son yedeği · haftanın ilk yedeği. Her kurulum kendi alt klasörüne yazar. */
+let pcLast = 0, pcErr = "";
+function installId() {
+  const f = path.join(DATA, "kurulum.json"); let j = readJSON(f);
+  if (!j || !j.id) { j = { id: crypto.randomBytes(6).toString("hex"), at: new Date().toISOString() }; try { fs.writeFileSync(f, JSON.stringify(j)); } catch (e) {} }
+  return j.id;
+}
+const pcRoot = () => process.env.MSB_PC_BACKUP || (process.env.MSB_TEST ? path.join(BASE, "_belgeler_yedek") : path.join(app.getPath("documents"), "Sinema Bilet Yedek"));   // testler gerçek Belgeler'e yazmaz
+const pcDir = () => path.join(pcRoot(), YEDEK.folderName(STORE.settings && STORE.settings.brand && STORE.settings.brand.cinema, installId()));
+function pcBackup(force = false) {
+  const s = STORE.settings; if (!s || s.backupPc === false) return { ok: false, off: true };
+  try {
+    const dir = pcDir(), F = YEDEK.FILES, stf = path.join(dir, "durum.json"); fs.mkdirSync(dir, { recursive: true });
+    const hash = crypto.createHash("sha1").update(JSON.stringify(STORE)).digest("hex");
+    const P = YEDEK.plan(readJSON(stf), new Date(), hash, s.businessDayHour ?? 4, force), cur = path.join(dir, F.cur);
+    if (P.moveToPrev && fs.existsSync(cur)) fs.copyFileSync(cur, path.join(dir, F.prev));
+    if (P.writeCur) {
+      const body = JSON.stringify(snapshot()), tmp = cur + ".tmp"; fs.writeFileSync(tmp, body);
+      const back = fs.readFileSync(tmp, "utf8"); if (back.length !== body.length || !JSON.parse(back).surum) throw new Error("yazılan yedek doğrulanamadı");
+      fs.renameSync(tmp, cur);
+    }
+    if (P.writeWeek) fs.copyFileSync(cur, path.join(dir, F.week));
+    fs.writeFileSync(stf, JSON.stringify({ ...P.next, app: APP_VERSION, data: DATA }));
+    pcLast = Date.now(); pcErr = ""; return { ok: true, wrote: P.writeCur };
+  } catch (e) { pcErr = String(e && e.message || e).slice(0, 200); logErr("bilgisayar yedeği", pcErr); return { ok: false, err: pcErr }; }
+}
+function pcInfo() {
+  const on = !(STORE.settings && STORE.settings.backupPc === false); let dir = ""; try { dir = pcDir(); } catch (e) {}
+  const files = Object.entries(YEDEK.FILES).map(([k, f]) => { try { const st = fs.statSync(path.join(dir, f)); return { k, f, at: st.mtime.toISOString(), size: st.size }; } catch (e) { return { k, f, at: "", size: 0 }; } });
+  return { on, dir, label: dir ? path.join("Belgeler", "Sinema Bilet Yedek", path.basename(dir)) : "", last: pcLast ? new Date(pcLast).toISOString() : (files[0].at || ""), err: pcErr, files };
+}
+/** başka kurulumların / eski belleklerin bu bilgisayardaki yedekleri (ilk açılış ekranı için) */
+function pcSources() {
+  const out = []; let ents = []; try { ents = fs.readdirSync(pcRoot(), { withFileTypes: true }); } catch (e) { return out; }
+  for (const e of ents) { if (!e.isDirectory()) continue; const f = path.join(pcRoot(), e.name, YEDEK.FILES.cur), s = readJSON(f); if (!s || !s.surum) continue;
+    out.push({ kind: "pc", name: e.name, at: String(s.alinma || ""), dir: f, summary: DEPO.summarize(s) }); }
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
 /** yedek sağlığı: son başarılı yedek, son hata, kayıt klasörünün durduğu diskte boş yer */
 function backupInfo() {
   let free = null; try { const s = fs.statfsSync(DATA); free = s.bavail * s.bsize; } catch (e) {}
   let last = lastBackupOk; if (!last) { const f = latestBackup()[0]; if (f) try { last = fs.statSync(path.join(BACK, f)).mtimeMs; } catch (e) {} }
-  return { lastOk: last ? new Date(last).toISOString() : "", err: lastBackupErr, free, dataOk: fs.existsSync(DATA) && canWrite(DATA), pending: !!backupTimer };
+  return { lastOk: last ? new Date(last).toISOString() : "", err: lastBackupErr, free, dataOk: fs.existsSync(DATA) && canWrite(DATA), pending: !!backupTimer,
+    pcOn: !(STORE.settings && STORE.settings.backupPc === false), pcErr, pcLast: pcLast ? new Date(pcLast).toISOString() : "" };
 }
 /** yedek dosyasını doğrula: okunuyor mu, içinde hangi kayıtlar var */
 function inspectBackup(f) {
@@ -246,7 +293,7 @@ async function checkUpdate() {
 let closing = false;
 function finishClose() {
   if (quitting) return; quitting = true;
-  const ok = backup(); lockRelease();
+  const ok = backup(); pcBackup(); lockRelease();
   if (!process.env.MSB_TEST && win && !win.isDestroyed()) dialog.showMessageBoxSync(win, { type: "info", buttons: ["Tamam"], title: APP_TITLE, message: ok ? "Tüm kayıtlar kaydedildi ve yedeklendi." : "Kayıtlar kaydedildi (yedek alınamadı).",
     detail: PORTABLE ? "Belleği çıkarmadan önce Windows'ta \"Donanımı güvenle kaldır\" ile çıkarın." : "" });
   if (win && !win.isDestroyed()) win.destroy();
@@ -365,7 +412,25 @@ app.whenReady().then(() => {
   ipcMain.handle("boardClose", () => { if (board && !board.isDestroyed()) board.close(); return true; });
   ipcMain.handle("boardIsOpen", () => !!(board && !board.isDestroyed()));
   ipcMain.handle("flushed", () => { finishClose(); return true; });
-  ipcMain.handle("backupNow", () => backup());
+  ipcMain.handle("backupNow", () => { const ok = backup(); pcBackup(true); return ok; });
+  ipcMain.handle("pcBackupInfo", () => pcInfo());
+  /* veri envanteri: Data dosyaları ve klasör boyutları (kayıt sayıları arayüzde hesaplanır) */
+  const dirSize = d => { let n = 0, c = 0; const walk = p => { let es = []; try { es = fs.readdirSync(p, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of es) { const f = path.join(p, e.name); if (e.isDirectory()) walk(f); else try { n += fs.statSync(f).size; c++; } catch (er) {} } }; walk(d); return { size: n, files: c }; };
+  ipcMain.handle("dataInventory", () => {
+    const files = {}; for (const [k, f] of Object.entries(PARTS)) { try { const s = fs.statSync(path.join(DATA, f)); files[k] = { f, size: s.size, at: s.mtime.toISOString() }; } catch (e) { files[k] = { f, size: 0, at: "" }; } }
+    let pc = { size: 0, files: 0 }, pcd = ""; try { pcd = pcDir(); pc = dirSize(pcd); } catch (e) {}
+    const rel = d => { const r = path.relative(BASE, d); return r && !r.startsWith("..") && !path.isAbsolute(r) ? r : d; };
+    return { files, data: DATA, backup: { dir: rel(BACK), ...dirSize(BACK) }, arsiv: { dir: path.join(DATA, "Arsiv"), ...dirSize(path.join(DATA, "Arsiv")) },
+      medya: { dir: "Medya", ...dirSize(path.join(BASE, "Medya")) }, pc: { dir: pcd ? path.join("Belgeler", "Sinema Bilet Yedek", path.basename(pcd)) : "", ...pc }, err: { dir: path.join(DATA, "_hata"), ...dirSize(path.join(DATA, "_hata")) } };
+  });
+  /** kayıt silmeden önce tam kopya (Yedek klasörüne) */
+  ipcMain.handle("safetyCopy", (_e, label) => { try { backup(); const n = `${String(label || "Silme_oncesi").replace(/[^\w-]/g, "_")}_${stamp()}`; if (!DEPO.safetyCopy(DATA, BACK, n)) return { ok: false, err: "Data klasörü bulunamadı" }; return { ok: true, name: n }; } catch (e) { return { ok: false, err: String(e.message || e).slice(0, 200) }; } });
+  ipcMain.handle("pcBackupSet", (_e, on) => { if (STORE.settings) STORE.settings.backupPc = !!on; return on ? pcBackup(true) : { ok: true }; });
+  ipcMain.handle("pcBackupOpen", () => { try { const d = pcDir(); fs.mkdirSync(d, { recursive: true }); return shell.openPath(d); } catch (e) { return String(e.message || e); } });
+  ipcMain.handle("pcBackupRestore", (_e, f) => { const s = readJSON(path.join(pcDir(), path.basename(String(f)))); if (!s || !s.surum) return { ok: false };
+    backup(); DEPO.safetyCopy(DATA, BACK, `Geri_yukleme_oncesi_${stamp()}`); for (const k of Object.keys(PARTS)) if (s[k] !== undefined) { STORE[k] = s[k]; writeSafe(path.join(DATA, PARTS[k]), STORE[k]); } return { ok: true }; });
+  setTimeout(() => pcBackup(), 90e3); setInterval(() => pcBackup(), 60 * 60e3);   // açılıştan 1,5 dk sonra, sonra saatte bir
   ipcMain.handle("listBackups", () => latestBackup().map(f => ({ f, size: fs.statSync(path.join(BACK, f)).size, at: fs.statSync(path.join(BACK, f)).mtime.toISOString() })));
   ipcMain.handle("restoreBackup", (_e, f) => { const s = readJSON(path.join(BACK, path.basename(f))); if (!s) return { ok: false };
     backup(); for (const k of Object.keys(PARTS)) if (s[k] !== undefined) { STORE[k] = s[k]; writeSafe(path.join(DATA, PARTS[k]), STORE[k]); } return { ok: true }; });

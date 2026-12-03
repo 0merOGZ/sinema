@@ -2,7 +2,8 @@
 // Afiş ve fragmanlar Data'nın dışında, uygulama klasöründeki Medya\ klasöründe durur: yedeğe ve güncellemeye girmez.
 const path = require("path"), fs = require("fs");
 const DOCX = require("./docx.js");
-const MEDIA_EXT = { poster: ["png", "jpg", "jpeg", "webp"], trailer: ["mp4", "webm", "m4v", "mov"] };
+const MEDIA_EXT = { poster: ["png", "jpg", "jpeg", "webp"], trailer: ["mp4", "webm", "m4v", "mov"], logo: ["png", "jpg", "jpeg", "webp"] };
+const KIND_NAME = { poster: "afis", trailer: "fragman", logo: "logo" };
 const MIME = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
 const safeName = s => String(s || "").replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "dosya";
 
@@ -39,11 +40,11 @@ function register(ctx) {
   /* ---------- medya ---------- */
   ipcMain.handle("mediaChoose", async (_e, kind, id) => {
     const ext = MEDIA_EXT[kind]; if (!ext) return null;
-    const r = await dialog.showOpenDialog(getWin(), { title: kind === "poster" ? "Afiş görseli seçin (PNG / JPG)" : "Fragman videosu seçin (MP4)", filters: [{ name: kind === "poster" ? "Görsel" : "Video", extensions: ext }], properties: ["openFile"] });
+    const r = await dialog.showOpenDialog(getWin(), { title: kind === "trailer" ? "Fragman videosu seçin (MP4)" : kind === "logo" ? "Ekran logosu seçin (PNG, şeffaf zeminli önerilir)" : "Afiş görseli seçin (PNG / JPG / WEBP)", filters: [{ name: kind === "trailer" ? "Video" : "Görsel", extensions: ext }], properties: ["openFile"] });
     if (r.canceled || !r.filePaths[0]) return null;
     try {
       fs.mkdirSync(MEDYA, { recursive: true });
-      const src = r.filePaths[0], e = path.extname(src).slice(1).toLowerCase(), base = `${safeName(id)}_${kind === "poster" ? "afis" : "fragman"}`, name = `${base}.${e}`;
+      const src = r.filePaths[0], e = path.extname(src).slice(1).toLowerCase(), base = `${safeName(id)}_${KIND_NAME[kind]}`, name = `${base}.${e}`;
       for (const x of fs.readdirSync(MEDYA)) if (x.startsWith(base + ".") && x !== name) try { fs.unlinkSync(path.join(MEDYA, x)); } catch (err) {}
       fs.copyFileSync(src, path.join(MEDYA, name));
       return { ok: true, name, size: fs.statSync(path.join(MEDYA, name)).size, orig: path.basename(src) };
@@ -112,6 +113,34 @@ function register(ctx) {
     if (r.canceled || !r.filePaths[0]) return null;
     try { const j = JSON.parse(fs.readFileSync(r.filePaths[0], "utf8")); if (!j || j.kind !== "sinema-program") return { ok: false, err: "Bu dosya bir program dosyası değil" }; return { ok: true, data: j, file: path.basename(r.filePaths[0]) }; }
     catch (e) { return { ok: false, err: "Dosya okunamadı: " + String(e.message || e).slice(0, 120) }; }
+  });
+
+  /* ---------- paket: program + medya dosyaları bir klasörde (başka bilgisayara taşımak için) ---------- */
+  ipcMain.handle("pkgExport", async (_e, obj, names) => {
+    const r = process.env.MSB_TEST && process.env.MSB_TEST_DIR ? { filePaths: [process.env.MSB_TEST_DIR] } : await dialog.showOpenDialog(getWin(), { title: "Paketin kaydedileceği klasörü seçin (ör. USB bellek)", properties: ["openDirectory", "createDirectory"] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    try {
+      const dir = path.join(r.filePaths[0], `Sinema_Paket_${stamp()}`), md = path.join(dir, "Medya"); fs.mkdirSync(md, { recursive: true });
+      let n = 0, bytes = 0;
+      for (const nm of [...new Set(names || [])]) { const src = path.join(MEDYA, path.basename(String(nm))); if (!fs.existsSync(src)) continue; await fs.promises.copyFile(src, path.join(md, path.basename(src))); n++; bytes += fs.statSync(src).size; }
+      fs.writeFileSync(path.join(dir, "paket.json"), JSON.stringify(obj, null, 1));
+      if (!process.env.MSB_TEST) shell.showItemInFolder(path.join(dir, "paket.json")); return { ok: true, dir, n, bytes };
+    } catch (e) { logErr("paket", e && e.stack); return { ok: false, err: String(e.message || e).slice(0, 200) }; }
+  });
+  ipcMain.handle("pkgImport", async () => {
+    const r = process.env.MSB_TEST && process.env.MSB_TEST_DIR ? { filePaths: [path.join(process.env.MSB_TEST_DIR, fs.readdirSync(process.env.MSB_TEST_DIR).filter(x => x.startsWith("Sinema_Paket_")).sort().pop() || "-", "paket.json")] } : await dialog.showOpenDialog(getWin(), { title: "Paket klasöründeki paket.json dosyasını seçin", filters: [{ name: "Paket", extensions: ["json"] }], properties: ["openFile"] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    try {
+      const f = r.filePaths[0], dir = path.dirname(f), j = JSON.parse(fs.readFileSync(f, "utf8"));
+      if (!j || j.kind !== "sinema-paket") return { ok: false, err: "Bu dosya bir paket değil (paket klasöründeki paket.json dosyasını seçin)" };
+      fs.mkdirSync(MEDYA, { recursive: true }); const want = [], have = [], missing = [];
+      for (const m of Object.values(j.media || {})) for (const x of [m.poster, m.trailer]) if (x && x.name) want.push(x.name);
+      if (j.brand && j.brand.logo && j.brand.logo.name) want.push(j.brand.logo.name);
+      for (const nm of [...new Set(want)]) { const b = path.basename(String(nm)), src = path.join(dir, "Medya", b), dst = path.join(MEDYA, b);
+        if (!fs.existsSync(src)) { if (fs.existsSync(dst)) have.push(b); else missing.push(b); continue; }
+        if (!fs.existsSync(dst) || fs.statSync(dst).size !== fs.statSync(src).size) await fs.promises.copyFile(src, dst); have.push(b); }
+      return { ok: true, data: j, dir: path.basename(dir), have, missing };
+    } catch (e) { logErr("paket", e && e.stack); return { ok: false, err: "Paket okunamadı: " + String(e.message || e).slice(0, 150) }; }
   });
 
   /* ---------- canlı ekran: PC'ye bağlı ikinci monitörde içerik oynatılır ---------- */

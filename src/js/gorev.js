@@ -74,7 +74,8 @@ function listHTML(L, print) {
   const nm = (ids, need) => { const a = ids.map(id => print ? `<span style="white-space:nowrap;margin-right:2mm"><span class="bx"></span>${esc(sName(id))}</span>` : `<span class="nm">${esc(sName(id))}</span>`); for (let i = ids.length; i < need; i++) a.push(print ? `<span>____</span>` : `<span class="nm miss">eksik</span>`); return a.join(" "); };
   return `${print ? `<h1>Görev Listesi · ${dd(L.from)} – ${dd(L.to)}</h1><div class="sub">${esc(B.cinema)} ${esc(B.branch)} · Yapılan görevin kutusunu işaretleyin.</div>` : ""}
   <table${print ? "" : ""}><thead><tr><th>Tarih</th>${ts.map(t => `<th>${esc(t.name)}${t.people > 1 ? ` (${t.people})` : ""}</th>`).join("")}</tr></thead><tbody>${dates.map(d => `<tr class="${[0, 6].includes(dow(d)) ? "we" : ""}"><td><b>${DSH[dow(d)]}</b> ${dd(d).slice(0, 5)}</td>${ts.map(t => { const a = L.assign[d][t.id];
-    return a ? `<td class="cell" data-d="${d}" data-t="${t.id}">${nm(a, t.people || 1)}</td>` : `<td class="cell" data-d="${d}" data-t="${t.id}" style="color:#bbb">${print ? "" : "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+    const ok = !print && ((L.done || {})[d] || {})[t.id];
+    return a ? `<td class="cell${ok ? " done" : ""}" data-d="${d}" data-t="${t.id}">${nm(a, t.people || 1)}${ok ? `<span class="okt" title="Yapıldı">${ic("tick")}<span class="sr">yapıldı</span></span>` : ""}</td>` : `<td class="cell" data-d="${d}" data-t="${t.id}" style="color:#bbb">${print ? "" : "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function fairCounts(L) { const c = {}, lw = {}; for (const t of listTasks(L)) lw[t.id] = loadOf(t); for (const d of Object.keys(L.assign)) for (const [tid, ids] of Object.entries(L.assign[d])) for (const id of ids) { c[id] = c[id] || { all: 0, pts: 0 }; c[id].all++; c[id].pts += lw[tid] || 1; c[id][tid] = (c[id][tid] || 0) + 1; } return c; }
 function fairHTML(L) { const c = fairCounts(L), ts = listTasks(L);
@@ -89,15 +90,17 @@ function swapModal(L, d, tid) {
   const draw = () => { modal(`<div class="mh"><b>${esc(t.name)} · ${DAYS[dow(d)]} ${dd(d)}</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
     <div class="small">Kişilere dokunarak seçin. Sorumlu havuzunda olmayanlar soluk görünür. İzinliler işaretlidir.</div>
     <div class="chips tog" style="margin-top:10px">${all.map(id => `<button data-i="${id}" class="${cur.includes(id) ? "on" : ""}" style="${pool.includes(id) ? "" : "opacity:.55"}">${esc(sName(id))}${onLeave(id, d) ? " (izinli)" : ""}</button>`).join("")}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="sw_dn" ${((L.done || {})[d] || {})[tid] ? "checked" : ""}> Yapıldı</label>
     <div class="row2" style="margin-top:14px"><button class="btn dark" id="sw_s">Kaydet</button><button class="btn" id="sw_x">Bu gün bu görev yok</button></div>`, 640);
     bind("#mg .chips button", "onclick", e => { const i = e.dataset.i; cur = cur.includes(i) ? cur.filter(x => x !== i) : [...cur, i]; draw(); });
+    $("#sw_dn").onchange = e => { setTaskDone(L, d, tid, e.target.checked); };
     $("#sw_s").onclick = () => { L.assign[d][tid] = cur; saveTK(); logAct("görev", `${t.name} ${dd(d)} → ${cur.map(sName).join(", ") || "boş"}`); closeModal(); gListe(); };
     $("#sw_x").onclick = () => { delete L.assign[d][tid]; saveTK(); closeModal(); gListe(); }; };
   draw();
 }
 function listSheets(L) { const ts = listTasks(L), dates = Object.keys(L.assign).sort(), c = fairCounts(L);
   return [{ name: "Liste", title: `Görev listesi ${dd(L.from)} – ${dd(L.to)}`, head: ["Tarih", "Gün", ...ts.map(t => t.name)], widths: [12, 11, ...ts.map(() => 26)], rows: dates.map(d => [dd(d), DAYS[dow(d)], ...ts.map(t => (L.assign[d][t.id] || []).map(sName).join(", "))]) },
-    { name: "Kişi bazlı", head: ["Kişi", "Tarih", "Gün", "Görev", "Yapıldı"], widths: [18, 12, 11, 26, 9], rows: TK().staff.flatMap(s => dates.flatMap(d => ts.filter(t => (L.assign[d][t.id] || []).includes(s.id)).map(t => [s.name, dd(d), DAYS[dow(d)], t.name, ""]))) },
+    { name: "Kişi bazlı", head: ["Kişi", "Tarih", "Gün", "Görev", "Yapıldı"], widths: [18, 12, 11, 26, 9], rows: TK().staff.flatMap(s => dates.flatMap(d => ts.filter(t => (L.assign[d][t.id] || []).includes(s.id)).map(t => [s.name, dd(d), DAYS[dow(d)], t.name, ((L.done || {})[d] || {})[t.id] ? "✓" : ""]))) },
     { name: "Özet", head: ["Kişi", "Grup", ...ts.map(t => `${t.name} (yük ${loadOf(t)})`), "Görev", "Yük puanı"], widths: [18, 12, ...ts.map(() => 14), 9, 10], rows: TK().staff.map(s => [s.name, s.group || "", ...ts.map(t => (c[s.id] || {})[t.id] || 0), (c[s.id] || {}).all || 0, (c[s.id] || {}).pts || 0]) }]; }
 /** yük puanı çubuğu: en yüklü kişiye göre */
 function loadBar(c, id) { const mx = Math.max(1, ...Object.values(c).map(x => x.pts || 0)), v = (c[id] || {}).pts || 0; return `<span class="ldbar"><i style="width:${Math.round(v / mx * 100)}%"></i></span>`; }

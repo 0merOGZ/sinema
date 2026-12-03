@@ -86,6 +86,7 @@ input:focus,textarea:focus{outline:2px solid #141414;outline-offset:-1px}
 .rl{display:flex;align-items:center;justify-content:center;font-weight:800;color:#555}
 .perde{margin-top:10px;text-align:center;letter-spacing:12px;font-weight:800;font-size:14px;padding-top:6px;border-top:4px solid #141414;border-radius:50% 50% 0 0/100% 100% 0 0}
 .mside{font-size:12px;font-weight:700;color:#555;margin-top:6px}
+#lgx{display:contents}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mute);margin-top:8px;justify-content:center}
 .legend i{display:inline-block;width:16px;height:16px;border:1.5px solid #333;border-radius:4px;vertical-align:-3px;margin-right:5px}
 .cnt{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #f0f0ec}
@@ -617,3 +618,36 @@ body.t-gece .sgi.on,body.t-gece .pill{background:var(--s2)}body.t-gece table.ed 
 input.colin,.ekopts input[type=color]{width:44px!important;height:34px;padding:0;border:0;background:none;flex:none}
 .ekh input{width:auto!important;flex:none;height:auto}.ekh b{flex:1}
 #ek_tpl button{height:auto;min-height:44px;padding:5px 8px}
+/* v5.1 ekran stüdyosu */
+.ekh b{flex:1}.pill.warn{background:#fff4d6;color:#8a5a00}
+.ekrow{display:flex;gap:10px;align-items:flex-start;margin-top:6px}
+.ekth{width:44px;height:64px;flex:none;border-radius:6px;overflow:hidden;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1.2;text-align:center;color:var(--mute)}
+.ekth img{width:100%;height:100%;object-fit:cover;display:block}
+.ekrows{margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:8px}
+.ekr{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.ekts{display:flex;gap:4px;flex-wrap:wrap;flex:1;align-items:center}
+.ektc{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.ektc input{width:58px!important;border:0!important;padding:4px 6px!important;height:30px;flex:none}
+.ektc button{border:0;background:var(--line);width:24px;height:30px;cursor:pointer;font-size:15px}
+.ektn{width:90px!important;flex:none;height:30px}
+.eklt{width:100%;margin-top:8px;border-collapse:collapse;font-size:13px}.eklt th{text-align:left;font-size:11px;color:var(--mute);font-weight:700;padding:4px}.eklt td{padding:3px 4px;border-top:1px solid var(--line)}
+.eklt input[type=checkbox]{width:auto;height:auto}.eklt .btn{padding:2px 8px;min-height:0}
+.ekw{list-style:none;padding:0;margin:8px 0 0;font-size:13px}.ekw li{display:flex;gap:6px;align-items:flex-start;padding:5px 8px;border-radius:6px;margin-top:4px;background:#eef3fb}
+.ekw li.warn{background:#fff4d6}.ekw li .ic svg,.ekw li svg{width:15px;height:15px;flex:none;margin-top:2px}
+body.t-gece .ekw li{background:var(--s2)}body.t-gece .ekw li.warn{background:#3a2f12}
+.banner.warn{background:#fff4d6;color:#5c3d00}
+[hidden]{display:none!important}
+.ekr .ekts{flex-basis:100%;order:3}
+
+/* v5.1 gün sonu kontrol listesi */
+.cklist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.cklist .ck{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line,#ddd);border-left-width:5px;border-radius:10px;padding:9px 12px;flex-wrap:wrap}
+.cklist .ck.ck-ok{border-left-color:#2e7d32}.cklist .ck.ck-warn{border-left-color:#c77700;background:#fffaf0}.cklist .ck.ck-info{border-left-color:#607d8b}
+.cklist .ckm{flex:none;display:inline-flex;margin-top:2px}.cklist .ckm .svgi{width:20px;height:20px}
+.cklist .ck.ck-ok .ckm{color:#2e7d32}.cklist .ck.ck-warn .ckm{color:#c77700}.cklist .ck.ck-info .ckm{color:#607d8b}
+.cklist .ckb{flex:1;min-width:260px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.cklist .ckt{margin-top:8px;font-size:13px}.cklist .ckt select{padding:4px 6px}
+.cklist .cktk{display:flex;flex-direction:column;gap:4px;margin-top:6px}.cklist .cktk label{display:flex;gap:8px;align-items:center}
+.gl td.cell.done{background:#eef7ee}.gl td.cell .okt{color:#2e7d32;margin-left:4px;display:inline-flex;vertical-align:middle}.gl td.cell .okt .svgi{width:16px;height:16px}
+body.t-gece .cklist .ck.ck-warn{background:#2b2418}body.t-gece .gl td.cell.done{background:#1d2a1e}
+.inv td{vertical-align:top}.inv td:nth-child(-n+3){white-space:nowrap}.inv td:nth-child(5){min-width:220px}

@@ -1,5 +1,15 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.1", t: "Ekran stüdyosu 2.0, yedek ve gün sonu", items: [
+    "Ekran stüdyosu 2.0: bölüm sırası ve yükseklikleri (isim, fragman, afiş, saatler), hazır düzenler, salon etiketi ve madde madde saatler; yatay kart düzenleri",
+    "6 / 9'lu ızgara: fragman ya da film kartı, saatler yan sütunda veya bantta; 4'lü afiş ızgarası; boş hücre (ortala, logo, boş)",
+    "Ekran oranı 16:9 / 16:10 / 4:3 / özel, güvenli kenar, yazı tipi, en küçük yazı ve izleme mesafesi uyarısı; sinema kimliği (logo, şube, alt yazı, marka rengi)",
+    "Medya paketi: program, afiş ve fragmanlar tek klasörde dışa / içe aktarılır",
+    "Bilgisayar içi saatlik yedek (Belgeler): güncel, önceki günün son hâli, haftanın ilk yedeği; bellek kaybolursa ilk açılışta buradan devam",
+    "Gün sonu kontrol listesi: ödeme tipi eksik satışlar (sonradan girilebilir), iade ve değişim, açık şikayet, günün görevleri, yedek, kasa sayımı; fiş ya da rapor (PDF + Excel); vardiya için de",
+    "Görev listesinde 'yapıldı' işareti (liste, kapanış ve Excel'de)",
+    "Veri envanteri (ne, ne kadar, nerede, neden) ve güvenli silme: yalnızca geçmiş günler, önce tam kopya, kayıt sayısı yazılarak onay, işlem geçmişine kayıt",
+    "Koltuk lejantında yalnızca salonda olan koltuk tipleri; ödeme tipi kapalıyken kapanış ve raporlarda ödeme dökümü gizlenir"] },
   { v: "v5.0", t: "Doğrulama, tabela ve ekran içerikleri", items: [
     "Bilet doğrulama: 7-8 haneli numaranın içinde günün 4 haneli kodu (anahtardan otomatik ya da elle); üst çubukta gün kodu; numara kontrolü",
     "Metin bilet teması: öğe seçimi, hiza ve boyut, koltuk yazımı, yazı tipi, süs barkod; satış ekranında Görsel / Metin bilet seçimi",
