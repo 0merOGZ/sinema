@@ -218,6 +218,8 @@ function normSettings() {
   if (!s.verify.key) s.verify.key = MANTIK.dogrulama.newKey();      // her kurulum kendi anahtarıyla başlar (gişeler arasında Ayarlar → Doğrulama'dan eşitlenir)
   if (!s.ticket.theme) s.ticket.theme = "gorsel"; if (!Array.isArray(s.signs)) s.signs = [];
   s.ticket.show = { ...TICKET_SHOW, ...(s.ticket.show || {}) };
+  // v5.2.1: metin bilette replik öğesi önceden varsayılan kapalıydı; bir kez açılır (sonra kullanıcı kapatabilir)
+  if (!s.ticket.rq) { const r = s.ticket.text && s.ticket.text.el && s.ticket.text.el.replik; if (r) r.on = true; s.ticket.rq = 1; }
   for (const k of Object.keys(SEAT_TYPE_DEF)) s.seatTypes[k] = { ...SEAT_TYPE_DEF[k], ...(s.seatTypes[k] || {}) };
   fillSchedule(s);
   s.v = 4;

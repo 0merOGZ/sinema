@@ -51,3 +51,32 @@ test("Kurumsal tema: vurgu rengi üstünde okunur yazı rengi; dört uyarı tipi
   assert.match(ev(`alertBox("err", "x")`), /class="banner k-err" role="alert"/); assert.match(ev(`alertBox("ok", "x")`), /role="status"/);
   for (const k of ["info", "ok", "warn", "err"]) assert.match(ev(`alertBox("${k}", "x")`), new RegExp(`k-${k}`));
 });
+
+test("metin bilet: replik varsayılan açık, eski kapalı ayar bir kez açılır; süs barkod tohumla sabit", () => {
+  const ev = cekirdek(["js/biletmetin.js"]);
+  assert.equal(ev(`txtCfg().el.replik.on`), true);
+  ev(`D.settings.ticket.rq = 0; D.settings.ticket.text = { el: { replik: { on: false, a: "c", z: 1 } } }; normSettings(); 0`);
+  assert.equal(ev(`txtCfg().el.replik.on`), true);
+  ev(`D.settings.ticket.text.el.replik.on = false; normSettings(); 0`);        // kullanıcı sonra kapatırsa kapalı kalır
+  assert.equal(ev(`txtCfg().el.replik.on`), false);
+  assert.equal(ev(`fakeBarcode(40, 9, 12345)`), ev(`fakeBarcode(40, 9, 12345)`));
+  assert.notEqual(ev(`fakeBarcode(40, 9, 12345)`), ev(`fakeBarcode(40, 9, 54321)`));
+  assert.equal(ev(`barSeed({ no: 7, at: "x", seats: ["A1"] })`), ev(`barSeed({ no: 7, at: "x", seats: ["A1"] })`));
+  assert.equal(ev(`barSeed({ bar: 99 })`), 99);
+});
+
+test("metin bilet önizlemesi: replik basılır; başka replikte doğrulama no ve barkod değişmez", () => {
+  const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js"]);
+  ev(`D.meta = { host: "GISE-1" }; ST().setupDone = true; drawAll = () => {}; ST().ticket.theme = "metin"; ST().verify.on = true;
+      S.hall = ST().halls[0].id; S.time = seansList(S.hall)[0].t; resetCounts(); ["A3", "A4"].forEach(x => S.sel.add(x)); fixCounts(); 0`);
+  const a = ev(`(() => { const o = curReceipt(); return { h: ticketHTML(o), q: o.quote.q, v: o.vno }; })()`);
+  assert.ok(a.h.includes(ev(`esc(${JSON.stringify(a.q)})`)), "replik metin bilette görünür");
+  ev(`S.quote = randomReplik(); 0`);                                  // "Başka replik"
+  const b = ev(`(() => { const o = curReceipt(); return { h: ticketHTML(o), q: o.quote.q, v: o.vno }; })()`);
+  assert.notEqual(a.q, b.q); assert.equal(a.v, b.v); assert.ok(a.v);
+  const bar = h => h.slice(h.indexOf('<div class="tb"'));
+  assert.equal(bar(a.h), bar(b.h), "süs barkod aynı kalır");
+  const bar0 = ev(`curReceipt().bar`);
+  ev(`S.quote = undefined; S.tk = null; 0`);                          // yeni satış: yeni numara ve barkod
+  assert.notEqual(ev(`curReceipt().bar`), bar0);
+});

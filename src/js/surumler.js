@@ -6,7 +6,8 @@ const SURUMLER = [
     "Yazı boyutu %90–130 (Ayarlar → Genel ya da Ctrl + / − / 0); dokunmatik mod pencerelerde de; dar ekranda alt alta düzen",
     "Anlaşılır hata mesajları: ne oldu, ne yapmalı ve kod (H01…H99); Nasıl kullanılır → Hata mesajları",
     "Kurumsal tema: açık başlık, gri-lacivert, marka renginiz vurgu rengi olarak; okunur yazı rengi otomatik",
-    "Tasarım değişkenleri (renk, köşe, yazı, boşluk) ve dört uyarı tipi: bilgi, başarı, uyarı, hata"] },
+    "Tasarım değişkenleri (renk, köşe, yazı, boşluk) ve dört uyarı tipi: bilgi, başarı, uyarı, hata",
+    "Metin bilette film repliği basılır; önizlemede 'Başka replik' yalnızca repliği değiştirir, doğrulama numarası ve süs barkod baskıdakiyle aynı kalır"] },
   { v: "v5.1", t: "Ekran stüdyosu 2.0, yedek ve gün sonu", items: [
     "Ekran stüdyosu 2.0: bölüm sırası ve yükseklikleri (isim, fragman, afiş, saatler), hazır düzenler, salon etiketi ve madde madde saatler; yatay kart düzenleri",
     "6 / 9'lu ızgara: fragman ya da film kartı, saatler yan sütunda veya bantta; 4'lü afiş ızgarası; boş hücre (ortala, logo, boş)",

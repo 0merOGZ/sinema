@@ -173,6 +173,6 @@ function invExcel(t, used) {
 }
 const printInv = (t, used) => printDoc("inv", invExcel(t, used), printDocHTML(used ? usedHTML(t) : invHTML(t)));
 /** önizleme; requote: satış fişinde "Başka replik" düğmesi (seçilen replik basılır) */
-function showPreview(inner, opt = {}) { $("#pvbox").innerHTML = inner; $("#mp").classList.add("on"); const q = $("#mpq"); if (q) q.style.display = opt.requote && ST().quoteOnTicket !== false && quotePool().length > 1 ? "" : "none"; }
+function showPreview(inner, opt = {}) { $("#pvbox").innerHTML = inner; $("#mp").classList.add("on"); const q = $("#mpq"); if (q) q.style.display = opt.requote && ST().quoteOnTicket !== false && quotePool().length > 1 && (theme() !== "metin" || txtCfg().el.replik.on) ? "" : "none"; }
 if ($("#mpq")) $("#mpq").onclick = () => { S.quote = randomReplik(); showPreview(ticketHTML(curReceipt()), { requote: true }); };
 $("#mpx").onclick = () => $("#mp").classList.remove("on");

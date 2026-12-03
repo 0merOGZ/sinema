@@ -12,7 +12,7 @@ const TXT_DEF = {
   header: "SATIŞ FİŞİ", name: "", note: "Biletinizi seans sonuna kadar saklayınız. İyi seyirler!", labels: true, seatFmt: "dash", font: "sans", hfont: "serif",
   el: { header: { on: true, a: "c", z: 2 }, logo: { on: false, a: "c", z: 2 }, name: { on: true, a: "c", z: 3 }, film: { on: true, a: "l", z: 2 }, salon: { on: true, a: "l", z: 2 },
     tarih: { on: true, a: "l", z: 2 }, koltuk: { on: true, a: "l", z: 2 }, fiyat: { on: true, a: "l", z: 2 }, islem: { on: true, a: "l", z: 2 }, mola: { on: false, a: "c", z: 1 },
-    replik: { on: false, a: "c", z: 1 }, zaman: { on: true, a: "c", z: 1 }, not: { on: true, a: "l", z: 1 }, barkod: { on: true, a: "c", z: 2 } },
+    replik: { on: true, a: "c", z: 1 }, zaman: { on: true, a: "c", z: 1 }, not: { on: true, a: "l", z: 1 }, barkod: { on: true, a: "c", z: 2 } },
 };
 const SEAT_FMT = [["dash", "I-12, I-11"], ["plain", "I12 I11"], ["row", "Sıra I: 11-12"]];
 const FONTS_T = { sans: 'Arial,"Liberation Sans",sans-serif', serif: '"Times New Roman",Georgia,serif', mono: '"Courier New",monospace', cond: 'Bahnschrift,"Arial Narrow",Arial,sans-serif' };
@@ -34,9 +34,12 @@ function shortCounts(o) {
   for (const k of Object.keys(c)) if (c[k] && !ST().ticketTypes.some(t => t.id === k)) out.push(`${c[k]} ${k.toLocaleUpperCase("tr-TR")}`);
   if (o.dav) out.push(`${o.dav} DAVETİYE`); return out.join(" · ");
 }
-/** süs barkod: rastgele çubuklar; başlangıç / bitiş deseni yok, hiçbir okuyucu çözemez */
-function fakeBarcode(wMm, hMm) {
-  let x = 0, bars = ""; const R = () => 1 + Math.floor(Math.random() * 3);
+/** süs barkod: rastgele çubuklar; başlangıç / bitiş deseni yok, hiçbir okuyucu çözemez.
+    seed aynıysa çubuklar aynıdır (önizleme, "Başka replik" ve baskı aynı barkodu gösterir) */
+function fakeBarcode(wMm, hMm, seed) {
+  let s = (seed >>> 0) || 1;
+  const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let x = 0, bars = ""; const R = () => 1 + Math.floor(rnd() * 3);
   while (x < 180) { const w = R(); bars += `<rect x="${x}" y="0" width="${w}" height="10"/>`; x += w + R(); }
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${wMm}mm" height="${hMm}mm" viewBox="0 0 ${x} 10" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000">${bars}</svg>`;
 }
@@ -63,6 +66,8 @@ function textLines(o) {
   if (E.barkod.on) L.push({ k: "barkod", a: E.barkod.a, z: E.barkod.z, bar: true });
   return L;
 }
+/** barkod tohumu: satış ekranındaki fişte S'de tutulur; kayıtlı fişte (tekrar baskı) fiş no + zamandan */
+const barSeed = o => { if (o.bar) return o.bar; let h = 2166136261; for (const c of `${o.no || ""}|${o.at || ""}|${(o.seats || []).join()}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const TZ = { 1: 7.6, 2: 9.6, 3: 12.4 };
 function textReceipt(o) {
   const C = txtCfg(), W = tW(), k = tK(), T = ST().ticket, L = textLines(o), al = { l: "left", c: "center", r: "right" }, jf = { l: "flex-start", c: "center", r: "flex-end" };
@@ -70,7 +75,7 @@ function textReceipt(o) {
   const body = L.map(x => {
     const fs = `calc(var(--k)*${TZ[x.z] || 9.6}pt)`, ff = head.has(x.k) ? FONTS_T[C.hfont] : FONTS_T[C.font];
     if (x.img) return `<div class="tg" style="text-align:${al[x.a]}"><img src="${LOGO}" style="max-height:calc(var(--k)*${x.z * 5 + 3}mm)"></div>`;
-    if (x.bar) return `<div class="tb" style="justify-content:${jf[x.a]}">${fakeBarcode(Math.min(56, W - 8) * (x.z === 1 ? .7 : x.z === 3 ? 1 : .85), 9)}</div>`;
+    if (x.bar) return `<div class="tb" style="justify-content:${jf[x.a]}">${fakeBarcode(Math.min(56, W - 8) * (x.z === 1 ? .7 : x.z === 3 ? 1 : .85), 9, barSeed(o))}</div>`;
     if (x.l) return `<div class="tl" style="justify-content:${jf[x.a]};font-size:${fs};font-family:${ff}"><span>${esc(x.l)}</span><i>:</i><b>${esc(x.v)}</b></div>`;
     return `<div class="tx tx-${x.k}" style="text-align:${al[x.a]};font-size:${fs};font-family:${ff}">${esc(x.v)}</div>`;
   }).join("");

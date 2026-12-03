@@ -2,7 +2,7 @@
 /* davPend: davetiye kodla getirildi ama hakkı henüz düşülmedi; fiş basılınca kullanılmış sayılır */
 /* day: ileri tarihli satışta seçilen gün (null = bugün) · exch: değiştirilen eski bilet · quote: bu fişin repliği (önizleme ile aynı) */
 const S = { hall: null, time: null, mode: "sel", sel: new Set(), counts: {}, firstManual: false, dav: 0, davCode: "", davPend: null, tariff: null, markOcc: true, zoom: 1, extraTimes: {},
-  day: null, pay: null, quote: undefined, exch: null, blockN: 0, blockI: 0 };
+  day: null, pay: null, quote: undefined, tk: null, exch: null, blockN: 0, blockI: 0 };
 const H = () => hallById(S.hall) || ST().halls[0];
 const sday = () => S.day || today();
 const isToday = () => sday() === today();
@@ -235,18 +235,20 @@ function startExchange(s) {
   if (!s || s.refundedAt) return;
   if (s.bday < today()) return toast("Geçmiş günün bileti değiştirilemez");
   if (!hallById(s.hallId)) return toast("Bu biletin salonu artık yok");
-  S.exch = s; S.day = s.bday === today() ? null : s.bday; S.hall = s.hallId; S.time = s.time; S.tariff = null; S.sel.clear(); S.pay = s.pay || null; S.quote = undefined;
+  S.exch = s; S.day = s.bday === today() ? null : s.bday; S.hall = s.hallId; S.time = s.time; S.tariff = null; S.sel.clear(); S.pay = s.pay || null; S.quote = undefined; S.tk = null;
   resetCounts(); go("satis"); toast("Bilet değiştirme: yeni seans ve koltukları seçin", 3500);
 }
 $("#markocc").onclick = () => { S.markOcc = !S.markOcc; $("#markocc").classList.toggle("on", S.markOcc); $("#markocc").setAttribute("aria-checked", String(S.markOcc)); };
 $("#markocc").onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("#markocc").click(); } };
-$("#newsale").onclick = () => { const had = S.davPend && S.dav; if (S.exch) { S.exch = null; toast("Değiştirme iptal edildi"); } S.sel.clear(); S.blockN = 0; S.quote = undefined; resetCounts(); drawAll(); if (had) toast("Davetiye kullanılmadı, hakkı duruyor"); };
+$("#newsale").onclick = () => { const had = S.davPend && S.dav; if (S.exch) { S.exch = null; toast("Değiştirme iptal edildi"); } S.sel.clear(); S.blockN = 0; S.quote = undefined; S.tk = null; resetCounts(); drawAll(); if (had) toast("Davetiye kullanılmadı, hakkı duruyor"); };
 
 /* ---------- fiş ---------- */
 function curReceipt() {
   const f = curFilm(), a = ageNum(f);
   if (S.quote === undefined) S.quote = randomReplik();          // önizlemede görülen replik basılır
-  return { hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: sday(),
+  const V = ST().verify || {}, d = sday(), k = `${d}|${V.on ? 1 : 0}|${V.len}|${V.pos}|${V.rotate ? 1 : 0}|${V.mode}|${V.key}`;   // doğrulama no ve süs barkod da önizlemedekiyle aynı kalır
+  if (!S.tk || S.tk.k !== k) S.tk = { k, vno: V.on ? MANTIK.dogrulama.makeNumber(V, d) : "", bar: (Math.random() * 4294967295) >>> 0 || 1 };
+  return { vno: S.tk.vno, bar: S.tk.bar, hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: sday(),
     no: (D.sales.seq || 0) + 1, pay: payOn() && total() > 0 ? S.pay || ST().sale.defaultPay || "nakit" : "", age: a ? a + "+" : "", quote: S.quote, counts: { ...S.counts }, dav: S.dav };
 }
 function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName };
@@ -314,7 +316,7 @@ async function recordSale(o) {
       sale.dav = n; await save("invites", true); logAct("davetiye", `Kullanıldı ${t.code} · ${n} kişi · ${h.name} ${S.time}${t.remaining ? ` (kalan ${t.remaining})` : ""}`); }
   }
   await save("sales", true);
-  S.sel.clear(); S.blockN = 0; S.quote = undefined; S.pay = null; resetCounts(); drawAll();
+  S.sel.clear(); S.blockN = 0; S.quote = undefined; S.tk = null; S.pay = null; resetCounts(); drawAll();
   announce(`Fiş ${sale.no} kaydedildi: ${sale.seats.length} koltuk, ${money(sale.total)}`);
   return sale;
 }
