@@ -29,6 +29,10 @@ const RCSS = `.rc,.dv{--k:1;background:#fff;color:#000;font-family:Arial,Carlito
 .rc .ft{margin-top:1.2mm;font-size:calc(var(--k)*7.6pt);font-weight:700;text-align:center}
 .rc .ag{margin:1mm auto 0;width:max-content;border:2.4px solid #000;border-radius:1.6mm;padding:.2mm 2.4mm;font-size:calc(var(--k)*15pt);font-weight:900;line-height:1.1}
 .rc .ps{font-size:calc(var(--k)*7.6pt);font-weight:900;text-align:center;margin-top:.6mm}
+.rc .vn{margin-top:1mm;text-align:center;font-size:calc(var(--k)*8pt);font-weight:700;letter-spacing:.4pt}.rc .vn b{font-size:calc(var(--k)*10pt);letter-spacing:1.2pt}
+.rc.rt{padding-left:2.6mm;padding-right:2.6mm}.rc .tx{font-weight:700;margin-top:1mm;line-height:1.2;word-break:break-word}.rc .tx-header,.rc .tx-name{font-weight:900;letter-spacing:.6pt}.rc .tx-not,.rc .tx-zaman,.rc .tx-replik{font-weight:400}
+.rc .tl{display:flex;gap:1.4mm;margin-top:1.1mm;line-height:1.2;align-items:baseline}.rc .tl span{flex:none;min-width:15mm;text-align:right}.rc .tl i{font-style:normal;flex:none}.rc .tl b{font-weight:400;word-break:break-word}
+.rc .tg{margin-top:1mm}.rc .tg img{max-width:85%;object-fit:contain}.rc .tb{display:flex;margin-top:2mm}
 .rc .mt{margin-top:.8mm;font-size:calc(var(--k)*6.6pt);font-weight:700;text-align:center;letter-spacing:.3pt}
 .rc .sec{margin-top:1.8mm;border-bottom:1.4px solid #000;font-size:calc(var(--k)*7.4pt);font-weight:900;letter-spacing:1pt;padding-bottom:.3mm}
 .rc .kv2{display:flex;justify-content:space-between;gap:2mm;font-size:calc(var(--k)*8.6pt);font-weight:700;margin:.5mm 0;white-space:pre}.rc .kv2 b{font-weight:900;text-align:right;white-space:normal}
@@ -110,7 +114,7 @@ ${V.tickets && o.ticketsText ? `<div class="tk">${esc(o.ticketsText)}</div>` : "
 ${V.map ? `${m}<div class="pd" style="width:${mw}mm;margin-left:auto;margin-right:auto">PERDE${en ? " / SCREEN" : ""}</div>` : ""}
 ${V.stairs ? `<div class="sn" style="width:${V.map ? mw + "mm" : "auto"};margin:0 auto;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>` : ""}
 <div class="ks"><span>KOLTUKLARINIZ${en ? " / YOUR SEATS" : ""}</span><b>${seatSort(h, o.seats).join(" · ")}</b>${ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? `<div class="tt">${esc(seatTypeText(h, o.seats))}</div>` : ""}</div>
-${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"${o.quote.f ? `<span>${esc(o.quote.f)}</span>` : ""}</div>` : ""}${V.footer && B.footer ? `<div class="ft">${esc(B.footer)}${en ? " · Enjoy the show!" : ""}</div>` : ""}${meta2 ? `<div class="mt">${esc(meta2)}</div>` : ""}</div>`;
+${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"${o.quote.f ? `<span>${esc(o.quote.f)}</span>` : ""}</div>` : ""}${V.footer && B.footer ? `<div class="ft">${esc(B.footer)}${en ? " · Enjoy the show!" : ""}</div>` : ""}${vnoOf(o) ? `<div class="vn">${esc(VER().label || "İşlem No")} <b>${vnoOf(o)}</b></div>` : ""}${meta2 ? `<div class="mt">${esc(meta2)}</div>` : ""}</div>`;
 }
 /** fişte görünecekler (Ayarlar → Fiş & Mola) */
 const tShow = () => ({ ...TICKET_SHOW, ...((ST().ticket || {}).show || {}) });
@@ -130,7 +134,7 @@ function seatExcel(o) {
     dateText: V.date ? new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }) : "",
     time: o.time + (pre ? ` (film ${pre})` : ""), totalText: o.totalText, ticketsText: V.tickets ? o.ticketsText : "", seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),
     stairsText: V.stairs ? stairsText(h) : "", stairsSide: h.stairs, molaText: V.mola ? molaText(o.time).replace(/\n/g, " ") : "", quote: quoteOf(o) ? `"${o.quote.q}"${o.quote.f ? " — " + o.quote.f : ""}` : "",
-    footer: [V.footer ? B.footer || "" : "", meta2].filter(Boolean).join(" · "), noMap: !V.map, grid };
+    footer: [V.footer ? B.footer || "" : "", meta2, vnoOf(o) ? `${VER().label || "İşlem No"} ${vnoOf(o)}` : ""].filter(Boolean).join(" · "), noMap: !V.map, grid };
 }
 
 /* ---------- davetiye fişi ---------- */
@@ -170,5 +174,5 @@ function invExcel(t, used) {
 const printInv = (t, used) => printDoc("inv", invExcel(t, used), printDocHTML(used ? usedHTML(t) : invHTML(t)));
 /** önizleme; requote: satış fişinde "Başka replik" düğmesi (seçilen replik basılır) */
 function showPreview(inner, opt = {}) { $("#pvbox").innerHTML = inner; $("#mp").classList.add("on"); const q = $("#mpq"); if (q) q.style.display = opt.requote && ST().quoteOnTicket !== false && quotePool().length > 1 ? "" : "none"; }
-if ($("#mpq")) $("#mpq").onclick = () => { S.quote = randomReplik(); showPreview(seatReceipt(curReceipt()), { requote: true }); };
+if ($("#mpq")) $("#mpq").onclick = () => { S.quote = randomReplik(); showPreview(ticketHTML(curReceipt()), { requote: true }); };
 $("#mpx").onclick = () => $("#mp").classList.remove("on");

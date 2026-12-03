@@ -301,6 +301,7 @@ function hallWizard() {
 AT.fis = () => {
   const T = ST().ticket, M = ST().mola, h = ST().halls[0];
   $("#abody").innerHTML = `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;max-width:1250px"><div>`
+  + box("Bilet teması ve doğrulama", `<div id="thbox"></div>`)
   + box("Fiş boyutu", `<label class="k">Kâğıt genişliği</label><div class="seg" id="tw" style="grid-template-columns:repeat(3,110px)">${[5, 7, 9].map(w => `<button data-w="${w}" class="${T.width === w ? "on" : ""}">${w} cm<small>${w === 7 ? "varsayılan" : w === 5 ? "dar rulo" : "geniş rulo"}</small></button>`).join("")}</div>
      <label class="k">Yazı boyutu: <b id="tf_v">%${T.font}</b></label><input type="range" id="tf" min="80" max="150" step="5" value="${T.font}" style="max-width:360px">
      <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="tl" ${T.logo ? "checked" : ""}> Koltuk fişinde logo bas</label></div>
@@ -317,7 +318,7 @@ AT.fis = () => {
   + `</div><div class="sbox" style="position:sticky;top:0"><h3>Önizleme <span class="small">(gerçek boyuta yakın)</span></h3><div style="background:#e9e9e6;padding:12px;border-radius:10px;display:flex;gap:12px;align-items:flex-start"><div class="pvbox" id="tpv"></div><div class="pvbox" id="tpv2"></div></div></div></div>`;
   const sample = () => { if (!h) return ""; const rows = hallRows(h), mid = rows[Math.floor(rows.length / 2)], cs = mid.cells.filter(Boolean); const seats = cs.slice(Math.floor(cs.length / 2) - 1, Math.floor(cs.length / 2) + 1).map(c => c.id);
     const f = ST().films.find(f => f.dur) || { name: "Örnek Uzun Film Adı: İkinci Bölüm Başlıyor", dur: 128 };
-    return seatReceipt({ hall: h, time: "19:45", film: filmLabel(f), seats, ticketsText: `${types()[0].name}: 2`, totalText: money(priceOf(autoTariff(), types()[0].id) * 2), date: today() }); };
+    return ticketHTML({ hall: h, time: "19:45", film: filmLabel(f), seats, ticketsText: `${types()[0].name}: 2`, totalText: money(priceOf(autoTariff(), types()[0].id) * 2), date: today(), no: 128, pay: "nakit", counts: { [types()[0].id]: 2 }, dav: 0 }); };
   const pv = () => { $("#tpv").innerHTML = sample(); $("#tpv2").innerHTML = invHTML({ no: "DV-00000", code: "ORNEK47", name: "Örnek Müşteri", persons: 2, remaining: 2, expires: addDays(today(), 182), createdAt: new Date().toISOString(), uses: [], limit: { days: [], halls: [] } }); };
   pv();
   const up = () => { saveST(); pv(); };
@@ -328,7 +329,7 @@ AT.fis = () => {
   $("#mo").onchange = e => { M.on = e.target.checked; up(); }; $("#ms").onchange = e => { M.show = e.target.checked; up(); };
   bind("#mm button", "onclick", e => { M.min = +e.dataset.m; saveST(); AT.fis(); });
   $("#mmc").onchange = e => { M.min = Math.max(1, +e.target.value || 10); saveST(); AT.fis(); };
-  drawQuotes(pv);
+  drawQuotes(pv); drawThemeBox(pv);
   bind("[data-shw]", "onchange", e => { T.show = { ...tShow(), [e.dataset.shw]: e.checked }; saveST(); pv(); });
   $("#mna").onchange = e => { const v = e.target.value.trim(); if (v && !normT(v)) return toast("Saat biçimi: 21:00"); M.noMolaAfter = v ? normT(v) : ""; up(); };
 };

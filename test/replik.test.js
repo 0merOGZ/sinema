@@ -19,7 +19,7 @@ test("replik: art arda aynısı gelmez; ayar kapalıysa yazılmaz", () => {
 });
 
 test("fiş: ekran ve Excel hâli aynı repliği gösterir", () => {
-  const ev = cekirdek(["js/fis.js"]);
+  const ev = cekirdek(["js/fis.js", "js/biletmetin.js"]);
   const src = fs.readFileSync(path.join(__dirname, "..", "src", "xlsx.js"), "utf8");
   assert.match(src, /f\.quote/);
   const r = ev(`(() => { const o = { hall: ST().halls[0], time: "20:00", film: "F", seats: [], ticketsText: "", totalText: "₺0", date: today() };

@@ -21,5 +21,11 @@
   }
   /** liste bitişi: "m" = 1 ay, "m2" = 2 ay (ay sonu taşmaz), aksi hâlde gün sayısı */
   function listEnd(from, len) { const mm = /^m(\d*)$/.exec(len); return mm ? addDays(addMonths(from, +(mm[1] || 1)), -1) : addDays(from, +len - 1); }
-  return { WEEK, weeklyDays, isDue, listEnd };
+  /** yüke göre adil seçim (v5): avail = sıradaki kişiler (sıra = eşitlikte öncelik), need kişi seçilir.
+      Önce o gün görevi olmayanlar, sonra dönem boyunca topladığı yük puanı en az olanlar; eşitlikte sıradaki ilk kişi. */
+  function pickFair(avail, need, dayLoad, total) {
+    const idx = new Map(avail.map((id, i) => [id, i]));
+    return [...avail].sort((a, b) => ((dayLoad[a] || 0) > 0) - ((dayLoad[b] || 0) > 0) || (total[a] || 0) - (total[b] || 0) || idx.get(a) - idx.get(b)).slice(0, Math.max(1, need));
+  }
+  return { WEEK, weeklyDays, isDue, listEnd, pickFair };
 });

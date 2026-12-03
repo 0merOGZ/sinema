@@ -8,7 +8,10 @@ const sName = id => (staffById(id) || { name: "?" }).name;
 const onLeave = (id, d) => TK().leaves.some(l => l.staff === id && l.from <= d && d <= l.to);
 const poolOf = t => TK().staff.filter(s => s.active !== false && ((t.pool.staff || []).includes(s.id) || (t.pool.groups || []).includes(s.group))).map(s => s.id);
 /* sıklık ve liste süresi hesapları: src/mantik/gorev.js */
-const { weeklyDays, isDue, listEnd } = MG;
+const { weeklyDays, isDue, listEnd, pickFair } = MG;
+const LOADS = [[1, "Hafif"], [2, "Orta"], [3, "Ağır"]];
+const loadOf = t => Math.min(3, Math.max(1, +(t && t.load) || 1));
+const loadName = n => (LOADS.find(x => x[0] === n) || LOADS[0])[1];
 const freqText = t => { const f = t.freq || {};
   if (f.type === "daily") return "Her gün";
   if (f.type === "days") return WEEK.filter(d => (f.days || []).includes(d)).map(d => DSH[d]).join(", ") || "—";
@@ -18,19 +21,19 @@ const freqText = t => { const f = t.freq || {};
 const poolText = t => [...(t.pool.groups || []).map(g => `[${g}]`), ...(t.pool.staff || []).map(sName)].join(", ") || "—";
 function syncQueue(t) { const pool = poolOf(t), q = (TK().queues[t.id] || []).filter(id => pool.includes(id)); pool.forEach(id => { if (!q.includes(id)) q.push(id); }); TK().queues[t.id] = q; return q; }
 function generate(from, len) {
-  const to = listEnd(from, len), before = clone(TK().queues), assign = {}, load = {};
+  const to = listEnd(from, len), before = clone(TK().queues), assign = {}, load = {}, total = {};
   for (let d = from; d <= to; d = addDays(d, 1)) {
     assign[d] = {}; load[d] = {};
-    const due = TK().tasks.filter(t => isDue(t, d)).sort((a, b) => poolOf(a).length - poolOf(b).length);
+    // ağır işler önce dağıtılır; ağır iş alan kişi o dönemde hafif işlerde daha az seçilir
+    const due = TK().tasks.filter(t => isDue(t, d)).sort((a, b) => loadOf(b) - loadOf(a) || poolOf(a).length - poolOf(b).length);
     for (const t of due) {
-      const q = syncQueue(t), avail = q.filter(id => !onLeave(id, d)), need = Math.max(1, t.people || 1), pick = [];
-      for (const pass of [0, 1]) for (const id of avail) { if (pick.length >= need) break; if (pick.includes(id)) continue; if (pass === 0 && (load[d][id] || 0) > 0) continue; pick.push(id); }
-      pick.forEach(id => load[d][id] = (load[d][id] || 0) + 1);
+      const q = syncQueue(t), avail = q.filter(id => !onLeave(id, d)), need = Math.max(1, t.people || 1), pick = avail.length ? pickFair(avail, Math.min(need, avail.length), load[d], total) : [];
+      pick.forEach(id => { load[d][id] = (load[d][id] || 0) + 1; total[id] = (total[id] || 0) + loadOf(t); });
       TK().queues[t.id] = [...q.filter(id => !pick.includes(id)), ...pick];
       assign[d][t.id] = pick;
     }
   }
-  const L = { id: uid("l"), from, to, created: new Date().toISOString(), assign, queuesBefore: before, tasks: TK().tasks.map(t => ({ id: t.id, name: t.name, people: t.people })) };
+  const L = { id: uid("l"), from, to, created: new Date().toISOString(), assign, queuesBefore: before, tasks: TK().tasks.map(t => ({ id: t.id, name: t.name, people: t.people, load: loadOf(t) })) };
   TK().lists.push(L); saveTK(); logAct("görev", `Görev listesi oluşturuldu: ${dd(from)} – ${dd(to)}`); return L;
 }
 function drawGorev() { normTasks(); $$("#gnav button").forEach(b => b.classList.toggle("on", b.dataset.g === GTAB)); ({ liste: gListe, tanim: gTanim, personel: gPersonel, seans: gSeans })[GTAB](); }
@@ -44,9 +47,9 @@ function gListe() {
   const nextFrom = last ? addDays(last.to, 1) : addDays(today(), (8 - dow(today())) % 7 || 0);
   const can = TK().tasks.length && TK().staff.length;
   $("#gbody").innerHTML = `<div class="sbox" style="max-width:none"><div class="inl"><b>Yeni liste:</b><span>Başlangıç</span><input type="date" id="g_from" value="${nextFrom}" style="max-width:170px;flex:none">
-     <div class="seg" id="g_len" style="grid-template-columns:repeat(4,86px)"><button data-l="7" class="on">1 hafta</button><button data-l="14">2 hafta</button><button data-l="m">1 ay</button><button data-l="m2">2 ay</button></div>
+     <div class="seg" id="g_len" style="grid-template-columns:repeat(6,78px)">${[["7", "1 hafta"], ["14", "2 hafta"], ["21", "3 hafta"], ["m", "1 ay"], ["m2", "2 ay"], ["m3", "3 ay"]].map(([k, l], i) => `<button data-l="${k}" class="${i ? "" : "on"}">${l}</button>`).join("")}</div>
      <button class="btn dark" id="g_gen" ${can ? "" : "disabled"}>Listeyi oluştur</button>${can ? "" : `<span class="small">Önce Personel ve Görevler ekleyin.</span>`}</div>
-     <div class="hint">Dağıtım sıralı ve adildir: herkes sırayla görev alır, izinli kişi atlanır ve sırası korunur. Yeni liste, önceki listenin kaldığı yerden devam eder. Aynı gün bir kişiye mümkünse tek görev verilir.</div></div>
+     <div class="hint">Dağıtım iş yüküne göre adildir: her görevin yükü (hafif 1 · orta 2 · ağır 3) kişinin dönem puanına eklenir; ağır iş alan kişiye hafif işler daha az düşer, puanı az olan öne geçer. Eşitlikte sıra korunur, izinli kişi atlanır. Yeni liste, önceki listenin kaldığı yerden devam eder. Aynı gün bir kişiye mümkünse tek görev verilir.</div></div>
    ${lists.length ? `<div class="gtop"><span>Liste:</span><select id="g_sel">${[...lists].reverse().map(l => `<option value="${l.id}" ${l.id === GLIST ? "selected" : ""}>${dd(l.from)} – ${dd(l.to)}</option>`).join("")}</select>
      <span>Kişi:</span><select id="g_per"><option value="">Herkes (tablo)</option>${TK().staff.map(s => `<option value="${s.id}" ${GPERSON === s.id ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>
      <span style="flex:1"></span><button class="btn" id="g_pr">${ic("printer")}A4 yazdır</button><button class="btn" id="g_xl">${ic("download")}Masaüstüne Excel</button><button class="btn danger" id="g_del">${ic("trash")}Listeyi sil</button></div><div id="g_view" class="gl"></div>` : `<div class="small">Henüz liste yok.</div>`}`;
@@ -73,9 +76,9 @@ function listHTML(L, print) {
   <table${print ? "" : ""}><thead><tr><th>Tarih</th>${ts.map(t => `<th>${esc(t.name)}${t.people > 1 ? ` (${t.people})` : ""}</th>`).join("")}</tr></thead><tbody>${dates.map(d => `<tr class="${[0, 6].includes(dow(d)) ? "we" : ""}"><td><b>${DSH[dow(d)]}</b> ${dd(d).slice(0, 5)}</td>${ts.map(t => { const a = L.assign[d][t.id];
     return a ? `<td class="cell" data-d="${d}" data-t="${t.id}">${nm(a, t.people || 1)}</td>` : `<td class="cell" data-d="${d}" data-t="${t.id}" style="color:#bbb">${print ? "" : "—"}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
 }
-function fairCounts(L) { const c = {}; for (const d of Object.keys(L.assign)) for (const [tid, ids] of Object.entries(L.assign[d])) for (const id of ids) { c[id] = c[id] || { all: 0 }; c[id].all++; c[id][tid] = (c[id][tid] || 0) + 1; } return c; }
+function fairCounts(L) { const c = {}, lw = {}; for (const t of listTasks(L)) lw[t.id] = loadOf(t); for (const d of Object.keys(L.assign)) for (const [tid, ids] of Object.entries(L.assign[d])) for (const id of ids) { c[id] = c[id] || { all: 0, pts: 0 }; c[id].all++; c[id].pts += lw[tid] || 1; c[id][tid] = (c[id][tid] || 0) + 1; } return c; }
 function fairHTML(L) { const c = fairCounts(L), ts = listTasks(L);
-  return `<div class="sbox" style="margin-top:12px;max-width:none"><h3>Adalet özeti</h3><table class="ed"><thead><tr><th>Kişi</th><th>Grup</th>${ts.map(t => `<th>${esc(t.name)}</th>`).join("")}<th>Toplam</th></tr></thead><tbody>${TK().staff.filter(s => c[s.id] || s.active !== false).map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.group || "")}</td>${ts.map(t => `<td>${(c[s.id] || {})[t.id] || ""}</td>`).join("")}<td><b>${(c[s.id] || {}).all || 0}</b></td></tr>`).join("")}</tbody></table>
+  return `<div class="sbox" style="margin-top:12px;max-width:none"><h3>Adalet özeti</h3><table class="ed"><thead><tr><th>Kişi</th><th>Grup</th>${ts.map(t => `<th>${esc(t.name)}<div class="small">${loadName(loadOf(t)).toLocaleLowerCase("tr-TR")} · ${loadOf(t)}</div></th>`).join("")}<th>Görev</th><th>Yük puanı</th></tr></thead><tbody>${TK().staff.filter(s => c[s.id] || s.active !== false).map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.group || "")}</td>${ts.map(t => `<td>${(c[s.id] || {})[t.id] || ""}</td>`).join("")}<td>${(c[s.id] || {}).all || 0}</td><td><b>${(c[s.id] || {}).pts || 0}</b>${loadBar(c, s.id)}</td></tr>`).join("")}</tbody></table>
   <div class="hint">Hücreye dokunarak kişiyi elle değiştirebilirsiniz.</div></div>`; }
 function personHTML(L, id) { const ts = listTasks(L), rows = [];
   for (const d of Object.keys(L.assign).sort()) for (const t of ts) if ((L.assign[d][t.id] || []).includes(id)) rows.push(`<tr><td><b>${DSH[dow(d)]}</b> ${dd(d)}</td><td>${esc(t.name)}</td><td class="small">${esc(t.desc || "")}</td></tr>`);
@@ -95,22 +98,26 @@ function swapModal(L, d, tid) {
 function listSheets(L) { const ts = listTasks(L), dates = Object.keys(L.assign).sort(), c = fairCounts(L);
   return [{ name: "Liste", title: `Görev listesi ${dd(L.from)} – ${dd(L.to)}`, head: ["Tarih", "Gün", ...ts.map(t => t.name)], widths: [12, 11, ...ts.map(() => 26)], rows: dates.map(d => [dd(d), DAYS[dow(d)], ...ts.map(t => (L.assign[d][t.id] || []).map(sName).join(", "))]) },
     { name: "Kişi bazlı", head: ["Kişi", "Tarih", "Gün", "Görev", "Yapıldı"], widths: [18, 12, 11, 26, 9], rows: TK().staff.flatMap(s => dates.flatMap(d => ts.filter(t => (L.assign[d][t.id] || []).includes(s.id)).map(t => [s.name, dd(d), DAYS[dow(d)], t.name, ""]))) },
-    { name: "Özet", head: ["Kişi", "Grup", ...ts.map(t => t.name), "Toplam"], widths: [18, 12, ...ts.map(() => 14), 9], rows: TK().staff.map(s => [s.name, s.group || "", ...ts.map(t => (c[s.id] || {})[t.id] || 0), (c[s.id] || {}).all || 0]) }]; }
+    { name: "Özet", head: ["Kişi", "Grup", ...ts.map(t => `${t.name} (yük ${loadOf(t)})`), "Görev", "Yük puanı"], widths: [18, 12, ...ts.map(() => 14), 9, 10], rows: TK().staff.map(s => [s.name, s.group || "", ...ts.map(t => (c[s.id] || {})[t.id] || 0), (c[s.id] || {}).all || 0, (c[s.id] || {}).pts || 0]) }]; }
+/** yük puanı çubuğu: en yüklü kişiye göre */
+function loadBar(c, id) { const mx = Math.max(1, ...Object.values(c).map(x => x.pts || 0)), v = (c[id] || {}).pts || 0; return `<span class="ldbar"><i style="width:${Math.round(v / mx * 100)}%"></i></span>`; }
 
 /* ---------- görev tanımları ---------- */
 function gTanim() {
   $("#gbody").innerHTML = `<div class="sbox" style="max-width:none"><div class="inl" style="margin-bottom:10px"><h3 style="margin:0;flex:1">Görevler</h3><button class="btn dark" id="gt_new">＋ Yeni görev</button></div>
-   <table class="ed"><thead><tr><th>Görev</th><th>Açıklama</th><th>Sıklık</th><th>Kişi</th><th>Sorumlular</th><th></th></tr></thead><tbody>${TK().tasks.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="small">${esc(t.desc || "")}</td><td>${freqText(t)}</td><td>${t.people || 1}</td><td class="small">${esc(poolText(t))} · ${poolOf(t).length} kişi</td><td style="white-space:nowrap"><button class="btn sm" data-ge="${t.id}">Düzenle</button> <button class="btn sm danger" data-gx="${t.id}">Sil</button></td></tr>`).join("") || `<tr><td colspan="6" class="small">Henüz görev yok. Örn. "Vizyon değişimi — haftada 1, 1 kişi, Full-time".</td></tr>`}</tbody></table></div>`;
+   <table class="ed"><thead><tr><th>Görev</th><th>Açıklama</th><th>Sıklık</th><th>Kişi</th><th>Yük</th><th>Sorumlular</th><th></th></tr></thead><tbody>${TK().tasks.map(t => `<tr><td><b>${esc(t.name)}</b></td><td class="small">${esc(t.desc || "")}</td><td>${freqText(t)}</td><td>${t.people || 1}</td><td>${loadName(loadOf(t))} (${loadOf(t)})</td><td class="small">${esc(poolText(t))} · ${poolOf(t).length} kişi</td><td style="white-space:nowrap"><button class="btn sm" data-ge="${t.id}">Düzenle</button> <button class="btn sm danger" data-gx="${t.id}">Sil</button></td></tr>`).join("") || `<tr><td colspan="6" class="small">Henüz görev yok. Örn. "Vizyon değişimi — haftada 1, 1 kişi, Full-time".</td></tr>`}</tbody></table></div>`;
   $("#gt_new").onclick = () => taskModal(null);
   bind("[data-ge]", "onclick", e => taskModal(TK().tasks.find(t => t.id === e.dataset.ge)));
   bind("[data-gx]", "onclick", e => { const t = TK().tasks.find(x => x.id === e.dataset.gx); confirmBox(`"${t.name}" görevi silinsin mi? Oluşturulmuş listeler değişmez.`, () => { TK().tasks = TK().tasks.filter(x => x !== t); delete TK().queues[t.id]; saveTK(); gTanim(); }, { yes: "Sil" }); });
 }
 function taskModal(t) {
-  const T = t ? clone(t) : { id: uid("g"), name: "", desc: "", freq: { type: "daily", days: [], n: 1 }, people: 1, pool: { staff: [], groups: [] } };
+  const T = t ? clone(t) : { id: uid("g"), name: "", desc: "", freq: { type: "daily", days: [], n: 1 }, people: 1, load: 1, pool: { staff: [], groups: [] } };
+  T.load = loadOf(T);
   T.freq.days = T.freq.days || []; T.freq.n = T.freq.n || 1; T.freq.day = T.freq.day ?? 1; T.freq.anchor = T.freq.anchor || mondayOf(today()); T.freq.dom = T.freq.dom || 1;
   const draw = () => { modal(`<div class="mh"><b>${t ? "Görevi düzenle" : "Yeni görev"}</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><div class="wz">
     <div class="grid3" style="grid-template-columns:2fr 1fr"><div><label>Görev adı</label><input id="tk_n" value="${esc(T.name)}" placeholder="Örn. Vizyon değişimi, Lobi temizliği, Kasa sayımı"></div><div><label>Kaç kişilik iş</label><div class="pers"><button id="tk_pm">−</button><b id="tk_p">${T.people}</b><button id="tk_pp">+</button></div></div></div>
     <label>Açıklama</label><input id="tk_d" value="${esc(T.desc)}" placeholder="İsteğe bağlı">
+    <label>İş yükü</label><div class="seg" id="tk_l" style="grid-template-columns:repeat(3,1fr)">${LOADS.map(([n, l]) => `<button data-v="${n}" class="${T.load === n ? "on" : ""}">${l}<small>${n} puan${n === 3 ? " · ör. vizyon değişimi" : n === 1 ? " · ör. kapı kontrolü" : ""}</small></button>`).join("")}</div>
     <label>Yapılma sıklığı</label><div class="seg" id="tk_f" style="grid-template-columns:repeat(5,1fr)">${[["daily", "Her gün"], ["days", "Belirli günler"], ["weekly", "Haftada N kez"], ["biweekly", "2 haftada 1"], ["monthly", "Ayda 1"]].map(([k, l]) => `<button data-f="${k}" class="${T.freq.type === k ? "on" : ""}">${l}</button>`).join("")}</div>
     ${T.freq.type === "days" ? `<div class="chips tog" id="tk_days">${WEEK.map(d => `<button data-d="${d}" class="${T.freq.days.includes(d) ? "on" : ""}">${DAYS[d]}</button>`).join("")}</div>` : ""}
     ${T.freq.type === "weekly" ? `<div class="inl" style="margin-top:8px"><span>Haftada</span><select id="tk_wn">${[1, 2, 3, 4, 5, 6].map(n => `<option ${T.freq.n === n ? "selected" : ""}>${n}</option>`).join("")}</select><span>kez → ${weeklyDays(T.freq.n).map(d => DAYS[d]).join(", ")}</span></div>` : ""}
@@ -124,6 +131,7 @@ function taskModal(t) {
     const rd = () => { T.name = $("#tk_n").value; T.desc = $("#tk_d").value; };
     $("#tk_pm").onclick = () => { rd(); T.people = Math.max(1, T.people - 1); draw(); }; $("#tk_pp").onclick = () => { rd(); T.people = Math.min(10, T.people + 1); draw(); };
     bind("#tk_f button", "onclick", e => { rd(); T.freq.type = e.dataset.f; draw(); });
+    bind("#tk_l button", "onclick", e => { rd(); T.load = +e.dataset.v; draw(); });
     bind("#tk_days button", "onclick", e => { rd(); const d = +e.dataset.d; T.freq.days = T.freq.days.includes(d) ? T.freq.days.filter(x => x !== d) : [...T.freq.days, d]; draw(); });
     if ($("#tk_wn")) $("#tk_wn").onchange = e => { rd(); T.freq.n = +e.target.value; draw(); };
     bind("#tk_bd button", "onclick", e => { rd(); T.freq.day = +e.dataset.d; draw(); });

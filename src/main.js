@@ -1,8 +1,9 @@
 // Sinema Bilet — taşınabilir (USB) sinema bilet & davetiye sistemi (ana süreç)
-const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, net, screen, protocol } = require("electron");
 const path = require("path"), fs = require("fs"), os = require("os"), { execFile } = require("child_process");
 const XLSX = require("./xlsx.js");
-const DEPO = require("./depo.js"), GNC = require("./guncelle.js");
+const DEPO = require("./depo.js"), GNC = require("./guncelle.js"), STUDYO = require("./studyo.js");
+STUDYO.registerScheme(protocol);                 // medya:// (afiş + fragman) uygulama hazır olmadan kaydedilmeli
 
 const APP_TITLE = "Sinema Bilet";
 const APP_VERSION = require("./package.json").version;   // geliştirme modunda da doğru sürüm
@@ -178,14 +179,14 @@ async function htmlPrint(html, o = {}) {
       await Promise.race([Promise.all([document.fonts.ready, ...imgs]), new Promise(r => setTimeout(r, 3000))]);
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
       const el = document.body.firstElementChild; return el ? el.getBoundingClientRect().height : document.body.scrollHeight; })()`);
-    let pageSize = "A4";
-    if (!o.a4) pageSize = { width: Math.round((o.widthMm || 70) * 1000), height: Math.ceil(hPx / 96 * 25400) + 4000 };
+    let pageSize = o.page ? { width: Math.round(o.page.w * 1000), height: Math.round(o.page.h * 1000) } : "A4";
+    if (!o.a4 && !o.page) pageSize = { width: Math.round((o.widthMm || 70) * 1000), height: Math.ceil(hPx / 96 * 25400) + 4000 };
     if (o.pdf) {
       const b = await pw.webContents.printToPDF({ pageSize: o.a4 ? "A4" : { width: pageSize.width / 25400, height: pageSize.height / 25400 }, landscape: !!o.landscape,
         margins: o.a4 ? { marginType: "default" } : { top: 0, bottom: 0, left: 0, right: 0 }, printBackground: true });
       fs.writeFileSync(o.pdf, b); return { ok: true };
     }
-    return await new Promise(res => pw.webContents.print({ silent: !!o.silent, deviceName: o.deviceName || undefined, landscape: !!o.landscape, margins: { marginType: o.a4 ? "default" : "none" }, pageSize, printBackground: true },
+    return await new Promise(res => pw.webContents.print({ silent: !!o.silent, deviceName: o.deviceName || undefined, landscape: !!o.landscape, margins: { marginType: o.a4 ? "default" : "none" }, pageSize, printBackground: true, preferCSSPageSize: !!o.page },
       (ok, err) => res({ ok, err })));
   } catch (e) {
     return { ok: false, err: String(e && e.message || e).slice(0, 200) };
@@ -256,6 +257,8 @@ app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   loadAll(); cleanTemp();
   if (!lockCheck()) { app.quit(); return; }
+  STUDYO.handleScheme(protocol, path.join(BASE, "Medya"));
+  STUDYO.register({ ipcMain, BrowserWindow, dialog, shell, app, screen, BASE, SAFE_WEB, logErr, stamp, getWin: () => win });
 
   ipcMain.handle("load", () => { const m = { ...META }; META.recovered = []; META.migrated = false; META.imported = null; return { ...STORE, meta: { ...m, sources: m.empty ? sources() : [], dataDir: DATA, backupDir: BACK, portable: PORTABLE, packaged: app.isPackaged, host: os.hostname(), logo: logoURL(), customLogo: fs.existsSync(logoPath()), platform: process.platform } }; });
   /* veri taşıma */
@@ -374,7 +377,7 @@ app.whenReady().then(() => {
     fs.writeFileSync(file, XLSX.buildTables(sheets)); shell.showItemInFolder(file); return { ok: true, file };
   });
   ipcMain.handle("printHtml", (_e, html, o) => htmlPrint(html, o));
-  ipcMain.handle("printExcel", (_e, kind, f, open) => excelPrint(kind === "inv" ? XLSX.buildInvite(f) : XLSX.build(f), open));
+  ipcMain.handle("printExcel", (_e, kind, f, open) => excelPrint(kind === "inv" ? XLSX.buildInvite(f) : kind === "text" ? XLSX.buildText(f) : XLSX.build(f), open));
   ipcMain.handle("printers", async () => { try { return (await win.webContents.getPrintersAsync()).map(p => ({ name: p.name, display: p.displayName || p.name, def: !!p.isDefault })); } catch (e) { return []; } });
   ipcMain.handle("chooseLogo", async () => { const r = await dialog.showOpenDialog(win, { title: "Logo seçin (PNG)", filters: [{ name: "PNG", extensions: ["png"] }], properties: ["openFile"] });
     if (r.canceled) return null; fs.copyFileSync(r.filePaths[0], logoPath()); return logoURL(); });
@@ -384,7 +387,7 @@ app.whenReady().then(() => {
     const dst = path.join(ANONS, key + ext); fs.copyFileSync(r.filePaths[0], dst); return { name: path.basename(r.filePaths[0]), url: fileURL(dst) + "?" + Date.now() }; });
   ipcMain.handle("anonsUrl", (_e, key) => { const f = fs.existsSync(ANONS) && fs.readdirSync(ANONS).find(x => x.startsWith(key + ".")); return f ? fileURL(path.join(ANONS, f)) : null; });
   ipcMain.handle("openExternal", (_e, u) => { if (/^https:\/\/[^\s]+$/i.test(String(u))) { shell.openExternal(u); return true; } return false; });
-  ipcMain.handle("appInfo", () => ({ version: APP_VERSION, electron: process.versions.electron, chrome: process.versions.chrome, arch: process.arch, os: os.release() }));
+  ipcMain.handle("appInfo", () => ({ version: APP_VERSION, electron: process.versions.electron, chrome: process.versions.chrome, arch: process.arch, os: os.release(), cpu: (os.cpus()[0] || {}).model || "", cores: os.cpus().length, mem: Math.round(os.totalmem() / 1073741824) }));
   ipcMain.handle("checkUpdate", () => checkUpdate());
   /* hata günlüğü */
   ipcMain.handle("logError", (_e, src, msg) => { logErr(src || "arayüz", msg); return true; });

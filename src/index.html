@@ -6,6 +6,7 @@
 <header>
   <div class="hlogo"><img id="hlogo" alt=""></div>
   <div class="htt"><div class="ttl" id="appname">SİNEMA BİLET</div><div class="sub" id="branch"></div></div>
+  <div class="vcode" id="vcode" role="button" tabindex="0" style="display:none" aria-label="Bilet doğrulama kodu"></div>
   <div class="hclock"><div class="clock" id="clock">--:--</div><div class="day" id="dayname"></div></div>
   <nav id="nav" aria-label="Ana menü">
     <button data-tab="satis" class="on"><i class="ic" data-ic="ticket"></i>Satış</button><button data-tab="skayit"><i class="ic" data-ic="list"></i>Satış Kayıt</button>
@@ -14,7 +15,7 @@
     <span class="sep"></span>
     <button id="moreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="navmore"><i class="ic" data-ic="more"></i><span id="moreLbl">Diğer</span></button>
     <div class="navmore" id="navmore">
-      <button data-tab="bugun"><i class="ic" data-ic="home"></i>Bugün<span class="nbadge" id="bbadge"></span></button><button data-tab="gorev"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-tab="anons"><i class="ic" data-ic="sound"></i>Anons</button><button data-tab="rapor"><i class="ic" data-ic="chart"></i>Rapor</button><button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button>
+      <button data-tab="bugun"><i class="ic" data-ic="home"></i>Bugün<span class="nbadge" id="bbadge"></span></button><button data-tab="gorev"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-tab="anons"><i class="ic" data-ic="sound"></i>Anons</button><button data-tab="rapor"><i class="ic" data-ic="chart"></i>Rapor</button><button data-tab="geri"><i class="ic" data-ic="chat"></i>Şikayet<span class="nbadge" id="gbadge"></span></button><button data-tab="tabela"><i class="ic" data-ic="sign"></i>Tabela</button><button data-tab="ekran"><i class="ic" data-ic="monitor"></i>Ekran</button><button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button>
       <span class="sep"></span><button id="aboutBtn" title="Hakkında"><i class="ic" data-ic="info"></i>Hakkında</button>
     </div>
   </nav>
@@ -50,7 +51,7 @@
       <div class="tot"><span>TUTAR</span><b id="total">₺0,00</b></div>
       <div class="paycard" id="paycard"><div class="seg" id="payseg" role="group" aria-label="Ödeme tipi"></div></div>
     </div>
-    <div class="card pcard"><div class="lbl"><span>Yazdırma</span><a class="pdlg">Yazıcı seçerek…</a></div><div class="seg pmseg"></div><div class="profsel" id="profsel"></div></div>
+    <div class="card pcard"><div class="lbl"><span>Yazdırma</span><a class="pdlg">Yazıcı seçerek…</a></div><div class="seg pmseg"></div><div class="seg thseg" id="thseg" role="group" aria-label="Bilet teması"></div><div class="profsel" id="profsel"></div></div>
     <div class="chk on" id="markocc" role="checkbox" aria-checked="true" tabindex="0"><div class="bx"><i class="ic" data-ic="tick"></i></div>Yazdırınca koltukları dolu yap</div>
     <button class="bigp" id="print" disabled title="F1"><i class="ic" data-ic="printer"></i>Fiş yazdır<span class="kb">F1</span></button>
     <div class="row2"><button class="btn" id="preview" title="Önizle (F4)"><i class="ic" data-ic="eye"></i>Önizle</button><button class="btn" id="reprint" title="Son fişi tekrar yazdır (F5)"><i class="ic" data-ic="repeat"></i>Son fiş</button><button class="btn" id="newsale" title="Yeni satış (F2)"><i class="ic" data-ic="plus"></i>Yeni</button></div>
@@ -168,11 +169,20 @@
   </div>
 </section>
 
+<!-- ================= ŞİKAYET & TAVSİYE ================= -->
+<section class="tab pad" id="geri"><div id="gbody2"></div></section>
+
+<!-- ================= TABELA STÜDYOSU ================= -->
+<section class="tab pad" id="tabela"><div id="tbody2"></div></section>
+
+<!-- ================= EKRAN İÇERİKLERİ ================= -->
+<section class="tab pad" id="ekran"><div id="ebody"></div></section>
+
 <!-- ================= AYARLAR ================= -->
 <section class="tab pad" id="ayar">
   <div class="subnav" id="anav">
     <button data-a="genel" class="on">Genel</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="film">Film & Seans</button><button data-a="salon">Salonlar</button>
-    <button data-a="fis">Fiş & Mola</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="guncel">Güncelleme</button><button data-a="gecmis">İşlem geçmişi</button>
+    <button data-a="fis">Fiş & Mola</button><button data-a="dogrula">Doğrulama</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="guncel">Güncelleme</button><button data-a="gecmis">İşlem geçmişi</button>
   </div>
   <div id="abody"></div>
 </section>
@@ -191,14 +201,18 @@
 <script src="mantik/vizyon.js"></script>
 <script src="mantik/satis.js"></script>
 <script src="mantik/denetim.js"></script>
+<script src="mantik/dogrulama.js"></script>
+<script src="mantik/mp4.js"></script>
 <script src="js/icons.js"></script>
 <script src="js/core.js"></script>
 <script src="js/replikler.js"></script>
 <script src="js/fis.js"></script>
+<script src="js/biletmetin.js"></script>
 <script src="js/satis.js"></script>
 <script src="js/kayit.js"></script>
 <script src="js/davetiye.js"></script>
 <script src="js/ayarlar.js"></script>
+<script src="js/ayarlar5.js"></script>
 <script src="js/gorev.js"></script>
 <script src="js/anons.js"></script>
 <script src="js/surumler.js"></script>
@@ -206,5 +220,11 @@
 <script src="js/veri.js"></script>
 <script src="js/rapor.js"></script>
 <script src="js/bugun.js"></script>
+<script src="js/geri.js"></script>
+<script src="js/piktogram.js"></script>
+<script src="js/tabela.js"></script>
+<script src="js/ekran-motor.js"></script>
+<script src="js/ekran.js"></script>
+<script src="js/yardim.js"></script>
 <script src="js/boot.js"></script>
 </body></html>

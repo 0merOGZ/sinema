@@ -1,0 +1,71 @@
+/* ===== v5: Nasıl kullanılır — Hakkında penceresinde alan alan yardım ===== */
+const HELP = [
+  ["bugun", "Bugün", "home", [
+    "Günün cirosu, bilet sayısı, kasa (net) ve doluluk tek bakışta.",
+    "Uyarılar: yedek sorunu, yaklaşan fiyat değişikliği, alınmamış kapanış fişi, filmi seçilmemiş seans, açık şikayet. \"Aç\" ilgili yere götürür.",
+    "Sıradaki seanslar: doluluk ve satışın kapanıp kapanmadığı.",
+    "Kapanış fişi ve Seans panosu (ikinci ekranda bugünün seansları) düğmeleri buradadır."]],
+  ["satis", "Satış", "ticket", [
+    "Salon → seans → koltuk → bilet türü sırasıyla satılır; tutar kendiliğinden hesaplanır.",
+    "Gün düğmeleriyle ileri tarihli satış yapılır; bilete seans günü basılır.",
+    "\"Yan yana\" düğmeleri (2–6) boş blok bulur; Koltuk seç / Dolu işaretle modları vardır.",
+    "Ödeme tipi (nakit / kart / havale) toplam kutusundadır; kapanış fişinde ayrı toplanır.",
+    "Yazdırma kutusunda \"Görsel bilet / Metin bilet\" seçilir; seçim değiştirilene kadar kalır.",
+    "Kısayollar: F1 fiş yazdır · F2 yeni · F3 seçimi temizle · F4 önizle · F5 son fişi tekrar yazdır.",
+    "Satış kapanış süresi ve yaş sınırı uyarısı Ayarlar → Genel → Satış kuralları'ndan ayarlanır."]],
+  ["skayit", "Satış Kayıt", "list", [
+    "Dönem seçin, arama kutusuna fiş no (#12), koltuk (E9), tutar, film ya da kod yazın.",
+    "Satır sonundaki bağlantılar: tekrar yazdır, Değiştir (seans / koltuk değişimi), İade (tam ya da koltuk koltuk kısmi).",
+    "Kapanış fişi: günün satış, ödeme, iade, değişim ve şikayet özetini termal fişe basar.",
+    "Seans iadesi: iptal edilen seansın tüm biletlerini tek seferde iade eder.",
+    "Excel / CSV masaüstüne kaydedilir."]],
+  ["dolustur", "Davetiye", "mail", [
+    "Kişi sayısı, kim adına ve son kullanım tarihi girilir; 7 haneli tek kullanımlık kod ve barkod üretilir.",
+    "Gün ve salon kısıtı konabilir; telefon isteğe bağlıdır ve süresi dolunca silinir (KVKK)."]],
+  ["dkullan", "Kullan", "check", [
+    "Kodu yazın ya da barkodu okutun; geçerlilik, kalan hak ve kısıtlar görünür.",
+    "Kod yoksa isim / telefonla aranabilir. Kullanınca kullanım fişi basılabilir."]],
+  ["dkayit", "Dav. Kayıt", "archive", ["Tüm davetiyeler, durumları (geçerli / kısmen / kullanıldı / süresi doldu / iptal) ve arama; Excel'e kaydedilir."]],
+  ["gorev", "Görevler", "tasks", [
+    "Personel sekmesinde kişileri ve gruplarını (Full-time, Part-time…) ekleyin; izinleri girin.",
+    "Görevler sekmesinde her görevin sıklığını, kaç kişilik olduğunu, iş yükünü (hafif 1 · orta 2 · ağır 3) ve kimlerin sorumlu olduğunu (kişi ya da grup) seçin.",
+    "Görev listesi: 1 / 2 / 3 hafta ya da 1 / 2 / 3 ay için oluşturulur. Dağıtım yüke göre adildir: ağır iş alan kişiye hafif işler daha az düşer.",
+    "Adalet özetinde herkesin görev sayısı ve yük puanı görünür; hücreye dokunup kişiyi elle değiştirebilirsiniz.",
+    "A4 yazdır ve Excel; Seans görev listesi ayrı bir A4 çıktısıdır."]],
+  ["anons", "Anons", "sound", [
+    "Her salona \"film başlıyor\" ses dosyası seçin; seans saatinde (ya da seçtiğiniz dakika önce) lobide çalar.",
+    "Ek anonslar: tüm seanslarda X dakika önce çalacak ortak sesler.",
+    "Anons yalnızca program açıkken ve ANONS AÇIK iken çalar."]],
+  ["rapor", "Rapor", "chart", [
+    "Pano: dönem, salon ve film filtresiyle ciro, doluluk, ısı haritası, koltuk tipleri.",
+    "Aylık rapor ve Hazır raporlar: günlük kapanış, aylık özet, davetiye, iade, şikayet ve tavsiye (PDF / yazdır / Excel / CSV)."]],
+  ["geri", "Şikayet", "chat", [
+    "Tür (şikayet / tavsiye / teşekkür), konu, isteğe bağlı salon ve seans, metin ve iletişim girilir.",
+    "Şikayetler \"açık\" başlar; çözülünce nasıl çözüldüğü yazılır. Açık şikayet sayısı menüde ve Bugün ekranında görünür.",
+    "Kapanış fişinde, günlük ve aylık raporda, Hazır raporlar → Şikayet ve tavsiye'de (haftalık / aylık) yer alır."]],
+  ["tabela", "Tabela", "sign", [
+    "Hazır metinlerden birini seçin ya da şablonla (bilgilendirme, yön, uyarı, yasak, duyuru) başlayın.",
+    "A4 / A3, yatay / dikey; büyük tabela için 2 × A4 ya da 4 × A4'e bölüp kesim çizgisiyle basın.",
+    "Çerçeve, yuvarlak köşe, ana renk, yazı tipi, ikon (piktogram ya da emoji), yön oku, logo ve konum yazısı seçilir.",
+    "*yıldız* arasındaki kelimeler ana renkte basılır. Yazılar sayfaya sığana kadar kendiliğinden küçülür.",
+    "Çıktı: PDF (birebir), PNG / JPG, Word (düzenlenebilir), doğrudan yazdır. \"Tabelalarım\"a kaydedip sonra yeniden basın."]],
+  ["ekran", "Ekran", "monitor", [
+    "Her filme afiş (PNG / JPG) ve fragman (MP4) ekleyin; dosyalar Medya klasöründe durur, yedeğe girmez.",
+    "Şablonlar: dikey film kartı, yatay film, 3 / 6 / 9'lu fragman ızgarası, kaydırmalı vitrin.",
+    "Saatler, salon ve yaş sınırı programdan gelir; film başına elle de yazılabilir. Gişe programı USB ile ofis bilgisayarına aktarılır.",
+    "Çıktı: MP4 uyumlu, MP4 eski TV, PNG, JPG; dikey monitör için 90° döndürülmüş dosya. Kayıt yeri olarak USB seçilebilir.",
+    "Canlı ekranda oynat: PC'ye bağlı ikinci monitörde video üretmeden oynatır.",
+    "Sistem testi bilgisayarın hızını ölçer. Zayıf gişe bilgisayarında bu sekme Ayarlar → Genel → Modüller'den kapatılabilir."]],
+  ["ayar", "Ayarlar", "settings", [
+    "Genel: tema, marka, logo, satış kuralları, modüller, dokunmatik mod.",
+    "Fiyat & Tarife, Film & Seans (program, şablonlar, çakışma kontrolü), Salonlar (yerleşim editörü).",
+    "Fiş & Mola: bilet teması (görsel / metin), metin biletin öğeleri, hizası ve boyutu, fişte görünecekler, mola, replik havuzu.",
+    "Doğrulama: bilete basılan numaranın içindeki günlük 4 haneli kod; gişe bilgisayarlarına aynı anahtar girilir.",
+    "Yazdırma, Yedek & Veri (yedek sağlığı, geri yükleme, arşiv, destek paketi), Güncelleme, İşlem geçmişi."]],
+];
+function helpHTML(cur) {
+  const h = HELP.find(x => x[0] === cur) || HELP[1];
+  return `<div class="hlpnav">${HELP.map(([k, l, i]) => `<button data-hp="${k}" class="${k === h[0] ? "on" : ""}">${ic(i)}${l}</button>`).join("")}</div>
+  <ul class="hlpl">${h[3].map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+function bindHelp(box) { box.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => { box.innerHTML = helpHTML(b.dataset.hp); bindHelp(box); }); }

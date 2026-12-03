@@ -1,5 +1,14 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.0", t: "Doğrulama, tabela ve ekran içerikleri", items: [
+    "Bilet doğrulama: 7-8 haneli numaranın içinde günün 4 haneli kodu (anahtardan otomatik ya da elle); üst çubukta gün kodu; numara kontrolü",
+    "Metin bilet teması: öğe seçimi, hiza ve boyut, koltuk yazımı, yazı tipi, süs barkod; satış ekranında Görsel / Metin bilet seçimi",
+    "Şikayet ve tavsiye kayıtları: Bugün ekranında, kapanış fişinde, günlük / aylık raporda ve hazır raporda (haftalık / aylık)",
+    "Görev listesi: 1-2-3 hafta ve 1-2-3 ay; görev iş yükü (hafif / orta / ağır) ve yüke göre adil dağıtım, yük puanı",
+    "Tabela stüdyosu: bilgilendirme, yön, uyarı, yasak, duyuru şablonları; hazır metinler, piktogram ve emoji, renk, çerçeve; A4 / A3, 2 × A4 ve 4 × A4 bölme; PDF, PNG, JPG, Word",
+    "Ekran içerikleri: dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (uyumlu / eski TV), PNG, JPG; döndürülmüş dosya; fragman sesi; canlı ekran; sistem testi",
+    "Program aktarma (gişe → ofis bilgisayarı); afiş ve fragmanlar Medya klasöründe (yedeğe girmez); siyah bant kırpma ve düşük çözünürlük uyarısı",
+    "Hakkında → Nasıl kullanılır: her alan için madde madde yardım"] },
   { v: "v4.3", t: "Gişe operasyonları ve güvenilirlik", items: [
     "Bugün ekranı: günün cirosu, kasası, sıradaki seanslar ve uyarılar (yedek, kayıt, fiyat değişikliği, kapanış fişi)",
     "Satış: ileri tarihli satış, satış kapanışı (seans başladıktan X dk sonra), yaş sınırı uyarısı, yan yana boş koltuk bulma, ödeme tipi (nakit / kart / havale), önizlemede başka replik",

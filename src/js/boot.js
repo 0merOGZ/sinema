@@ -1,7 +1,7 @@
 /* ===== Sekmeler ve başlangıç ===== */
-const MORE_TABS = ["bugun", "gorev", "anons", "rapor", "ayar"];
+const MORE_TABS = ["bugun", "gorev", "anons", "rapor", "geri", "tabela", "ekran", "ayar"];
 /** modüller: kapatılan bölümlerin sekmeleri gizlenir (Ayarlar → Genel → Modüller) */
-const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun" };
+const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun", geri: "geri", tabela: "tabela", ekran: "ekran" };
 function applyModules() {
   $$("nav button[data-tab]").forEach(b => { const m = TAB_MOD[b.dataset.tab]; b.style.display = m && !mod(m) ? "none" : ""; });
   const dv = !mod("davetiye"), seps = $$("nav > .sep"); if (seps[1]) seps[1].style.display = dv ? "none" : "";
@@ -14,7 +14,7 @@ function go(tab) {
   const sec = MORE_TABS.includes(tab), lb = sec && $(`nav button[data-tab="${tab}"]`);
   $("#moreBtn").classList.toggle("on", !!sec); $("#moreLbl").textContent = lb ? lb.textContent.trim() : "Diğer"; closeMore();
   if (tab === "satis") drawAll(); if (tab === "skayit") drawRec(); if (tab === "dkayit") drawInv(); if (tab === "rapor") drawRapor(); if (tab === "ayar") drawSet();
-  if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons(); if (tab === "bugun") { drawBugun(); refreshHealth(); }
+  if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons(); if (tab === "bugun") { drawBugun(); refreshHealth(); } if (tab === "geri") drawGeri(); if (tab === "tabela") drawTabela(); if (tab === "ekran") drawEkran();
   if (tab === "dolustur") { drawPM(); drawLimits(); drawKvkkNote(); } if (tab === "dkullan") { drawPM(); setTimeout(() => $("#u_code").focus(), 50); }
 }
 $$("nav button[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));
@@ -44,7 +44,7 @@ function tick() {
   const d = new Date(); $("#clock").textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()); $("#dayname").textContent = d.toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" });
   const t = today();
   if (tick.d && tick.d !== t) { S.tariff = null; S.extraTimes = {}; if (S.day && S.day <= t) S.day = null; applyPriceChanges(); dailyChores(); drawNote(); if ($("#satis.on")) { S.time = nextTime(); drawAll(); } }
-  tick.d = t; if (d.getSeconds() === 0 && $("#satis.on")) { drawTimes(); drawMapTitle(); }
+  tick.d = t; if (d.getSeconds() === 0 && $("#satis.on")) { drawTimes(); drawMapTitle(); } if (d.getSeconds() === 0) drawVcode();
   if (d.getSeconds() === 30 && d.getMinutes() % 2 === 0) refreshHealth();               // yedek sağlığı: 2 dakikada bir
   if (d.getSeconds() === 5 && $("#bugun.on")) drawBugun();
   anTick();
@@ -74,7 +74,7 @@ window.addEventListener("unhandledrejection", e => { try { window.db.logError("a
   applyPriceChanges(); dailyChores(); anRestore();
   await save("settings", true); await save("sales", true); await save("invites", true); await save("tasks", true);
   if (fixes.length) await save("log", true);
-  refreshBrand(); applyModules(); fitNav(); $("#hlogo").addEventListener("load", fitNav);
+  refreshBrand(); applyModules(); drawVcode(); drawThSeg(); geriBadge(); fitNav(); $("#hlogo").addEventListener("load", fitNav);
   S.hall = ST().halls[0] && ST().halls[0].id; S.time = nextTime(); resetCounts();
   drawAll(); drawNote(); setExp("m1"); tick(); setInterval(tick, 1000);
   if (first || !ST().setupDone) setupWizard(true);

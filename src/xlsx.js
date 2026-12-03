@@ -7,7 +7,7 @@ function crc32(buf) { let c = 0xffffffff; for (const b of buf) c = CRC[(c ^ b) &
 function zip(files) {
   const parts = [], central = []; let off = 0;
   for (const [name, str] of files) {
-    const data = Buffer.from(str, "utf8"), comp = zlib.deflateRawSync(data), nm = Buffer.from(name, "utf8"), crc = crc32(data);
+    const data = Buffer.isBuffer(str) ? str : Buffer.from(str, "utf8"), comp = zlib.deflateRawSync(data), nm = Buffer.from(name, "utf8"), crc = crc32(data);
     const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0x0800, 6); h.writeUInt16LE(8, 8);
     h.writeUInt32LE(0, 10); h.writeUInt32LE(crc, 14); h.writeUInt32LE(comp.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(nm.length, 26); h.writeUInt16LE(0, 28);
     parts.push(h, nm, comp);
@@ -26,6 +26,7 @@ function zip(files) {
 const FONTS = [
   [10, ""], [24, "b"], [9, "bu"], [12, "b"], [14, "b"], [10, "b"], [11, "b"], [10, "b"], [17, "b"], [11, "b"], [10.5, "b", "FFFFFFFF"], [12, "b"], [10.5, "b"],
   [13, "b"], [19, "b"], [26, "b"], [8.5, "b"],
+  [9, ""], [11, "b"], [15, "b"],          // 17-19: metin odaklı bilet (küçük / orta / büyük)
 ];
 const fontXml = FONTS.map(([sz, f, c]) => `<font>${f.includes("b") ? "<b/>" : ""}${f.includes("u") ? "<u/>" : ""}<sz val="${sz}"/><color rgb="${c || "FF000000"}"/><name val="Arial"/></font>`).join("");
 const side = (k, st) => st ? `<${k} style="${st}"><color rgb="FF000000"/></${k}>` : `<${k}/>`;
@@ -36,7 +37,9 @@ const BORDERS = [B(), B("thin", "thin", "thin", "thin"), B("medium", "medium", "
   // koltuk tipleri: yataklı çift çizgi; çift koltuğun sol / sağ yarısı arası noktalı, altı kalın
   B("double", "double", "double", "double"), B("thin", "dotted", "thin", "medium"), B("dotted", "thin", "thin", "medium")];
 // xf: [font, border, yatay hiza, kaydır, dolgu, küçült]
+const TXF = {}; for (const z of [1, 2, 3]) for (const [a, h] of [["l", "left"], ["c", "center"], ["r", "right"]]) TXF[`tx${z}${a}`] = [16 + z, 0, h, 1];
 const XF = {
+  ...TXF,
   def: [0, 0, null], title: [1, 0, "center"], welcome: [2, 0, "center", 0, 0, 1],
   seansL: [4, 0, "left", 0, 0, 1], tutarR: [4, 0, "right", 0, 0, 1], film: [13, 0, "center", 0, 0, 1], filmW: [13, 0, "center", 1],
   seat: [5, 1, "center", 0, 0, 1], sel: [10, 2, "center", 0, 2, 1],
@@ -137,6 +140,14 @@ function build(f) {
   return b.xlsx("3.1");
 }
 
+/** Metin odaklı bilet: satırlar = [{ v, z: 1|2|3, a: "l"|"c"|"r" }] (barkod Excel yolunda basılmaz) */
+function buildText(lines) {
+  const N = 12, b = sheetBuilder(N);
+  for (const l of lines) { if (l.gap) { b.gap(6); continue; } const n = Math.max(1, Math.ceil(String(l.v).length / (l.z === 3 ? 18 : l.z === 2 ? 26 : 34)));
+    b.full(l.v, `tx${l.z || 1}${l.a || "l"}`, (l.z === 3 ? 22 : l.z === 2 ? 17 : 14) * n); }
+  return b.xlsx("3.1");
+}
+
 /** Davetiye fişi. t = davetiye kaydı (+ used: true ise kullanım fişi) */
 function buildInvite(t) {
   const N = 12, b = sheetBuilder(N), dt = iso => iso ? new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
@@ -195,4 +206,4 @@ ${sh.rows.length ? `<autoFilter ref="A${headRow}:${col(sh.head.length - 1)}${hea
     ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
   ]);
 }
-module.exports = { build, buildInvite, buildTables };
+module.exports = { build, buildInvite, buildTables, buildText, zip };

@@ -155,11 +155,15 @@ function purgePhones(days, refDay) {
 /* ---------- ayar dönüşümleri ---------- */
 /* v4.3: satış kuralları, modüller, fişte görünecekler (şablon dosyalarında olmayabilir; kodda varsayılan) */
 const SALE_DEF = { closeAfter: 15, allowLate: true, ageConfirm: true, ageMin: 13, pay: true, defaultPay: "nakit", advanceDays: 6 };
-const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true };
+const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true, geri: true, tabela: true, ekran: true };
+/* v5: ekran içerikleri (video stüdyosu) varsayılanları */
+const STUDIO_DEF = { tpl: "dikey", res: "1080", fmt: "mp4", dur: 30, audio: false, rot: false, films: [], grid: 6, posterFit: "sigdir", trailerFit: "doldur", src: "local", ext: null, times: {}, outDir: "", accent: "#c8102e", look: "koyu", slide: 8 };
 const TICKET_SHOW = { welcome: true, date: true, tickets: true, map: true, stairs: true, mola: true, footer: true, no: true, pay: false, age: true, en: false };
 const MODULES = [["bugun", "Bugün ekranı", "Günün özeti ve uyarılar"], ["davetiye", "Davetiye", "Davetiye, Kullan, Dav. Kayıt sekmeleri"], ["gorev", "Görevler", "Görev listesi sekmesi"],
   ["anons", "Anons", "Seans anonsu sekmesi"], ["pay", "Ödeme tipi", "Satışta nakit / kart / havale seçimi ve kapanış fişinde ayrımı"], ["advance", "İleri tarihli satış", "Yarının ve sonraki günlerin seanslarına bilet"],
-  ["exchange", "Bilet değiştirme", "Satış Kayıt'ta seans / koltuk değişimi"], ["board", "Seans panosu", "İkinci ekranda bugünün seansları"]];
+  ["exchange", "Bilet değiştirme", "Satış Kayıt'ta seans / koltuk değişimi"], ["board", "Seans panosu", "İkinci ekranda bugünün seansları"],
+  ["geri", "Şikayet & tavsiye", "Müşteri şikayet / tavsiye kayıtları; Bugün ekranında ve raporlarda"], ["tabela", "Tabela stüdyosu", "Uyarı / bilgilendirme tabelası (PDF, PNG, Word)"],
+  ["ekran", "Ekran içerikleri", "Televizyon ve monitörler için video / afiş üretimi (zayıf bilgisayarda kapatılabilir)"]];
 const mod = k => !(ST().modules && ST().modules[k] === false);
 function defaultSettings() {
   return {
@@ -168,6 +172,7 @@ function defaultSettings() {
     print: clone(DEF.print), backup2: "", businessDayHour: 4, anons: { master: false, volume: 1, offset: 0, salons: {}, playedDay: "", played: [] }, setupDone: false,
     privacy: { phoneDays: 90 }, ui: { theme: "sade" }, seatTypes: clone(DEF.seatTypes || SEAT_TYPE_DEF), seatTypeOnTicket: true,
     sale: clone(SALE_DEF), modules: clone(MODULE_DEF), preShow: 0, cleanMin: 15, schedTemplates: [],
+    verify: clone(MANTIK.dogrulama.DEF), studio: clone(STUDIO_DEF), signs: [],
   };
 }
 function fillSchedule(s) { for (const h of s.halls) if (!s.schedule[h.id]) s.schedule[h.id] = (h.times || []).map(t => ({ t, film: "", lang: "" })); for (const h of s.halls) delete h.times; }
@@ -192,7 +197,9 @@ function normSettings() {
   else if (s.legacy) s = convertLegacy(s.legacy);
   const d = defaultSettings();
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
-  for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy", "ui", "sale", "modules"]) s[k] = { ...d[k], ...s[k] };
+  for (const k of ["brand", "mola", "ticket", "print", "anons", "privacy", "ui", "sale", "modules", "verify", "studio"]) s[k] = { ...d[k], ...s[k] };
+  if (!s.verify.key) s.verify.key = MANTIK.dogrulama.newKey();      // her kurulum kendi anahtarıyla başlar (gişeler arasında Ayarlar → Doğrulama'dan eşitlenir)
+  if (!s.ticket.theme) s.ticket.theme = "gorsel"; if (!Array.isArray(s.signs)) s.signs = [];
   s.ticket.show = { ...TICKET_SHOW, ...(s.ticket.show || {}) };
   for (const k of Object.keys(SEAT_TYPE_DEF)) s.seatTypes[k] = { ...SEAT_TYPE_DEF[k], ...(s.seatTypes[k] || {}) };
   fillSchedule(s);
@@ -201,6 +208,7 @@ function normSettings() {
 }
 const LEG_T = { HI: "Hafta içi", HS: "Hafta sonu", HG: "Halk günü" };
 function normSales() {
+  if (!Array.isArray(D.sales.fb)) D.sales.fb = [];                 // v5: şikayet & tavsiye kayıtları (satış dosyasıyla birlikte yedeklenir)
   // v2 kayıtlarında birim fiyat tutulmuyordu; o dönemin tarifeleri yalnızca bu dönüşüm için burada durur
   const OLDP ={ HI: { tam: 440, ogr: 400, ind: 350 }, HS: { tam: 490, ogr: 450, ind: 400 }, HG: { tam: 250, ogr: 250, ind: 250 } };
   for (const s of SALES()) {

@@ -235,12 +235,12 @@ function curReceipt() {
   const f = curFilm(), a = ageNum(f);
   if (S.quote === undefined) S.quote = randomReplik();          // önizlemede görülen replik basılır
   return { hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: sday(),
-    no: (D.sales.seq || 0) + 1, pay: payOn() && total() > 0 ? S.pay || ST().sale.defaultPay || "nakit" : "", age: a ? a + "+" : "", quote: S.quote };
+    no: (D.sales.seq || 0) + 1, pay: payOn() && total() > 0 ? S.pay || ST().sale.defaultPay || "nakit" : "", age: a ? a + "+" : "", quote: S.quote, counts: { ...S.counts }, dav: S.dav };
 }
 function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName };
-  return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode, s.extras), totalText: money(s.total), date: s.bday, no: s.no, pay: s.pay || "", age: s.age || "" }; }
-const printReceipt = o => printDoc("seat", seatExcel(o), printDocHTML(seatReceipt(o)));
-$("#preview").onclick = () => { if (!S.time) return toast("Seans seçin"); showPreview(seatReceipt(curReceipt()), { requote: true }); };
+  return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode, s.extras), totalText: money(s.total), date: s.bday, no: s.no, pay: s.pay || "", age: s.age || "", counts: s.counts, dav: s.dav, at: s.at }; }
+const printReceipt = o => ticketPrint(o);
+$("#preview").onclick = () => { if (!S.time) return toast("Seans seçin"); showPreview(ticketHTML(curReceipt()), { requote: true }); };
 $("#reprint").onclick = async () => { const s = [...SALES()].reverse().find(x => !x.refundedAt); if (!s) return toast("Kayıtlı fiş yok"); if (await printReceipt(saleReceipt(s))) logAct("tekrar baskı", `${s.hallName} ${s.time} ${s.seats.join(" ")}`); };
 $("#print").onclick = async () => {
   const h = H();

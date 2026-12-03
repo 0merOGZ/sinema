@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { cekirdek } = require("./yardimci");
 
-const rapor = () => cekirdek(["js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/rapor.js"]);
+const rapor = () => cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/rapor.js", "js/geri.js"]);
 
 test("karşılaştırma dönemleri aynı gün sayısıyla alınır", () => {
   const ev = rapor();

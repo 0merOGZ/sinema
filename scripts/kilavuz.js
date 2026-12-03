@@ -188,6 +188,49 @@ app.whenReady().then(async () => {
   await step("ayar_saglik", `(async () => { go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("bk_v").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#bk_v)", pad: 6 });
   await step("ayar_denetim", `go("ayar"); ATAB = "gecmis"; drawSet();`);
   await step("anons_ek", `go("anons"); anExtras().length || anExtras().push({ id: "k15", min: 15, active: true, file: "ek_k15", fileName: "film_15_dk_sonra.mp3" }); drawAnons();`, { el: "#anextra", pad: 6 });
+
+  /* ---------- v5 ---------- */
+  await js(`(async () => { const V = ST().verify; V.on = true; V.key = "ORNEKANAHTAR"; V.mask = false; drawVcode(); ST().ticket.theme = "metin"; drawThSeg(); await save("settings", true); })()`);
+  await step("satis_v5", `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[2].t; S.sel = new Set(["G7", "G8"]); resetCounts(); S.counts.tam = 2; drawAll();`);
+  await step("fis_metin", `showPreview(ticketHTML(curReceipt()), { requote: false })`, { el: "#mp .box", pad: 2 });
+  await js(`$("#mp").classList.remove("on"); S.sel.clear(); resetCounts(); drawAll();`);
+  await step("ayar_tema", `go("ayar"); ATAB = "fis"; drawSet(); document.getElementById("thbox").closest(".sbox").scrollIntoView();`);
+  await step("ayar_dogrula", `go("ayar"); ATAB = "dogrula"; drawSet();`);
+  await js(`ST().ticket.theme = "gorsel"; drawThSeg(); saveST();`);
+  await step("sikayet", `(() => { const t = today(), mk = (h, kind, topic, text, status, sol) => ({ id: uid("g"), at: new Date(Date.now() - h * 36e5).toISOString(), bday: t, kind, topic, hallId: ST().halls[1].id, hallName: ST().halls[1].name, time: "19:00", text, contact: "", by: "Ayşe", status, ...(sol ? { solution: sol } : {}) });
+    D.sales.fb = [mk(5, "tesekkur", "Personel", "Gişedeki arkadaşlar çok yardımcı oldu.", "cozuldu"), mk(3, "tavsiye", "Büfe", "Hafta içi öğrenci menüsü olsa iyi olur.", "cozuldu"),
+      mk(2, "sikayet", "Isı / klima", "Salon çok soğuktu, film boyunca üşüdük.", "cozuldu", "Klima 23 dereceye ayarlandı."), mk(1, "sikayet", "Ses / görüntü", "Son 10 dakikada ses kısıldı.", "acik")];
+    save("sales"); geriBadge(); go("geri"); })()`);
+  await step("gorev_yuk", `(() => { go("gorev"); const T = TK(); T.tasks.forEach((t, i) => t.load = [3, 2, 1, 2, 1, 3][i % 6]); GTAB = "liste"; drawGorev(); const n = generate(addDays(TK().lists.length ? TK().lists[TK().lists.length - 1].to : today(), 1), "21"); GLIST = n.id; GPERSON = ""; drawGorev();
+    document.querySelector("#g_view .sbox").scrollIntoView({ block: "end" }); })()`);
+  await step("tabela_wc", `SG = { ...SIGN_BASE(), ...SIGN_PRESETS[3][1], loc: "ÖRNEK AVM" }; go("tabela");`);
+  await step("tabela_teras", `SG = { ...SIGN_BASE(), ...SIGN_PRESETS[2][1], loc: "ÖRNEK AVM" }; drawTabela();`, { el: "#sg_pv", pad: 4 });
+  await step("tabela_koltuk", `SG = { ...SIGN_BASE(), ...SIGN_PRESETS[1][1], loc: "ÖRNEK AVM" }; drawTabela();`, { el: "#sg_pv", pad: 4 });
+  await step("tabela_yasak", `SG = { ...SIGN_BASE(), ...SIGN_PRESETS[0][1], orient: "dikey", loc: "ÖRNEK AVM" }; drawTabela();`, { el: "#sg_pv", pad: 4 });
+  // ekran içerikleri: uydurma afiş ve "fragman" (renkli düz video) üretilip Medya'ya konur
+  await js(`(async () => { const MDIR = (await window.db.mediaInfo()).dir, E = EST(); E.media = {};
+    const W = 1280, H = 720, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"), fr = []; let avcC = null;
+    const enc = new VideoEncoder({ output: (c, m) => { if (m && m.decoderConfig && m.decoderConfig.description) avcC = new Uint8Array(m.decoderConfig.description); const b = new Uint8Array(c.byteLength); c.copyTo(b); fr.push({ data: b, ts: c.timestamp, key: c.type === "key" }); }, error: () => {} });
+    enc.configure({ codec: "avc1.4D401F", width: W, height: H, bitrate: 2e6, framerate: 30, avc: { format: "avc" } });
+    for (let i = 0; i < 90; i++) { const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, "hsl(" + (200 + i) + ",55%,30%)"); gr.addColorStop(1, "hsl(" + (260 + i) + ",55%,55%)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+      g.fillStyle = "rgba(255,255,255,.85)"; g.font = "800 64px Segoe UI"; g.textAlign = "center"; g.fillText("FRAGMAN", W / 2, H / 2 + 20); const f = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / 30) }); enc.encode(f, { keyFrame: i === 0 }); f.close(); }
+    await enc.flush(); enc.close(); await window.db.outWrite(MDIR, "ornek_fragman.mp4", MANTIK.mp4.mux({ width: W, height: H, video: fr, avcC }), false);
+    const cols = [["#16324f", "#c8102e"], ["#1e5631", "#f2c14e"], ["#3b1f5e", "#e86a92"], ["#5a2d0c", "#f08a24"], ["#0d3b66", "#5bc0eb"]];
+    for (const [i, f] of ST().films.entries()) { const p = document.createElement("canvas"); p.width = 800; p.height = 1200; const q = p.getContext("2d"), gr = q.createLinearGradient(0, 0, 0, 1200); gr.addColorStop(0, cols[i % 5][0]); gr.addColorStop(1, cols[i % 5][1]); q.fillStyle = gr; q.fillRect(0, 0, 800, 1200);
+      q.fillStyle = "#fff"; q.textAlign = "center"; q.font = "900 84px Segoe UI"; f.name.toLocaleUpperCase("tr-TR").split(" ").forEach((w, k) => q.fillText(w, 400, 520 + k * 96)); q.font = "600 34px Segoe UI"; q.fillText("AFİŞ ÖRNEĞİ", 400, 1120);
+      const b = new Uint8Array(await (await new Promise(r => p.toBlob(r, "image/png"))).arrayBuffer()), nm = "afis_" + f.id + ".png"; await window.db.outWrite(MDIR, nm, b, false);
+      E.media[fkey(f.name)] = { poster: { name: nm, size: b.length }, trailer: { name: "ornek_fragman.mp4", size: 1 }, info: { w: 1280, h: 720, dur: 3 }, focus: 30 }; }
+    E.tpl = "dikey"; E.one = fkey(ST().films[0].name); E.films = []; E.grid = 6; await save("settings", true); })()`);
+  await step("ekran_dikey", `go("ekran");`);
+  await sleep(1500); await shot("ekran_dikey");
+  await step("ekran_izgara", `EST().tpl = "izgara"; drawEkran();`, { el: "#ek_pv", pad: 4 });
+  await sleep(1500); await shot("ekran_izgara", { el: "#ek_pv", pad: 4 });
+  await step("ekran_yatay", `EST().tpl = "yatay"; drawEkran();`, { el: "#ek_pv", pad: 4 });
+  await sleep(1500); await shot("ekran_yatay", { el: "#ek_pv", pad: 4 });
+  await js(`EST().tpl = "dikey"; saveST();`);
+  await step("hakkinda_yardim", `(async () => { go("satis"); await showAbout(); document.querySelector('[data-hp="tabela"]').click(); document.getElementById("ab_help").closest(".ab-box").scrollIntoView(); })()`, { el: "#ab_help", pad: 14 });
+  await js(`closeModal(); const V = ST().verify; V.mask = true; drawVcode();`);
+
   { const bh = await js(`boardDoc(seansOrder("13:00"))`), bw = new BrowserWindow({ show: false, width: 1280, height: 720, webPreferences: { sandbox: true } });
     try { await bw.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(bh)); await sleep(1300); fs.writeFileSync(path.join(IMG, "seans_panosu.png"), (await bw.webContents.capturePage()).toPNG()); console.log("görüntü: seans_panosu"); }
     catch (e) { errors.push("seans_panosu: " + e.message); } finally { bw.destroy(); } }

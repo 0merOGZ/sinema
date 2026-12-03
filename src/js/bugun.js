@@ -31,6 +31,7 @@ function bugunAlerts() {
   if ((D.meta.fixes || []).length) A.push({ t: `Açılışta veri kontrolü ${D.meta.fixes.length} düzeltme yaptı (İşlem geçmişi → "veri kontrolü").`, go: "gecmis" });
   const sold = liveSales().some(s => bdayOf(new Date(s.at)) === t), closed = D.log.some(l => l.type === "kapanış fişi" && bdayOf(new Date(l.at)) === t);
   if (sold && !closed && nowOrder() >= 22 * 60) A.push({ t: "Bugünün kapanış fişi henüz alınmadı (Satış Kayıt → Kapanış fişi).", go: "kapanis" });
+  if (mod("geri")) { const o = fbOpen().filter(f => f.kind === "sikayet"); if (o.length) A.push({ t: `${o.length} açık şikayet var: ${o.slice(0, 2).map(f => (f.topic ? f.topic + " — " : "") + f.text.slice(0, 40)).join(" · ")}${o.length > 2 ? " …" : ""}`, go: "geri", red: true }); }
   const halls = ST().halls.filter(h => !seansList(h.id).length); if (halls.length && ST().halls.length) A.push({ t: `Seansı olmayan salon: ${halls.map(h => h.name).join(", ")}.`, go: "film" });
   const nofilm = ST().halls.reduce((a, h) => a + seansList(h.id).filter(x => !x.film).length, 0); if (nofilm) A.push({ t: `${nofilm} seansın filmi seçilmemiş.`, go: "film" });
   return A;
@@ -53,7 +54,7 @@ function drawBugun() {
       <div class="card"><h3>Sıradaki seanslar</h3><table><caption class="sr">Önümüzdeki 4 saatin seansları</caption><tbody>${up.map(x => `<tr class="${x.closed ? "past" : ""}"><td style="width:64px"><b>${x.t}</b></td><td>${esc(x.h.name)}</td><td>${x.f ? esc(x.f.name) + (x.f.age ? ` <b>${esc(x.f.age)}</b>` : "") : `<span class="small">film yok</span>`}</td><td style="width:90px">${x.oc}/${x.tot}</td><td style="width:26%">${bar(x.oc, x.tot)}</td></tr>`).join("") || `<tr><td class="small">Önümüzdeki 4 saatte seans yok</td></tr>`}</tbody></table></div>
     </div>`;
   $("#bg_cf").onclick = closeDialog; $("#bg_s").onclick = () => go("satis"); if ($("#bg_bd")) $("#bg_bd").onclick = openBoard;
-  bind("[data-ag]", "onclick", e => { const g = e.dataset.ag; if (g === "kapanis") return closeDialog(); go("ayar"); ATAB = g; drawSet(); });
+  bind("[data-ag]", "onclick", e => { const g = e.dataset.ag; if (g === "kapanis") return closeDialog(); if (g === "geri") return go("geri"); go("ayar"); ATAB = g; drawSet(); });
 }
 
 /* ---------- seans panosu: lobideki ikinci ekranda bugünün filmleri ve seansları ---------- */

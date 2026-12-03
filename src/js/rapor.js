@@ -162,10 +162,11 @@ function repDaily(d) {
     + (Object.keys(closeSum(d).pays).length && !rfLab() ? `<h2>Ödeme tipleri (kasa)</h2>${tbl(["Ödeme", "Satış", "İade", "Net"], closeSum(d).pays.map(p => [p.name, money(p.sold), money(p.ref), money(p.net)]), [1, 2, 3])}` : "")
     + (m.refunds.length ? `<h2>İadeler</h2>${tbl(["Saat", "Salon", "Seans", "Koltuklar", "Tutar", "Neden"], m.refunds.map(s => [new Date(s.refundedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.seats.join(" "), money(s.total), s.refundReason || ""]), [4])}` : "")
     + `<div class="two"><div><h2>Verilen davetiyeler</h2>${tbl(["No", "Kim adına", "Kişi", "Neden"], m.inv.made.map(t => [t.no, t.name, t.persons, t.reason || ""]), [2])}</div><div><h2>Kullanılan davetiyeler</h2>${tbl(["Kod", "Kişi", "Salon / seans"], m.inv.uses.map(u => [u.t.code, u.n, [u.hall, u.time].filter(Boolean).join(" ") || "fişsiz"]), [1])}</div></div>`
+    + fbRepHTML(d, d)
     + (note ? `<h2>Günün notu</h2><div style="white-space:pre-line">${esc(note)}</div>` : "")
     + `<div class="sig"><div>Teslim eden (ad, imza)</div><div>Teslim alan (ad, imza)</div></div>`;
   const sheets = [{ name: "Özet", title: `Günlük kapanış ${dd(d)}`, head: ["Ölçü", "Değer"], widths: [24, 20], rows: [["Ciro", m.ciro], ["Bilet", m.bilet], ["Fiş", m.fis], ["İade adedi", m.refunds.length], ["İade tutarı", m.refundSum], ["Ortalama doluluk %", m.doluluk == null ? "" : Math.round(m.doluluk * 100)], ["Davetiyeyle giren", m.inv.usedP], ...typeRows(m).map(r => [r[0] + " (adet)", r[1]])] },
-    ...panoSheets(m, { lab: "Gün", a: d, b: d }).slice(1), ...salesSheets(SALES().filter(s => s.bday === d && (!RF.hall || s.hallId === RF.hall) && (!RF.film || (s.film || "") === RF.film))).slice(0, 1)];
+    ...panoSheets(m, { lab: "Gün", a: d, b: d }).slice(1), ...salesSheets(SALES().filter(s => s.bday === d && (!RF.hall || s.hallId === RF.hall) && (!RF.film || (s.film || "") === RF.film))).slice(0, 1), ...(fbCount(d, d).n ? [fbSheet(fbCount(d, d).list)] : [])];
   return { name: `Günlük kapanış · ${dd(d)}`, title: `Gunluk_Kapanis_${d}`, html: repDoc("Günlük kapanış " + dd(d), body), sheets };
 }
 function repMonth(ym) {
@@ -181,7 +182,7 @@ function repMonth(ym) {
     + `<h2>Günlere göre</h2>${tbl(["Gün", "Fiş", "Bilet", "Ciro"], days.map(d => [new Date(d + "T12:00").toLocaleDateString("tr-TR", { weekday: "short", day: "numeric", month: "long" }), m.byDay[d].fis, m.byDay[d].bilet, money(m.byDay[d].ciro)]), [1, 2, 3])}`
     + `<h2>Davetiyeler</h2>${tbl(["Neden", "Davetiye", "Kişi"], Object.entries(reasons).sort((x, y) => y[1][0] - x[1][0]).map(([k, v]) => [k, v[0], v[1]]), [1, 2])}`;
   const sheets = [...panoSheets(m, { lab: name, a, b }), { name: "Günler", head: ["Gün", "Fiş", "Bilet", "Ciro"], widths: [14, 8, 8, 12], rows: days.map(d => [dd(d), m.byDay[d].fis, m.byDay[d].bilet, m.byDay[d].ciro]) }];
-  return { name: `Aylık özet · ${name}`, title: `Aylik_Ozet_${ym}`, html: repDoc("Aylık özet " + name, body), sheets };
+  return { name: `Aylık özet · ${name}`, title: `Aylik_Ozet_${ym}`, html: repDoc("Aylık özet " + name, body + fbRepHTML(a, b)), sheets: [...sheets, ...(fbCount(a, b).n ? [fbSheet(fbCount(a, b).list)] : [])] };
 }
 function chg(c, p) { if (!p) return c ? "yeni" : "—"; const d = Math.round((c - p) / p * 100); return (d > 0 ? "+" : "") + d + "%"; }
 function repInvites(a, b) {
@@ -218,13 +219,14 @@ function drawHazir() {
     ${card("ay", "Aylık özet", "Ayın cirosu, geçen ayla karşılaştırma, bilet türleri, salon performansı, filmler, günler ve davetiye nedenleri.", `<span>Ay</span><input type="month" id="rh_m" value="${ym}" style="max-width:170px;flex:none">`)}
     ${card("dav", "Davetiye kullanımı", "Verilen ve kullanılan davetiyeler, kullanım oranı, nedenler, iptal ve süresi dolanlar, tam liste.", `<span>Başlangıç</span><input type="date" id="rh_a" value="${ym}-01" style="max-width:170px;flex:none"><span>Bitiş</span><input type="date" id="rh_b" value="${t}" style="max-width:170px;flex:none">`)}
     ${card("iade", "İade ve değişim", "İadeler nedenlerine göre (tam / kısmi / seans iadesi), değişimler ve fiyat farkları, ödeme tipleri.", `<span>Başlangıç</span><input type="date" id="rh_ia" value="${ym}-01" style="max-width:170px;flex:none"><span>Bitiş</span><input type="date" id="rh_ib" value="${t}" style="max-width:170px;flex:none">`)}</div>
+    ${mod("geri") ? card("geri", "Şikayet ve tavsiye", "Haftalık / aylık şikayet, tavsiye ve teşekkür kayıtları; konulara göre dağılım, açık kalanlar, çözümler.", `<span>Başlangıç</span><input type="date" id="rh_ga" value="${addDays(t, -((dow(t) + 6) % 7))}" style="max-width:170px;flex:none"><span>Bitiş</span><input type="date" id="rh_gb" value="${t}" style="max-width:170px;flex:none">`) : ""}
     <div class="inl pf" style="margin-top:12px"><span class="small">Filtre (günlük, aylık, iade raporları):</span><select id="rf_h" aria-label="Salon filtresi"><option value="">Tüm salonlar</option>${ST().halls.map(h => `<option value="${h.id}" ${RF.hall === h.id ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select>
       <select id="rf_f" aria-label="Film filtresi" style="max-width:340px"><option value="">Tüm filmler</option>${[...new Set([...SALES().filter(s => s.bday >= addDays(t, -62)).map(s => s.film || ""), ...ST().films.map(f => filmLabel(f))])].filter(Boolean).sort((x, y) => x.localeCompare(y, "tr")).map(f => `<option ${RF.film === f ? "selected" : ""}>${esc(f)}</option>`).join("")}</select></div>
     <div class="hint">PDF, Excel ve CSV dosyaları masaüstüne kaydedilir. "Yazdır" Windows yazdırma penceresini açar (A4 yazıcıyı seçin). Filtre seçilirse rapor başlığında yazar.</div>`;
   $("#rf_h").onchange = e => { RF.hall = e.target.value; }; $("#rf_f").onchange = e => { RF.film = e.target.value; };
   bind("[data-rp]", "onclick", async e => {
     const id = e.dataset.rp, o = e.dataset.o;
-    const R = id === "gun" ? repDaily($("#rh_d").value || t) : id === "ay" ? repMonth($("#rh_m").value || ym) : id === "iade" ? repRefunds($("#rh_ia").value || ym + "-01", $("#rh_ib").value || t) : repInvites($("#rh_a").value || ym + "-01", $("#rh_b").value || t);
+    const R = id === "geri" ? repFeedback($("#rh_ga").value || t, $("#rh_gb").value || t) : id === "gun" ? repDaily($("#rh_d").value || t) : id === "ay" ? repMonth($("#rh_m").value || ym) : id === "iade" ? repRefunds($("#rh_ia").value || ym + "-01", $("#rh_ib").value || t) : repInvites($("#rh_a").value || ym + "-01", $("#rh_b").value || t);
     if (o === "pdf") { const r = await window.db.savePdf(R.html, R.title); toast(r.ok ? "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop() : "PDF oluşturulamadı: " + (r.err || ""), 5000); }
     else if (o === "print") { const r = await window.db.printHtml(R.html, { a4: true, landscape: false, silent: false }); if (r && !r.ok && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err); }
     else if (o === "xlsx") { const r = await window.db.exportXlsx(R.sheets, R.title); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); }

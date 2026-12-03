@@ -26,7 +26,7 @@ Her sürümde iki dosya yayınlanır: tam paket (`Sinema_Bilet_v…_Windows.zip`
 
 Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
-## Özellikler (v4.3)
+## Özellikler (v5.0)
 
 | Alan | Neler var |
 |---|---|
@@ -47,6 +47,10 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Gişe (v4.3) | Bugün ekranı ve uyarılar; ileri tarihli satış; satış kapanışı; yaş sınırı uyarısı; yan yana boş koltuk bulma; ödeme tipi (nakit / kart / havale); bilet değiştirme (fark hesabı); kısmi iade, seans iadesi, davetiye hakkını geri verme; kapanış fişi (gün / vardiya); fiş numarası, gelişmiş arama, sayfalama |
 | Program ve anons (v4.3) | Reklam + fragman süresi, çakışma kontrolü, program şablonları, programı / salon yerleşimini kopyalama; ek anonslar, film başlangıcına göre anons, ses testi; ikinci ekranda seans panosu |
 | Güvenilirlik (v4.3) | Kayıt yazılamazsa uyarı, yedek sağlığı, yedek doğrulama, geri yükleme önizlemesi, açılışta veri kontrolü, denetim kaydı (önce → sonra, bilgisayar), destek paketi; yazıcı profilleri, yazdırma hatasında tekrar dene; fişte görünecekler, İngilizce satır; dokunmatik mod; modüller; CSV |
+| Bilet (v5) | Bilet doğrulama: 7-8 haneli numarada günün 4 haneli kodu (anahtardan otomatik ya da elle), üst çubukta gün kodu, numara kontrolü; metin odaklı bilet teması (öğe, hiza, boyut, koltuk yazımı, yazı tipi, süs barkod) |
+| Şikayet ve görev (v5) | Şikayet / tavsiye / teşekkür kayıtları (Bugün, kapanış fişi, raporlar); görev listesi 1-2-3 hafta / 1-2-3 ay, iş yükü ve yüke göre adil dağıtım |
+| Tabela (v5) | Uyarı, bilgilendirme, yön ve yasak tabelaları: hazır metinler, piktogramlar, renk, çerçeve; A4 / A3, 2 × A4 / 4 × A4 bölme; PDF, PNG, JPG, Word |
+| Ekran içerikleri (v5) | Televizyon ve monitörler için film videosu ve afişi: dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (H.264, ek program olmadan), PNG, JPG; döndürülmüş dosya; canlı ekran; program aktarma; sistem testi |
 | Görünüm | Üç tema: Sade (varsayılan), Klasik (v2/v3 kırmızı-siyah, emojili), Gece (koyu) |
 
 ## Proje yapısı
@@ -110,8 +114,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v4.3.0
-git push origin v4.3.0
+git tag v5.0.0
+git push origin v5.0.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -123,6 +127,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.0.0:** Bilet doğrulama kodu, metin odaklı bilet teması, şikayet ve tavsiye kayıtları, görev listesinde iş yükü ve 1-3 ay, tabela stüdyosu (PDF / PNG / JPG / Word, A4 bölme), ekran içerikleri (MP4 / PNG / JPG video ve afiş, canlı ekran, program aktarma, sistem testi), uygulama içi "Nasıl kullanılır".
 - **v4.3.0:** Gişe operasyonları (ileri tarihli satış, satış kapanışı, yaş uyarısı, yan yana koltuk, ödeme tipi, bilet değiştirme, kısmi / seans iadesi, kapanış fişi, fiş no ve arama), Bugün ekranı, ısı haritası ve iade raporu, CSV, program şablonları ve çakışma kontrolü, ek anonslar, seans panosu, yedek sağlığı ve doğrulama, açılış veri kontrolü, denetim kaydı, destek paketi, yazıcı profilleri, fiş şablonu, dokunmatik mod, modüller.
 - **v4.2.2:** Ayarlar → Fiş & Mola'da düzenlenebilir replik havuzu (ara, ekle, sil, varsayılana dön); üst menüde yer oldukça bütün sekmeler, "Diğer" yalnızca sığmadığında.
 - **v4.2.1:** Koltuk fişinin altında rastgele kısa film repliği (100 replik, ayardan kapatılabilir); ilk açılış ekranındaki yeniden boyutlama hatası düzeltildi; zip'te `KURULUM.txt`.

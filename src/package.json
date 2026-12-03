@@ -1,19 +1,19 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "4.3.0",
+ "version": "5.0.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "Bugün ekranı: günün cirosu, kasası, sıradaki seanslar ve uyarılar (yedek, kayıt, fiyat değişikliği, kapanış fişi)",
-  "Satış: ileri tarihli satış, satış kapanışı (seans başladıktan X dk sonra), yaş sınırı uyarısı, yan yana boş koltuk bulma, ödeme tipi (nakit / kart / havale), önizlemede başka replik",
-  "Satış Kayıt: fiş no, gelişmiş arama, tarih aralığı, sayfalama; kısmi iade (tek koltuk), seans iadesi, davetiye hakkını geri verme, bilet değiştirme (seans / koltuk, fark hesabı), kapanış fişi",
-  "Raporlar: ısı haritası (gün × saat), koltuk tiplerine göre gelir, iade ve değişim raporu, CSV, filtre her raporda; arşivden yıllık rapor ve geri alma",
-  "Program: reklam + fragman süresi (fişte film başlangıcı), çakışma kontrolü, program şablonları, programı başka salona kopyalama; salon yerleşimini başka salondan alma",
-  "Anons: ek anonslar (ör. 15 dk kala, ortak ses), film başlangıcına göre anons, ses cihazı testi; ikinci ekranda seans panosu",
-  "Güvenlik: kayıt yazılamazsa kırmızı uyarı, yedek sağlığı, yedek doğrulama ve geri yükleme önizlemesi, açılışta veri kontrolü, denetim kaydı (önce → sonra, bilgisayar), destek paketi",
-  "Yazıcı profilleri ve yazdırma hatasında Tekrar dene; fişte görünecekleri seçme, İngilizce satır; dokunmatik mod; modülleri aç / kapa"
+  "Bilet doğrulama: 7-8 haneli numaranın içinde günün 4 haneli kodu (anahtardan otomatik ya da elle); üst çubukta gün kodu; numara kontrolü",
+  "Metin bilet teması: öğe seçimi, hiza ve boyut, koltuk yazımı, yazı tipi, süs barkod; satış ekranında Görsel / Metin bilet seçimi",
+  "Şikayet ve tavsiye kayıtları: Bugün ekranında, kapanış fişinde, günlük / aylık raporda ve hazır raporda (haftalık / aylık)",
+  "Görev listesi: 1-2-3 hafta ve 1-2-3 ay; görev iş yükü (hafif / orta / ağır) ve yüke göre adil dağıtım, yük puanı",
+  "Tabela stüdyosu: bilgilendirme, yön, uyarı, yasak, duyuru şablonları; hazır metinler, piktogram ve emoji, renk, çerçeve; A4 / A3, 2 × A4 ve 4 × A4 bölme; PDF, PNG, JPG, Word",
+  "Ekran içerikleri: dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (uyumlu / eski TV), PNG, JPG; döndürülmüş dosya; fragman sesi; canlı ekran; sistem testi",
+  "Program aktarma (gişe → ofis bilgisayarı); afiş ve fragmanlar Medya klasöründe (yedeğe girmez); siyah bant kırpma ve düşük çözünürlük uyarısı",
+  "Hakkında → Nasıl kullanılır: her alan için madde madde yardım"
  ]
 }

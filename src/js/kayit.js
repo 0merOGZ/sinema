@@ -145,6 +145,7 @@ function closeHTML(c) {
 ${c.pays.length ? `<div class="sec">ÖDEME</div>${c.pays.map(p => L(p.name, p.ref ? `${money(p.sold)} − ${money(p.ref)} = ${money(p.net)}` : money(p.net))).join("")}` : ""}
 <div class="sec">İADE VE DEĞİŞİM</div>${L("İade", c.refN)}${L("Değişim", c.exN)}${L("İade toplamı", money(c.refSum))}${c.exch ? L("Değişim farkı", money(c.exchDiff)) : ""}
 ${L("NET KASA", money(c.net), "big")}
+${typeof fbCount === "function" && fbCount(c.day, c.day).n ? (() => { const f = fbCount(c.day, c.day); return `<div class="sec">ŞİKAYET & TAVSİYE</div>${L("Şikayet", f.sikayet)}${L("Tavsiye / teşekkür", f.tavsiye + f.tesekkur)}${L("Açık kalan", f.acik)}`; })() : ""}
 ${c.adv ? `<div class="sec">İLERİ TARİHLİ</div>${L("Sonraki günlere satış", `${c.adv} fiş · ${money(c.advSum)}`)}` : ""}
 <div class="mt">Basım: ${dt(new Date().toISOString())}${D.meta.host ? " · " + esc(D.meta.host) : ""}</div>
 <div class="sg"><div>Teslim eden</div><div>Teslim alan</div></div></div>`;
