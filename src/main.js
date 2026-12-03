@@ -452,6 +452,7 @@ app.whenReady().then(() => {
     const dst = path.join(ANONS, key + ext); fs.copyFileSync(r.filePaths[0], dst); return { name: path.basename(r.filePaths[0]), url: fileURL(dst) + "?" + Date.now() }; });
   ipcMain.handle("anonsUrl", (_e, key) => { const f = fs.existsSync(ANONS) && fs.readdirSync(ANONS).find(x => x.startsWith(key + ".")); return f ? fileURL(path.join(ANONS, f)) : null; });
   ipcMain.handle("openExternal", (_e, u) => { if (/^https:\/\/[^\s]+$/i.test(String(u))) { shell.openExternal(u); return true; } return false; });
+  ipcMain.handle("setZoom", (_e, f) => { const z = Math.max(.8, Math.min(1.4, +f || 1)); if (win && !win.isDestroyed()) win.webContents.setZoomFactor(z); return z; });
   ipcMain.handle("appInfo", () => ({ version: APP_VERSION, electron: process.versions.electron, chrome: process.versions.chrome, arch: process.arch, os: os.release(), cpu: (os.cpus()[0] || {}).model || "", cores: os.cpus().length, mem: Math.round(os.totalmem() / 1073741824) }));
   ipcMain.handle("checkUpdate", () => checkUpdate());
   /* hata günlüğü */

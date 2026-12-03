@@ -149,7 +149,7 @@ app.whenReady().then(async () => {
   await step("ayar_yedek_tasi", `(async () => { ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 400)); document.getElementById("dt_x").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#dt_x)", pad: 6 });
   // temalar: aynı satış ekranı üç görünümde
   const satisAyni = `go("satis"); S.hall = ST().halls[0].id; S.time = seansList(S.hall)[3].t; S.sel = new Set(["E9", "E10", "E11"]); resetCounts(); S.counts.tam = 2; S.counts.ogr = 1; S.firstManual = true; drawAll();`;
-  for (const t of ["klasik", "gece"]) await step("tema_" + t, `applyTheme("${t}"); ${satisAyni}`);
+  for (const t of ["klasik", "gece", "kurumsal"]) await step("tema_" + t, `applyTheme("${t}"); ${satisAyni}`);
   await js(`applyTheme("sade")`);
   await step("hakkinda", `showAbout()`);
   await js(`closeModal()`);

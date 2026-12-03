@@ -29,7 +29,7 @@ function yukle(scripts, extra = {}) {
 
 /** core.js ile birlikte, varsayılan ayarlarla doldurulmuş D */
 function cekirdek(more = []) {
-  const ev = yukle(["defaults.js", "mantik/tarih.js", "mantik/koltuk.js", "mantik/gorev.js", "mantik/vizyon.js", "mantik/satis.js", "mantik/denetim.js", "mantik/dogrulama.js", "mantik/mp4.js", "js/core.js", "js/replikler.js", ...more]);
+  const ev = yukle(["defaults.js", "mantik/tarih.js", "mantik/koltuk.js", "mantik/gorev.js", "mantik/vizyon.js", "mantik/satis.js", "mantik/denetim.js", "mantik/dogrulama.js", "mantik/mp4.js", "mantik/hata.js", "js/core.js", "js/replikler.js", ...more]);
   ev(`D = { settings: null, sales: { sales: [], occupied: {} }, invites: { seq: 0, tickets: [] }, notes: {}, tasks: null, log: [], meta: {} }; normSettings();`);
   return ev;
 }

@@ -8,11 +8,11 @@ async function refreshHealth() {
 /** uyarılar: kırmızı olanlar satıştan önce de sorulur */
 function healthWarnings() {
   const w = [], H = HEALTH || {}, MB = 1048576;
-  if (SAVE_FAIL) w.push({ red: 1, t: `Kayıtlar yazılamıyor: ${SAVE_FAIL.err}. Belleğin takılı olduğunu kontrol edin; programı kapatmayın, belleği yeniden takıp "Tekrar kaydet" deyin.` });
+  if (SAVE_FAIL) w.push({ red: 1, t: `Kayıtlar yazılamıyor: ${errText(SAVE_FAIL.err, "kayit")}. Belleğin takılı olduğunu kontrol edin; programı kapatmayın, belleği yeniden takıp "Tekrar kaydet" deyin.` });
   if (H.dataOk === false) w.push({ red: 1, t: "Kayıt klasörüne ulaşılamıyor (bellek çıkarılmış olabilir)." });
   if (H.free != null && H.free < 200 * MB) w.push({ red: H.free < 50 * MB, t: `Kayıtların durduğu diskte az yer kaldı: ${Math.round(H.free / MB)} MB.` });
-  if (H.err) w.push({ t: `Son yedek alınamadı: ${H.err}` });
-  if (H.pcOn && H.pcErr) w.push({ t: `Bilgisayardaki saatlik yedek alınamadı: ${H.pcErr}. Ayarlar → Yedek & Veri.` });
+  if (H.err) w.push({ t: `Son yedek alınamadı: ${errText(H.err, "yedek")}` });
+  if (H.pcOn && H.pcErr) w.push({ t: `Bilgisayardaki saatlik yedek alınamadı: ${errText(H.pcErr, "yedek")}. Ayarlar → Yedek & Veri.` });
   if (H.lastOk && Date.now() - new Date(H.lastOk) > 26 * 3600e3 && SALES().length) w.push({ t: `Son başarılı yedek ${dt(H.lastOk)}. Ayarlar → Yedek & Veri → Şimdi yedekle.` });
   return w;
 }

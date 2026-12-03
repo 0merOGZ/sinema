@@ -244,7 +244,7 @@ async function ePackImport() {
   toast(`${(P.films || []).length} film, ${n} filmin afiş / fragmanı alındı${r.missing.length ? ` · ${r.missing.length} dosya pakette yok` : ""}`, 6000); drawEkran();
 }
 async function eChoose(k, kind) {
-  const r = await window.db.mediaChoose(kind, k.replace(/[^a-z0-9ğüşıöç]+/gi, "_").slice(0, 40) || "film"); if (!r) return; if (!r.ok) return toast("Dosya alınamadı: " + r.err, 5000);
+  const r = await window.db.mediaChoose(kind, k.replace(/[^a-z0-9ğüşıöç]+/gi, "_").slice(0, 40) || "film"); if (!r) return; if (!r.ok) return toast("Dosya alınamadı: " + errText(r.err, "disa"), 6000);
   const M = E_MEDIA(), m = M[k] = M[k] || {}; m[kind] = { name: r.name, size: r.size, orig: r.orig };
   if (kind === "poster") { delete m.pinfo; const im = await new Promise(res => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => res(i); i.onerror = () => res(null); i.src = medyaURL(m.poster); }); if (im) m.pinfo = { w: im.naturalWidth, h: im.naturalHeight }; else toast("Bu görsel açılamadı; PNG, JPG ya da WEBP olmalı.", 6000); }
   if (kind === "trailer") { toast("Fragman inceleniyor (çözünürlük, siyah bant)…", 4000); const d = await EM.detectBars(medyaURL(m.trailer));
@@ -372,7 +372,7 @@ async function eProduce(cfgs) {
     logAct("ekran", `${files.length} dosya üretildi: ${files.map(f => f.split(/[\\/]/).pop()).join(", ")}`);
     if (box) box.innerHTML = `<div class="small ok" style="margin-top:6px" role="status">${files.length} dosya kaydedildi: ${esc(files.map(f => f.split(/[\\/]/).pop()).join(", "))}</div>`;
     toast("Hazır: " + files[files.length - 1].split(/[\\/]/).pop(), 5000);
-  } catch (e) { if (box) box.innerHTML = `<div class="small warn" style="margin-top:6px" role="alert">${esc(e.message || String(e))}</div>`; if (!cancel.on) { toast("Üretilemedi: " + (e.message || e), 6000); try { window.db.logError("ekran", e.stack || String(e)); } catch (x) {} } }
+  } catch (e) { if (box) box.innerHTML = `<div class="small warn" style="margin-top:6px" role="alert">${esc(errText(e, "video"))}</div>`; if (!cancel.on) { toast("Üretilemedi: " + errText(e, "video"), 8000); try { window.db.logError("ekran", e.stack || String(e)); } catch (x) {} } }
   finally { EBUSY = false; }
 }
 /** canlı ekran: PC'ye bağlı ikinci monitörde video üretmeden oynatır; saatler dakikada bir yenilenir */

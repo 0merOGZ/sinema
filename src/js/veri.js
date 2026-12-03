@@ -30,7 +30,7 @@ async function doImport(src) {
   if (D && D.settings) await flushAll();
   toast("Kayıtlar aktarılıyor…", 8000);
   const r = await window.db.importData(src.kind, src.dir);
-  if (!r || !r.ok) { toast("Aktarılamadı: " + ((r && r.err) || "bilinmeyen hata"), 6000); return false; }
+  if (!r || !r.ok) { toast("Aktarılamadı: " + errText((r && r.err) || "bilinmeyen hata", "kayit"), 6000); return false; }
   lockModal(false); closeModal(); setTimeout(() => location.reload(), 200); return true;
 }
 
@@ -60,7 +60,7 @@ function startChooser(sources) {
 async function exportDataUI() {
   await flushAll(); await window.db.backupNow();
   const r = await window.db.exportData(); if (!r) return;
-  if (r.ok) { toast("Kayıtlar kaydedildi: " + r.path, 6000); logAct("dışa aktarma", `Tüm kayıtlar kaydedildi: ${r.path}`); } else toast("Kaydedilemedi: " + r.err, 6000);
+  if (r.ok) { toast("Kayıtlar kaydedildi: " + r.path, 6000); logAct("dışa aktarma", `Tüm kayıtlar kaydedildi: ${r.path}`); } else toast("Kaydedilemedi: " + errText(r.err, "disa"), 6000);
 }
 async function importDataUI() {
   const s = await window.db.pickDataDir(); if (!s) return; if (s.err) return toast(s.err, 6000);

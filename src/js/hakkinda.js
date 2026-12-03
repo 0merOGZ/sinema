@@ -20,7 +20,7 @@ async function showAbout() {
   $("#ab_up").onclick = async () => {
     const out = $("#ab_upr"); out.textContent = "Kontrol ediliyor…";
     const r = await window.db.checkUpdate();
-    if (!r.ok) { out.innerHTML = `${esc(r.err || "Kontrol edilemedi")}. <a class="lnk" id="ab_rel">Sürümler sayfası</a>`; }
+    if (!r.ok) { out.innerHTML = `${esc(errText(r.err || "Kontrol edilemedi", "guncel"))}. <a class="lnk" id="ab_rel">Sürümler sayfası</a>`; }
     else if (r.none) { out.innerHTML = `Henüz yayınlanmış sürüm yok. <a class="lnk" id="ab_rel">Sürümler sayfası</a>`; }
     else if (r.newer) { out.innerHTML = `<b>Yeni sürüm var: ${esc(r.latest)}</b> (sizdeki ${esc(r.current)}). <a class="lnk" id="ab_go">Ayarlar → Güncelleme'den indir ve kur</a>`; }
     else { out.textContent = `Güncelsiniz (sürüm ${r.current}).`; }

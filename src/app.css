@@ -651,3 +651,51 @@ body.t-gece .ekw li{background:var(--s2)}body.t-gece .ekw li.warn{background:#3a
 .gl td.cell.done{background:#eef7ee}.gl td.cell .okt{color:#2e7d32;margin-left:4px;display:inline-flex;vertical-align:middle}.gl td.cell .okt .svgi{width:16px;height:16px}
 body.t-gece .cklist .ck.ck-warn{background:#2b2418}body.t-gece .gl td.cell.done{background:#1d2a1e}
 .inv td{vertical-align:top}.inv td:nth-child(-n+3){white-space:nowrap}.inv td:nth-child(5){min-width:220px}
+/* v5.2 dokunmatik mod: pencerelerdeki düğmeler ve alanlar da büyür */
+body.touch .modal .btn,body.touch .modal button{min-height:50px;font-size:15px}
+body.touch .modal input,body.touch .modal select{min-height:46px;font-size:16px}
+body.touch input[type=checkbox],body.touch input[type=radio]{width:26px;height:26px}
+body.touch .mh .btn.sm{min-height:46px;padding:0 16px}
+body.touch .cklist .ck{padding:12px 14px}
+/* v5.2 görünür odak: seçim kutuları ve açılır listeler */
+select:focus-visible,input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* v5.2 dar ekran: satış ekranı alt alta, tablo ve pencereler sığar */
+@media (max-width:1050px){#satis{flex-wrap:wrap;overflow:auto}.colL,.colR{width:calc(50% - 8px)!important;order:2}.colM{order:1;flex-basis:100%;min-height:62vh}
+  .modal .box{max-width:98vw;padding:14px}.det{grid-template-columns:1fr!important}.row2{flex-wrap:wrap}}
+/* ===== v5.2 tasarım değişkenleri (token) ve dört uyarı tipi =====
+   --acc vurgu · --r-* köşe · --fs-* yazı · --sp-* boşluk · uyarılar: bilgi (info) / başarı (ok) / uyarı (warn) / hata (err) */
+:root{--acc:#141414;--acc-ink:#fff;--info:#1d4ed8;--r-sm:6px;--r:10px;--r-lg:14px;--fs-s:13px;--fs:15px;--fs-l:17px;--sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px}
+.banner.k-info{background:#eaf1fd;border-color:var(--info);color:#163a8a}
+.banner.k-ok{background:#eef7f0;border-color:var(--green);color:#0f5a27}
+.banner.k-warn{background:#fff6e5;border-color:var(--amber);color:#7a4d00}
+.banner.k-err{background:#fdecee;border-color:var(--red);color:#8d0b20}
+.banner[class*="k-"]{display:flex;gap:var(--sp-2);align-items:flex-start}.banner[class*="k-"]>.icx{flex:none;margin-top:1px}
+body.t-gece .banner.k-info{background:#132240;border-color:#4a78d8;color:#b9cdf5}body.t-gece .banner.k-ok{background:#12301d;color:#a9e2bb}
+body.t-gece .banner.k-warn{background:#3a2e12;color:#f3d08b}body.t-gece .banner.k-err{background:#3a1218;color:#ffb3bf}
+
+/* ===== v5.2 Kurumsal tema: açık başlık, gri-lacivert, tek vurgu rengi (marka rengi seçilebilir), az süs ===== */
+body.t-kurumsal{--ink:#1f2933;--mute:#5f6b7a;--line:#d9dee5;--bg:#eef1f4;--acc:var(--brand-acc,#1f4e79);--r:6px;--r-lg:8px;font-weight:400}
+body.t-kurumsal header{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 1px 2px rgba(16,24,40,.05)}
+body.t-kurumsal header img,body.t-kurumsal header .hlogo img{filter:none}
+body.t-kurumsal header .sub,body.t-kurumsal header .day{color:var(--mute)}
+body.t-kurumsal header .ttl{font-weight:700;letter-spacing:.5px}
+body.t-kurumsal nav button{color:#4a5563;border-bottom-width:3px}
+body.t-kurumsal nav button:hover{color:var(--ink)}
+body.t-kurumsal nav button.on{color:var(--acc);border-bottom-color:var(--acc)}
+body.t-kurumsal nav .sep{background:var(--line)}
+body.t-kurumsal .vcode{border-color:var(--line)}body.t-kurumsal .vcode span{color:var(--mute)}body.t-kurumsal .vcode b{color:var(--ink)}
+body.t-kurumsal header.navc .navmore{background:#fff;border-color:var(--line);box-shadow:0 8px 24px rgba(16,24,40,.12)}
+body.t-kurumsal header.navc .navmore button:hover,body.t-kurumsal header.navc .navmore button.on{background:#f1f4f8}
+body.t-kurumsal header.navc .navmore button.on{border-left-color:var(--acc)}
+body.t-kurumsal :is(.seg,.salons,.times,.films,.dayb,.modes,.subnav,.chips.tog,.hlist,.tools,.allt,.sdays,#payseg,.qgrid) button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+body.t-kurumsal :is(.seg,.salons,.dayb) button.on small{color:rgba(255,255,255,.75)}
+body.t-kurumsal .btn.dark{background:var(--acc);border-color:var(--acc)}
+body.t-kurumsal .seat.sel,body.t-kurumsal .legend i.lg-sel{background:var(--acc);border-color:var(--acc)}
+body.t-kurumsal :is(.card,.sbox,.mapwrap,.kpi,.modal .box,table){border-radius:var(--r-lg);box-shadow:none}
+body.t-kurumsal :is(.btn,button,input,select,textarea){border-radius:var(--r)}
+body.t-kurumsal .lbl{color:var(--mute);letter-spacing:.08em}
+body.t-kurumsal .banner{border-width:1px;border-left-width:4px;font-weight:500}
+.sw-kurumsal i:nth-child(1){background:#fff;box-shadow:inset 0 0 0 1px #d9dee5}.sw-kurumsal i:nth-child(2){background:#eef1f4}.sw-kurumsal i:nth-child(3){background:var(--brand-acc,#1f4e79)}.sw-kurumsal i:nth-child(4){background:#1f2933}
+.themes{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1150px}
+.thc{align-items:stretch}.thc .sw{width:100%}
+input[type=color]{width:60px;height:38px;padding:3px;cursor:pointer;flex:none}

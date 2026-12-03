@@ -51,7 +51,7 @@ function closeDialog(o = {}) {
       fb.length ? `<button class="btn sm" id="ck_fb">Şikayetlere git</button>` : ""));
     if (tasks.length) items.push(row(tOpen ? "warn" : "ok", "Günün görevleri", tOpen ? `${tasks.length} görevden ${tOpen} tanesi yapıldı olarak işaretlenmedi.` : `${tasks.length} görevin hepsi yapıldı.`, "",
       `<div class="cktk">${tasks.map(x => `<label><input type="checkbox" data-ckt="${esc(x.t.id)}" ${x.done ? "checked" : ""}> <b>${esc(x.t.name)}</b> <span class="small">${esc(x.ids.map(sName).join(", ") || "atanmadı")}</span></label>`).join("")}</div>`));
-    items.push(row(H.err || bkOld || (pc.on && pc.err) ? "warn" : "ok", "Yedek", `Son yedek: <b>${H.lastOk ? dt(H.lastOk) : "yok"}</b>${H.err ? ` · <b class="redt">hata: ${esc(H.err)}</b>` : ""} · bilgisayar içi yedek: ${pc.on ? (pc.err ? `<b class="redt">${esc(pc.err)}</b>` : pc.last ? dt(pc.last) : "henüz yok") : "kapalı"}`,
+    items.push(row(H.err || bkOld || (pc.on && pc.err) ? "warn" : "ok", "Yedek", `Son yedek: <b>${H.lastOk ? dt(H.lastOk) : "yok"}</b>${H.err ? ` · <b class="redt">hata: ${esc(errText(H.err, "yedek"))}</b>` : ""} · bilgisayar içi yedek: ${pc.on ? (pc.err ? `<b class="redt">${esc(errText(pc.err, "yedek"))}</b>` : pc.last ? dt(pc.last) : "henüz yok") : "kapalı"}`,
       `<button class="btn sm" id="ck_bk">${ic("shield")}Şimdi yedekle</button>`));
     items.push(row(k == null ? "info" : Math.abs(k - exp) < .005 ? "ok" : "warn", "Kasa sayımı <span class=\"small\">(isteğe bağlı)</span>",
       `Beklenen ${payOn() ? "nakit" : "kasa"}: <b>${money(exp)}</b>${k == null ? "" : ` · sayılan <b>${money(k)}</b> · fark <b class="${Math.abs(k - exp) < .005 ? "" : "redt"}">${moneySigned(k - exp)}</b>`}`,
@@ -86,11 +86,11 @@ function closeDialog(o = {}) {
     $("#cf_p").onclick = async () => { const c = withKasa(), P = ST().print;
       const r = await window.db.printHtml(printDocHTML(closeHTML(c)), { silent: P.silent, deviceName: P.printer || undefined, widthMm: tW() });
       if (r && r.ok) { toast("Kapanış fişi yazdırıldı"); record("fiş yazdırıldı", c); }
-      else if (r && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err, 5000); };
+      else if (r && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + errText(r.err, "yazdir"), 5000); };
     $("#cf_s").onclick = async () => { const c = withKasa(), keep = { ...RF }; RF = { hall: "", film: "" }; let R; try { R = repDaily(d); } finally { RF = keep; }
       const ck = closeCheckHTML(c), html = /<\/body>/i.test(R.html) ? R.html.replace(/<\/body>/i, ck + "</body>") : R.html + ck, nm = `${R.title}${from || to ? `_${(from || "").replace(":", "")}-${(to || "").replace(":", "")}` : ""}`;
       const a = await window.db.savePdf(html, nm), b = await window.db.exportXlsx([...R.sheets, closeCheckSheet(c)], nm);
-      if (a.ok || b.ok) { toast(`Masaüstüne kaydedildi: ${[a.ok ? "PDF" : "", b.ok ? "Excel" : ""].filter(Boolean).join(" + ")}`, 5000); record("rapor kaydedildi", c); } else toast("Rapor kaydedilemedi: " + (a.err || b.err || ""), 6000); };
+      if (a.ok || b.ok) { toast(`Masaüstüne kaydedildi: ${[a.ok ? "PDF" : "", b.ok ? "Excel" : ""].filter(Boolean).join(" + ")}`, 5000); record("rapor kaydedildi", c); } else toast("Rapor kaydedilemedi: " + errText(a.err || b.err || "", "disa"), 8000); };
   };
   step1();
 }

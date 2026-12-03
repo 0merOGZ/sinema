@@ -227,8 +227,8 @@ function drawHazir() {
   bind("[data-rp]", "onclick", async e => {
     const id = e.dataset.rp, o = e.dataset.o;
     const R = id === "geri" ? repFeedback($("#rh_ga").value || t, $("#rh_gb").value || t) : id === "gun" ? repDaily($("#rh_d").value || t) : id === "ay" ? repMonth($("#rh_m").value || ym) : id === "iade" ? repRefunds($("#rh_ia").value || ym + "-01", $("#rh_ib").value || t) : repInvites($("#rh_a").value || ym + "-01", $("#rh_b").value || t);
-    if (o === "pdf") { const r = await window.db.savePdf(R.html, R.title); toast(r.ok ? "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop() : "PDF oluşturulamadı: " + (r.err || ""), 5000); }
-    else if (o === "print") { const r = await window.db.printHtml(R.html, { a4: true, landscape: false, silent: false }); if (r && !r.ok && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err); }
+    if (o === "pdf") { const r = await window.db.savePdf(R.html, R.title); toast(r.ok ? "Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop() : "PDF oluşturulamadı: " + errText(r.err || "", "disa"), 5000); }
+    else if (o === "print") { const r = await window.db.printHtml(R.html, { a4: true, landscape: false, silent: false }); if (r && !r.ok && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + errText(r.err, "yazdir")); }
     else if (o === "xlsx") { const r = await window.db.exportXlsx(R.sheets, R.title); if (r.ok) toast("Masaüstüne kaydedildi: " + r.file.split(/[\\/]/).pop(), 4500); }
     else if (o === "csv") { const r = await window.db.exportCsv(R.sheets, R.title); if (r.ok) toast(`${r.n} CSV dosyası masaüstüne kaydedildi`, 4500); }
     else modal(`<div class="mh"><b>${esc(R.name)}</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><iframe class="rpv" sandbox="" srcdoc="${esc(R.html)}"></iframe>`, 900);

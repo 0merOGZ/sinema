@@ -67,7 +67,7 @@ window.addEventListener("unhandledrejection", e => { try { window.db.logError("a
   const fixes = MD.checkData(D, ymd); if (fixes.length) { try { await window.db.backupNow(); } catch (e) {} D.meta.fixes = fixes; }
   normSettings(); normSales(); normInvites(); normTasks();
   if (fixes.length) logAct("veri kontrolü", fixes.join(" · "));
-  applyTheme(ST().ui.theme); applyTouch();
+  applyTheme(ST().ui.theme); applyTouch(); applyTextScale();
   if (D.meta.migrated) logAct("aktarma", "Eski sürüm kayıtları (v2) aktarıldı");
   if (D.meta.imported && D.meta.imported.kind !== "v2") { logAct("aktarma", `Kayıtlar alındı: ${D.meta.imported.from}${fromVer && fromVer < DATA_VER ? ` (v${fromVer} → v${DATA_VER})` : ""}`); setTimeout(() => toast("Kayıtlar alındı ve bu sürüme uyarlandı", 5000), 300); }
   for (const r of D.meta.recovered || []) logAct("kurtarma", `${r.file} bozuktu; ${r.from ? r.from + " dosyasından geri yüklendi" : "boş olarak açıldı"}`);

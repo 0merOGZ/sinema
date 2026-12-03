@@ -146,14 +146,14 @@ function drawTabela() {
   if ($("#sg_new")) $("#sg_new").onclick = () => { SGSEL = null; SG = { ...SIGN_BASE() }; re(); };
   const label = () => (($("#sg_nm").value.trim() || sg.title.split("\n")[0] || "Tabela").replace(/\s+/g, "_")) + `_${sg.tile ? TILES[sg.tile][1].split(" (")[0].replace(/\s/g, "") : sg.size}_${sg.orient}`;
   const page = () => $("#sg_pv .sg").outerHTML;
-  $("#sg_pdf").onclick = async () => { const r = await window.db.signPdf(signDoc(page(), sg), label()); toast(r.ok ? "PDF masaüstüne kaydedildi" : "PDF oluşturulamadı: " + (r.err || ""), 4000); if (r.ok) logAct("tabela", `PDF: ${label()}`); };
+  $("#sg_pdf").onclick = async () => { const r = await window.db.signPdf(signDoc(page(), sg), label()); toast(r.ok ? "PDF masaüstüne kaydedildi" : "PDF oluşturulamadı: " + errText(r.err || "", "disa"), 4000); if (r.ok) logAct("tabela", `PDF: ${label()}`); };
   $("#sg_prt").onclick = async () => { const [W, H] = bigDims(sg), pw = sg.tile ? (sg.tile === "a4x4" || W > H ? W / 2 : W) : W, ph = sg.tile ? (sg.tile === "a4x4" || W <= H ? H / 2 : H) : H;
-    const r = await window.db.printHtml(signDoc(page(), sg), { page: { w: Math.min(pw, ph), h: Math.max(pw, ph) }, landscape: pw > ph, silent: false }); if (r && !r.ok && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err); };
+    const r = await window.db.printHtml(signDoc(page(), sg), { page: { w: Math.min(pw, ph), h: Math.max(pw, ph) }, landscape: pw > ph, silent: false }); if (r && !r.ok && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + errText(r.err, "yazdir")); };
   const img = async fmt => { const [W, H] = bigDims(sg), dpi = Math.max(W, H) > 450 ? 120 : 150, z = dpi / 96, wPx = Math.round(W / 25.4 * dpi), hPx = Math.round(H / 25.4 * dpi);
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff;overflow:hidden}${SIGNCSS}</style></head><body><div style="zoom:${z}">${page()}</div></body></html>`;
     toast("Görsel hazırlanıyor…"); const r = await window.db.signImage(html, wPx, hPx, fmt, label()); toast(r.ok ? `${fmt.toUpperCase()} masaüstüne kaydedildi (${wPx} × ${hPx})` : "Görsel oluşturulamadı: " + (r.err || ""), 4000); };
   $("#sg_png").onclick = () => img("png"); $("#sg_jpg").onclick = () => img("jpg");
-  $("#sg_doc").onclick = async () => { const r = await window.db.signDocx(await signDocx(sg), label()); toast(r.ok ? "Word dosyası masaüstüne kaydedildi" : "Word oluşturulamadı: " + (r.err || ""), 4000); };
+  $("#sg_doc").onclick = async () => { const r = await window.db.signDocx(await signDocx(sg), label()); toast(r.ok ? "Word dosyası masaüstüne kaydedildi" : "Word oluşturulamadı: " + errText(r.err || "", "disa"), 4000); };
 }
 function drawSignPreview() {
   const box = $("#sg_pv"); if (!box) return; const [W, H] = bigDims(SG);

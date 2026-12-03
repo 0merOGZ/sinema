@@ -16,8 +16,10 @@ const AT = {};
 /* ---------- Genel ---------- */
 AT.genel = () => {
   const B = ST().brand;
-  $("#abody").innerHTML = box("Görünüm (tema)", `<div class="themes">${THEMES.map(t => `<button class="thc ${ST().ui.theme === t.id ? "on" : ""}" data-th="${t.id}"><span class="sw sw-${t.id}"><i></i><i></i><i></i><i></i></span><b>${t.name}${t.id === "sade" ? " <small>(varsayılan)</small>" : ""}</b><span class="small">${t.desc}</span></button>`).join("")}</div>
+  $("#abody").innerHTML = box("Görünüm (tema)", `<div class="themes">${THEMES.map(t => `<button class="thc ${ST().ui.theme === t.id ? "on" : ""}" data-uith="${t.id}"><span class="sw sw-${t.id}"><i></i><i></i><i></i><i></i></span><b>${t.name}${t.id === "sade" ? " <small>(varsayılan)</small>" : ""}</b><span class="small">${t.desc}</span></button>`).join("")}</div>
+     ${ST().ui.theme === "kurumsal" ? `<div class="inl" style="margin-top:12px"><span><b>Vurgu (marka) rengi</b></span><input type="color" id="ui_acc" value="${/^#[0-9a-f]{6}$/i.test(ST().ui.accent || "") ? ST().ui.accent : ACC_DEF}" aria-label="Vurgu rengi" style="width:64px;flex:none"><button class="btn sm" id="ui_acc_e">Ekran stüdyosundaki marka rengini kullan</button><button class="btn sm" id="ui_acc_r">Varsayılan lacivert</button><span class="small">Seçili düğmeler, sekmeler ve koltuk seçimi bu renkte olur; üstündeki yazı rengi okunurluğa göre seçilir.</span></div>` : ""}
      <div class="inl" style="margin-top:12px"><label><input type="checkbox" id="ui_big" ${ST().ui.bigSeats ? "checked" : ""}> <b>Dokunmatik mod</b>: büyük koltuklar, düğmeler ve sayaçlar (koltuklar küçülmez; salon sığmazsa harita kaydırılır)</label></div>
+     <div class="inl" style="margin-top:10px"><span><b>Yazı boyutu</b></span><select id="ui_ts" aria-label="Yazı boyutu">${TEXT_SCALES.map(v => `<option value="${v}" ${(ST().ui.textScale || 100) === v ? "selected" : ""}>%${v}${v === 100 ? " (varsayılan)" : ""}</option>`).join("")}</select><span class="small">Kısayol: Ctrl + / Ctrl − / Ctrl 0. Bütün ekranı büyütür; fişler değişmez.</span></div>
      <div class="hint">Tema yalnızca ekran görünümünü değiştirir; fişler ve raporlar her temada aynı (siyah-beyaz) basılır. Seçim kayıtlarla birlikte saklanır.</div>`)
   + box("Marka ve metinler", `<div class="sgrid fl">
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
@@ -40,6 +42,7 @@ AT.genel = () => {
      <div class="hint">Gece yarısından sonraki seanslar (örn. 00:30) ve satışlar bu saate kadar önceki günün kaydına yazılır.</div>`)
   + box("Ekran", `<div class="hint" style="margin-top:0">Program tam ekran (büyütülmüş) açılır. <span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan çık.</div>
      <div class="row2" style="margin-top:10px;max-width:420px"><button class="btn" id="wz_open">İlk kurulum sihirbazını aç</button></div>`);
+  $("#ui_ts").onchange = e => { setTextScale(+e.target.value); logAct("ayar", `Yazı boyutu: %${e.target.value}`); };
   $("#ui_big").onchange = e => { ST().ui.bigSeats = e.target.checked; saveST(); applyTouch(); logAct("ayar", `Dokunmatik mod: ${e.target.checked ? "açık" : "kapalı"}`); };
   const sk = (k, v, lab) => { const old = ST().sale[k]; ST().sale[k] = v; saveST(); logAct("ayar", `Satış kuralı: ${lab}`, { from: old, to: v }); if ($("#satis.on")) drawAll(); };
   $("#sk_c").onchange = e => sk("closeAfter", +e.target.value, "satış kapanışı (dk)");
@@ -48,7 +51,10 @@ AT.genel = () => {
   $("#sk_y").onchange = e => { const v = +e.target.value; ST().sale.ageConfirm = v > 0; if (v) ST().sale.ageMin = v; saveST(); logAct("ayar", `Yaş sınırı uyarısı: ${v ? v + "+" : "kapalı"}`); };
   $("#sk_p").onchange = e => sk("defaultPay", e.target.value, "varsayılan ödeme");
   bind("[data-mod]", "onchange", e => { ST().modules[e.dataset.mod] = e.checked; saveST(); applyModules(); logAct("ayar", `Modül ${(MODULES.find(m => m[0] === e.dataset.mod) || [])[1]}: ${e.checked ? "açık" : "kapalı"}`); });
-  bind("[data-th]", "onclick", e => { ST().ui.theme = e.dataset.th; saveST(); applyTheme(e.dataset.th); logAct("ayar", `Tema: ${e.dataset.th}`); AT.genel(); });
+  const setAcc = v => { ST().ui.accent = v; saveST(); applyTheme(ST().ui.theme); logAct("ayar", `Vurgu rengi: ${v || "varsayılan"}`); AT.genel(); };
+  if ($("#ui_acc")) { $("#ui_acc").onchange = e => setAcc(e.target.value); $("#ui_acc_r").onclick = () => setAcc("");
+    $("#ui_acc_e").onclick = () => setAcc((ST().studio && ST().studio.accent) || ACC_DEF); }
+  bind("[data-uith]", "onclick", e => { ST().ui.theme = e.dataset.uith; saveST(); applyTheme(e.dataset.uith); logAct("ayar", `Tema: ${e.dataset.uith}`); AT.genel(); });
   bind("[data-b]", "onchange", e => { ST().brand[e.dataset.b] = e.value.trim(); saveST(); refreshBrand(); logAct("ayar", `Marka: ${e.dataset.b} = ${e.value.trim()}`); });
   $("#lg_c").onclick = async () => { const u = await window.db.chooseLogo(); if (u) { LOGO = u; D.meta.customLogo = true; refreshBrand(); AT.genel(); toast("Logo kaydedildi"); logAct("ayar", "Logo değiştirildi"); } };
   if ($("#lg_r")) $("#lg_r").onclick = async () => { LOGO = await window.db.removeLogo(); D.meta.customLogo = false; refreshBrand(); AT.genel(); };
@@ -378,12 +384,12 @@ AT.yazdir = async () => {
   $("#pr_s").onchange = e => { P.silent = e.target.checked; saveST(); };
   $("#pr_co").onchange = e => { P.confirmOcc = e.target.checked; saveST(); };
   const test = async dlg => { const h = ST().halls[0]; if (!h) return toast("Önce salon ekleyin"); const html = printDocHTML(seatReceipt({ hall: h, time: "20:00", film: "TEST FİŞİ", seats: [], ticketsText: "Yazıcı testi", totalText: money(0), date: today() }));
-    const r = await window.db.printHtml(html, { silent: dlg ? false : P.silent, deviceName: P.printer || undefined, widthMm: tW() }); toast(r.ok ? "Test fişi gönderildi" : "Yazdırılamadı: " + (r.err || "")); };
+    const r = await window.db.printHtml(html, { silent: dlg ? false : P.silent, deviceName: P.printer || undefined, widthMm: tW() }); toast(r.ok ? "Test fişi gönderildi" : "Yazdırılamadı: " + errText(r.err || "", "yazdir")); };
   $("#pt_1").onclick = () => test(false); $("#pt_2").onclick = () => test(true);
   $("#tp_v").onclick = () => modal(`<div class="mh"><b>Test fişi paketi</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><div class="tpk">${testPack().map(x => `<div><div class="small">${esc(x.name)}</div><div class="pvbox">${x.inner}</div></div>`).join("")}</div>`, 1100);
   $("#tp_p").onclick = async () => { const L = testPack(); let ok = 0;
     for (const [i, x] of L.entries()) { toast(`Test fişi ${i + 1} / ${L.length}: ${x.name}`, 4000);
-      const r = await window.db.printHtml(printDocHTML(x.inner), { silent: P.silent, deviceName: P.printer || undefined, widthMm: x.w * 10 }); if (r && r.ok) ok++; else { toast("Yazdırılamadı: " + ((r && r.err) || ""), 5000); break; } }
+      const r = await window.db.printHtml(printDocHTML(x.inner), { silent: P.silent, deviceName: P.printer || undefined, widthMm: x.w * 10 }); if (r && r.ok) ok++; else { toast("Yazdırılamadı: " + errText((r && r.err) || "", "yazdir"), 5000); break; } }
     if (ok) { toast(`${ok} test fişi gönderildi`); logAct("yazdırma", `Test fişi paketi (${ok} fiş)`); } };
   const sh = () => { const h = ST().halls[0]; const c = hallRows(h).flatMap(r => r.cells.filter(Boolean)).slice(3, 5).map(c => c.id); return { hall: h, time: "20:00", film: "Örnek Film (120 dk)", seats: c, ticketsText: "Tam: 2", totalText: money(880), date: today() }; };
   $("#xp1").onclick = async () => { if (!ST().halls[0]) return; const r = await window.db.printExcel("seat", seatExcel(sh()), true); toast(r.ok ? "Excel dosyası açıldı" : "Açılamadı"); };
@@ -439,8 +445,8 @@ AT.yedek = async () => {
   if (ATAB !== "yedek") return;   // bu arada başka alt sekmeye geçildiyse çizme
   const HW = healthWarnings();
   $("#abody").innerHTML = (m.portable ? "" : `<div class="banner red" style="max-width:1200px;margin-bottom:12px">Uygulama klasörüne yazılamıyor (salt okunur konum). Kayıtlar geçici olarak bu bilgisayarda tutuluyor: ${esc(m.dataDir)}. Programı belleğe/yazılabilir bir klasöre kopyalayıp oradan açın.</div>`)
-  + box("Yedek sağlığı", `<div class="det" style="grid-template-columns:200px 1fr;margin-top:0"><b>Son başarılı yedek</b><span>${hi.lastOk ? dt(hi.lastOk) : "—"}${hi.pending ? " · sıradaki yedek planlandı" : ""}</span><b>Son yedek hatası</b><span>${hi.err ? `<b class="redt">${esc(hi.err)}</b>` : "yok"}</span>
-      <b>Boş yer</b><span>${hi.free == null ? "—" : Math.round(hi.free / 1048576).toLocaleString("tr-TR") + " MB"}</span><b>Kayıt yazma</b><span>${SAVE_FAIL ? `<b class="redt">YAZILAMIYOR: ${esc(SAVE_FAIL.err)}</b>` : "sorunsuz"}</span></div>
+  + box("Yedek sağlığı", `<div class="det" style="grid-template-columns:200px 1fr;margin-top:0"><b>Son başarılı yedek</b><span>${hi.lastOk ? dt(hi.lastOk) : "—"}${hi.pending ? " · sıradaki yedek planlandı" : ""}</span><b>Son yedek hatası</b><span>${hi.err ? `<b class="redt">${esc(errText(hi.err, "yedek"))}</b>` : "yok"}</span>
+      <b>Boş yer</b><span>${hi.free == null ? "—" : Math.round(hi.free / 1048576).toLocaleString("tr-TR") + " MB"}</span><b>Kayıt yazma</b><span>${SAVE_FAIL ? `<b class="redt">YAZILAMIYOR: ${esc(errText(SAVE_FAIL.err, "kayit"))}</b>` : "sorunsuz"}</span></div>
      ${HW.length ? `<ul class="alerts">${HW.map(w => `<li class="${w.red ? "red" : ""}">${ic("warn")}<span>${esc(w.t)}</span></li>`).join("")}</ul>` : ""}
      <div class="row2" style="margin-top:10px;max-width:760px"><button class="btn" id="bk_v">${ic("shield")}Yedekleri doğrula</button></div>
      <div class="hint">Kayıt yazılamazsa (bellek çıkarıldı, disk doldu) üstte kırmızı uyarı çıkar ve fiş basmadan önce sorulur. Yedekler değişiklikten en geç 10 dakika sonra ve kapanışta alınır.</div>`)
@@ -450,7 +456,7 @@ AT.yedek = async () => {
   + box("İkinci yedek konumu", `<div class="inl"><span style="word-break:break-all;flex:1">${ST().backup2 ? esc(ST().backup2) : `<span class="small">Seçilmedi</span>`}</span><button class="btn" id="b2_c">Klasör seç…</button>${ST().backup2 ? `<button class="btn danger" id="b2_x">Kaldır</button>` : ""}</div>
      <div class="hint">İsteğe bağlı: bilgisayarın diski, ağ klasörü veya ikinci bir bellek. Klasör o an erişilebilirse yedekler oraya da kopyalanır.</div>`)
   + box("Bilgisayar içi yedek (saatlik)", `<div class="inl"><label><input type="checkbox" id="pc_on" ${pc.on ? "checked" : ""}> Her saat bu bilgisayarın Belgeler klasörüne yedekle</label>${pc.on ? `<button class="btn sm" id="pc_o">${ic("folder")}Klasörü aç</button>` : ""}</div>
-     ${pc.on ? `<div class="det" style="grid-template-columns:170px 1fr"><b>Klasör</b><span style="word-break:break-all" title="${esc(pc.dir)}">${esc(pc.label || pc.dir)}</span><b>Son yedek</b><span>${pc.last ? dt(pc.last) : "henüz yok (açılıştan 1,5 dk sonra alınır)"}</span>${pc.err ? `<b>Hata</b><span><b class="redt">${esc(pc.err)}</b></span>` : ""}</div>
+     ${pc.on ? `<div class="det" style="grid-template-columns:170px 1fr"><b>Klasör</b><span style="word-break:break-all" title="${esc(pc.dir)}">${esc(pc.label || pc.dir)}</span><b>Son yedek</b><span>${pc.last ? dt(pc.last) : "henüz yok (açılıştan 1,5 dk sonra alınır)"}</span>${pc.err ? `<b>Hata</b><span><b class="redt">${esc(errText(pc.err, "yedek"))}</b></span>` : ""}</div>
      <table class="ed" style="margin-top:10px;max-width:860px"><thead><tr><th>Dosya</th><th>Ne zaman</th><th>Boyut</th><th></th></tr></thead><tbody>${pc.files.map(f => `<tr><td><b>${{ cur: "Güncel", prev: "Önceki günün son yedeği", week: "Haftanın ilk yedeği" }[f.k]}</b><div class="small">${esc(f.f)}</div></td><td>${f.at ? dt(f.at) : "—"}</td><td>${f.size ? (f.size / 1024).toFixed(0) + " KB" : ""}</td><td>${f.at ? `<button class="btn sm" data-pcr="${esc(f.f)}">Bu yedeğe dön</button>` : ""}</td></tr>`).join("")}</tbody></table>` : ""}
      <div class="hint">Program bellekte dursa bile kayıtların bir kopyası bu bilgisayarda kalır. <b>Güncel</b> her saat (kayıt değiştiyse) yenilenir; gün değişince dünün son hâli <b>önceki gün</b> olur; her haftanın ilk yedeği ayrıca saklanır. Bellek kaybolursa programı yeni belleğe kopyalayıp açın: ilk açılışta "Bu bilgisayardaki saatlik yedekle devam et" seçeneği çıkar.</div>`)
   + box("Kayıtları taşı (başka bilgisayar / bellek)", `<div class="row2" style="max-width:760px"><button class="btn dark" id="dt_x">${ic("download")}Kayıtları başka konuma kaydet…</button><button class="btn" id="dt_i">${ic("repeat")}Başka konumdan kayıt al…</button></div>
@@ -472,7 +478,7 @@ AT.yedek = async () => {
   if ($("#b2_x")) $("#b2_x").onclick = () => { ST().backup2 = ""; saveST(); AT.yedek(); };
   $("#ex_o").onclick = () => exportDialog({ period: "m1" });
   $("#pc_on").onchange = async e => { ST().backupPc = e.target.checked; await save("settings", true); const r = await window.db.pcBackupSet(e.target.checked);
-    logAct("yedek", `Bilgisayar içi saatlik yedek ${e.target.checked ? "açıldı" : "kapatıldı"}`); if (r && r.err) toast("Yedek alınamadı: " + r.err, 6000); AT.yedek(); };
+    logAct("yedek", `Bilgisayar içi saatlik yedek ${e.target.checked ? "açıldı" : "kapatıldı"}`); if (r && r.err) toast("Yedek alınamadı: " + errText(r.err, "yedek"), 8000); AT.yedek(); };
   bind("[data-dlc]", "onclick", e => deleteDialog({ cat: e.dataset.dlc }));
   if ($("#pc_o")) $("#pc_o").onclick = () => window.db.pcBackupOpen();
   bind("[data-pcr]", "onclick", e => { const f = e.dataset.pcr, info = pc.files.find(x => x.f === f);
@@ -483,10 +489,10 @@ AT.yedek = async () => {
   $("#dt_x").onclick = exportDataUI; $("#dt_i").onclick = importDataUI;
   bind("[data-arc]", "onclick", e => { const y = e.dataset.arc; confirmBox(`${y} yılının ${yrs[y]} satışı arşive taşınsın mı?\nKayıtlar silinmez: Data\\Arsiv\\satis-${y}.json dosyasına alınır ve buradan Excel'e aktarılabilir. Satış Kayıt ve Rapor ekranlarında artık görünmez.`, async () => {
     await flushAll(); await window.db.backupNow(); const rows = SALES().filter(s => s.bday.startsWith(y + "-"));
-    const r = await window.db.archiveWrite(+y, rows); if (!r.ok) return toast("Arşivlenemedi: " + r.err, 6000);
+    const r = await window.db.archiveWrite(+y, rows); if (!r.ok) return toast("Arşivlenemedi: " + errText(r.err, "kayit"), 8000);
     D.sales.sales = SALES().filter(s => !s.bday.startsWith(y + "-")); await save("sales", true); logAct("arşiv", `${y}: ${rows.length} satış arşive taşındı`); toast(`${y} arşivlendi (${rows.length} satış)`); AT.yedek(); }, { yes: "Arşivle", cls: "dark" }); });
   $("#bk_v").onclick = async () => { const L = await window.db.verifyBackups(), bad = L.filter(x => !x.ok);
-    modal(`<div class="mh"><b>Yedek doğrulama</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><div class="banner ${bad.length ? "red" : "okb"}">${L.length} yedekten ${bad.length ? `<b>${bad.length} tanesi bozuk</b>` : "hepsi sağlam"}.</div>
+    modal(`<div class="mh"><b>Yedek doğrulama</b><button class="btn sm" onclick="closeModal()">Kapat</button></div><div class="banner ${bad.length ? "k-err" : "k-ok"}" role="${bad.length ? "alert" : "status"}">${L.length} yedekten ${bad.length ? `<b>${bad.length} tanesi bozuk</b>` : "hepsi sağlam"}.</div>
       <div class="tw" style="max-height:55vh;margin-top:10px"><table><thead><tr><th>Yedek</th><th>Durum</th><th>Satış</th><th>Davetiye</th><th>Son satış günü</th></tr></thead><tbody>${L.map(x => `<tr><td>${esc(x.f)}</td><td>${x.ok ? "sağlam" : `<b class="redt">${esc(x.err)}</b>`}</td><td>${x.ok ? x.summary.sales : ""}</td><td>${x.ok ? x.summary.invites : ""}</td><td>${x.ok ? dd(x.summary.lastDay) : ""}</td></tr>`).join("")}</tbody></table></div>`, 820);
     logAct("yedek", `Yedek doğrulama: ${L.length} yedek, ${bad.length} bozuk`); };
   if ($("#er_sp")) $("#er_sp").onclick = async () => { const r = await window.db.supportPack({ surum: (await window.db.appInfo()).version, satis: SALES().length, davetiye: D.invites.tickets.length, salon: ST().halls.length, film: ST().films.length, hata: er.count, kayitHatasi: SAVE_FAIL ? SAVE_FAIL.err : "" });
@@ -525,12 +531,12 @@ AT.guncel = async () => {
   /* paket önizleme + kurulum (USB ya da internet) */
   const showPack = (r, el, how) => {
     if (!r) return;
-    if (!r.ok) { el.innerHTML = `<div class="banner red" style="margin-top:10px">${esc(r.err)}${r.full && r.url ? ` <a class="lnk" id="up_full">İndirme sayfasını aç</a> — tam ZIP'i yeni bir klasöre ayıklayıp açın; ilk açılışta "kayıtlarıyla devam et" deyin.` : ""}
+    if (!r.ok) { el.innerHTML = `<div class="banner k-err" role="alert" style="margin-top:10px">${esc(errText(r.err, "guncel"))}${r.full && r.url ? ` <a class="lnk" id="up_full">İndirme sayfasını aç</a> — tam ZIP'i yeni bir klasöre ayıklayıp açın; ilk açılışta "kayıtlarıyla devam et" deyin.` : ""}
         ${r.net ? `<div style="margin-top:6px">İnternet yoksa ya da indirme yarıda kaldıysa <b>USB ile güncelleyebilirsiniz</b>: güncelleme paketini (…_guncelleme.zip) başka bir bilgisayarda indirip belleğe kopyalayın, sonra <a class="lnk" id="up_usb">Güncelleme paketini seç…</a></div>` : ""}</div>`;
       const a = $("#up_full"); if (a) a.onclick = () => window.db.openExternal(r.url);
       const u = $("#up_usb"); if (u) u.onclick = () => { const b = $("#up_p"); if (b) { b.scrollIntoView({ block: "center" }); b.click(); } }; return; }
-    if (r.none) { el.innerHTML = `<div class="banner" style="margin-top:10px">Henüz yayınlanmış sürüm yok.</div>`; return; }
-    if (r.uptodate) { el.innerHTML = `<div class="banner okb" style="margin-top:10px">${ic("check")} Güncelsiniz (kurulu ${esc(r.current)}, son sürüm ${esc(r.latest)}).</div>`; return; }
+    if (r.none) { el.innerHTML = `<div class="banner k-info" role="status" style="margin-top:10px">Henüz yayınlanmış sürüm yok.</div>`; return; }
+    if (r.uptodate) { el.innerHTML = `<div class="banner k-ok" role="status" style="margin-top:10px">${ic("check")} Güncelsiniz (kurulu ${esc(r.current)}, son sürüm ${esc(r.latest)}).</div>`; return; }
     el.innerHTML = `<div class="banner ${r.newer >= 0 ? "okb" : ""}" style="margin-top:10px">${ic("update")} <b>${esc(r.file)}</b>: sürüm <b>${esc(r.version)}</b> (kurulu ${esc(r.current)})${r.newer < 0 ? " — <b>bu paket daha eski</b>" : r.newer === 0 ? " — aynı sürüm" : ""}${r.date ? ` · ${esc(r.date)}` : ""}
       ${r.notes.length ? `<ul style="margin:8px 0 0">${r.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}</div><div class="row2" style="max-width:520px;margin-top:10px"><button class="btn green big1" id="up_go_${how}">Güncelle ve yeniden başlat</button></div>`;
     $(`#up_go_${how}`).onclick = async () => { await flushAll(); logAct("güncelleme", `${r.current} → ${r.version} (${how === "net" ? "internet" : "USB paketi"})`); await save("log", true);
@@ -543,7 +549,7 @@ AT.guncel = async () => {
   $("#up_o").onclick = async () => {
     const o = $("#up_or"); o.innerHTML = `<div class="small" style="margin-top:10px">Kontrol ediliyor…</div>`;
     if (!D.meta.packaged) {                     // geliştirme modunda yalnızca kontrol
-      const r = await window.db.checkUpdate(); o.innerHTML = `<div class="banner" style="margin-top:10px">${!r.ok ? esc(r.err) : r.none ? "Henüz yayınlanmış sürüm yok." : r.newer ? `Yeni sürüm: <b>${esc(r.latest)}</b> (geliştirme modunda kurulmaz)` : `Güncelsiniz (${esc(r.current)}).`}</div>`; return; }
+      const r = await window.db.checkUpdate(); o.innerHTML = `<div class="banner" style="margin-top:10px">${!r.ok ? esc(errText(r.err, "guncel")) : r.none ? "Henüz yayınlanmış sürüm yok." : r.newer ? `Yeni sürüm: <b>${esc(r.latest)}</b> (geliştirme modunda kurulmaz)` : `Güncelsiniz (${esc(r.current)}).`}</div>`; return; }
     showPack(await window.db.updOnline(), o, "net");
   };
 };

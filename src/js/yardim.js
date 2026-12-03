@@ -62,13 +62,25 @@ const HELP = [
     "Canlı ekranda oynat: PC'ye bağlı ikinci monitörde video üretmeden oynatır.",
     "Sistem testi bilgisayarın hızını ölçer. Zayıf gişe bilgisayarında bu sekme Ayarlar → Genel → Modüller'den kapatılabilir."]],
   ["ayar", "Ayarlar", "settings", [
-    "Genel: tema, marka, logo, satış kuralları, modüller, dokunmatik mod.",
+    "Genel: tema (Sade, Klasik, Gece, Kurumsal + vurgu rengi), yazı boyutu, marka, logo, satış kuralları, modüller, dokunmatik mod.",
     "Fiyat & Tarife, Film & Seans (program, şablonlar, çakışma kontrolü), Salonlar (yerleşim editörü).",
     "Fiş & Mola: bilet teması (görsel / metin), metin biletin öğeleri, hizası ve boyutu, fişte görünecekler, mola, replik havuzu.",
     "Doğrulama: bilete basılan numaranın içindeki günlük 4 haneli kod; gişe bilgisayarlarına aynı anahtar girilir.",
     "Yazdırma, Yedek & Veri (yedek sağlığı, geri yükleme, arşiv, destek paketi), Güncelleme, İşlem geçmişi.",
     "Bilgisayar içi yedek: kayıtlar her saat Belgeler\Sinema Bilet Yedek'e de yazılır (güncel, önceki günün son hâli, haftanın ilk yedeği); \"Bu yedeğe dön\" ile geri yüklenir. Bellek kaybolursa programı yeni belleğe kopyalayıp açın, ilk açılışta bu yedekle devam edin.",
     "Veri envanteri: hangi kayıt nerede, ne kadar ve neden tutuluyor; geçmiş günlerin kayıtları buradan güvenle silinir."]],
+  ["klavye", "Klavye", "pointer", [
+    "Tab ile alanlar arasında, yön tuşlarıyla bir grubun düğmeleri arasında gezilir (salon, seans, gün, tarife, ödeme, sayaçlar, sekmeler, dönem). Enter ya da Boşluk seçer.",
+    "Koltuk haritası: yön tuşlarıyla koltuktan koltuğa, Boşluk ile seç / bırak.",
+    "Bilet sayacında + ve − tuşları odaktaki bilet türünü artırır / azaltır.",
+    "F6 / Shift+F6: satış ekranında Salon → Seans → Koltuk haritası → Bilet → Ödeme → Fiş yazdır arasında geçer.",
+    "F1 fiş yazdır · F2 yeni satış · F3 seçimi temizle · F4 önizle · F5 son fiş.",
+    "Ctrl+1…9: üst menüdeki sekmeler sırayla. Esc: pencereyi kapatır.",
+    "Ctrl + / Ctrl − / Ctrl 0: yazı boyutu (%90–130); Ayarlar → Genel'den de seçilir.",
+    "Ekran okuyucu: salon / seans seçimi, sayaç değişimi ve kaydedilen fiş sesli bildirilir; uyarılar ve kontrol listesi durum alanıdır."]],
+  ["hata", "Hata mesajları", "warn", (typeof MANTIK !== "undefined" && MANTIK.hata ? MANTIK.hata.CAT.filter(c => c.re.source !== ".*").map(c => `${c.id} · ${c.t}: ${c.d}`) : [])
+    .concat(["H99 · Beklenmeyen hata: tekrar deneyin; sürerse Ayarlar → Yedek & Veri → Destek paketi oluşturup geliştiriciye gönderin.",
+      "Hata mesajının sonundaki kod (ör. H03) destek isterken yeterlidir; ayrıntı Data\\_hata\\hata.log dosyasındadır."])],
 ];
 function helpHTML(cur) {
   const h = HELP.find(x => x[0] === cur) || HELP[1];

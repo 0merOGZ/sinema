@@ -61,12 +61,28 @@ function logAct(type, desc, x) { const e = { at: new Date().toISOString(), type,
 const THEMES = [
   { id: "sade", name: "Sade", desc: "Varsayılan. Açık zemin, tek tip çizgi ikonlar." },
   { id: "klasik", name: "Klasik", desc: "v2 / v3 görünümü: kırmızı-siyah vurgular ve emoji ikonlar." },
-  { id: "gece", name: "Gece", desc: "Koyu zemin; loş lobide göz yormaz, yüksek kontrast." }];
+  { id: "gece", name: "Gece", desc: "Koyu zemin; loş lobide göz yormaz, yüksek kontrast." },
+  { id: "kurumsal", name: "Kurumsal", desc: "Sade ve resmî: açık başlık, gri-lacivert, tek vurgu rengi (marka renginiz)." }];
+const ACC_DEF = "#1f4e79";
+/** vurgu renginin üstünde okunur yazı rengi (WCAG bağıl parlaklık) */
+function contrastInk(hex) { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  const L = .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; return (L + .05) / .05 > 1.05 / (L + .05) ? "#111" : "#fff"; }
+/** dört uyarı tipi: info (bilgi) · ok (başarı) · warn (uyarı) · err (hata) — renk + simge + metin; hata ekran okuyucuya hemen bildirilir */
+function alertBox(kind, html, extra = "") { const ico = { info: "info", ok: "check", warn: "warn", err: "x" }[kind] || "info";
+  return `<div class="banner k-${kind}" role="${kind === "err" ? "alert" : "status"}" ${extra}>${ic(ico)}<div>${html}</div></div>`; }
 /** dokunmatik mod: büyük koltuk, düğme ve sayaçlar */
 function applyTouch() { document.body.classList.toggle("touch", !!(D && D.settings && ST().ui.bigSeats)); }
+/** ham hata → katalogdaki açıklama ("Başlık. Ne yapmalı (H0x)"); katalogda yoksa ham metin (mantik/hata.js) */
+function errText(raw, ctx = "genel") { const s = String(raw && raw.message || raw || ""), H = typeof MANTIK !== "undefined" && MANTIK.hata; if (!H || !s) return s;
+  const e = H.explain(s, ctx); return e.id === "H99" ? s : `${e.t}. ${e.d} (${e.id})`; }
+/** ekran okuyucuya kısa bildirim (görünmeyen #sr_live, aria-live) */
+function announce(msg) { const el = $("#sr_live"); if (!el || !msg) return; el.textContent = ""; setTimeout(() => { el.textContent = msg; }, 60); }
 function applyTheme(id) {
   const t = THEMES.some(x => x.id === id) ? id : "sade";
   THEMES.forEach(x => document.body.classList.toggle("t-" + x.id, x.id === t));
+  const acc = D && D.settings && /^#[0-9a-f]{6}$/i.test(ST().ui.accent || "") ? ST().ui.accent : ACC_DEF;   // Kurumsal temanın vurgu (marka) rengi
+  document.body.style.setProperty("--brand-acc", acc);
+  document.body.style.setProperty("--acc-ink", contrastInk(acc));
   setIconSet(t === "klasik" ? "emoji" : "svg");
 }
 
@@ -271,15 +287,18 @@ let PRINT_ERR = null;
 /** eyleme dönük yazdırma hatası: tekrar dene ya da yazıcı ayarlarını aç */
 function printFail(retry) {
   if (!PRINT_ERR) return; const e = PRINT_ERR;
-  confirmBox(`Fiş yazdırılamadı: ${e}
+  const E = MANTIK.hata.explain(e, "yazdir");
+  confirmBox(`${E.t}: ${E.n}
 
-Yazıcının açık, kâğıdının takılı ve kablosunun bağlı olduğunu kontrol edin. Satış kaydedilmedi.`, retry, { yes: "Tekrar dene", cls: "dark",
+Ne yapmalı: ${E.d}
+
+Satış kaydedilmedi. (${E.id} · ${e})`, retry, { yes: "Tekrar dene", cls: "dark",
     html: `<div class="row2" style="margin-top:10px"><button class="btn" id="pf_set">Yazıcı ayarlarını aç</button></div>` });
   setTimeout(() => { const b = $("#pf_set"); if (b) b.onclick = () => { $("#mc").classList.remove("on"); go("ayar"); ATAB = "yazdir"; drawSet(); }; }, 0);
 }
 async function printA4(html, landscape = true) {
   const r = await window.db.printHtml(html, { a4: true, landscape, silent: false });
-  if (r && r.ok) toast("Yazdırıldı"); else if (r && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + r.err);
+  if (r && r.ok) toast("Yazdırıldı"); else if (r && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + errText(r.err, "yazdir"));
 }
 const A4CSS = `@page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{margin:0;font-family:Arial,Carlito,sans-serif;color:#000}
 h1{font-size:17pt;margin:0 0 2mm}.sub{font-size:9pt;margin-bottom:3mm}table{width:100%;border-collapse:collapse;font-size:8.6pt}

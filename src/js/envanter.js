@@ -41,11 +41,11 @@ function deleteDialog(o = {}) {
   const draw = () => {
     const P = delPick(cat, a, b);
     modal(`<div class="mh"><b>Kayıt sil</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
-      <div class="banner">Silme kalıcıdır. Önce tüm kayıtların bir kopyası <b>Yedek</b> klasörüne alınır; yanlışlıkla silinirse Ayarlar → Yedek & Veri → Yedekten geri yükle ile dönülebilir. Bugünün ve ileri tarihli kayıtlar silinmez; işlem geçmişi silinemez.</div>
+      ${alertBox("warn", `Silme kalıcıdır. Önce tüm kayıtların bir kopyası <b>Yedek</b> klasörüne alınır; yanlışlıkla silinirse Ayarlar → Yedek & Veri → Yedekten geri yükle ile dönülebilir. Bugünün ve ileri tarihli kayıtlar silinmez; işlem geçmişi silinemez.`)}
       <div class="det" style="grid-template-columns:150px 1fr;margin-top:12px"><b>Ne silinsin</b><select id="dl_c" aria-label="Silinecek kayıt türü">${Object.entries(DEL_CATS).map(([k, c]) => `<option value="${k}" ${k === cat ? "selected" : ""}>${c.name}</option>`).join("")}</select>
         <b>Gün aralığı</b><span class="inl"><input type="date" id="dl_a" value="${a}" aria-label="Başlangıç günü (boşsa ilk kayıttan)" style="width:170px;flex:none"><span>–</span><input type="date" id="dl_b" value="${P.b}" max="${addDays(today(), -1)}" aria-label="Bitiş günü (en geç dün)" style="width:170px;flex:none"><span class="small">boş başlangıç = ilk kayıttan</span></span></div>
       <div class="small" style="margin-top:6px">${esc(DEL_CATS[cat].why)}</div>
-      <div class="banner ${P.n ? "red" : ""}" role="status" style="margin-top:12px">${P.n ? `<b>${P.n}</b> kayıt silinecek (${esc(rangeTxt(P.a, P.b))})${P.sum ? ` · satış tutarı ${money(P.sum)}` : ""}${cat === "sales" ? ". Bu günlerin kapanış raporları artık bu satışları göstermez." : "."}` : P.a > P.b ? "Bugünün ve ileri tarihli kayıtlar silinmez; geçmiş bir aralık seçin." : "Bu aralıkta silinecek kayıt yok."}</div>
+      ${alertBox(P.n ? "err" : "info", `${P.n ? `<b>${P.n}</b> kayıt silinecek (${esc(rangeTxt(P.a, P.b))})${P.sum ? ` · satış tutarı ${money(P.sum)}` : ""}${cat === "sales" ? ". Bu günlerin kapanış raporları artık bu satışları göstermez." : "."}` : P.a > P.b ? "Bugünün ve ileri tarihli kayıtlar silinmez; geçmiş bir aralık seçin." : "Bu aralıkta silinecek kayıt yok."}`, 'style="margin-top:12px"')}
       <div class="row2" style="margin-top:12px"><button class="btn danger" id="dl_go" ${P.n ? "" : "disabled"}>${ic("trash")}Sil…</button></div>`, 760);
     $("#dl_c").onchange = e => { cat = e.target.value; draw(); };
     $("#dl_a").onchange = e => { a = e.target.value; draw(); }; $("#dl_b").onchange = e => { b = e.target.value; draw(); };
@@ -53,7 +53,7 @@ function deleteDialog(o = {}) {
   };
   const confirm2 = P => {
     modal(`<div class="mh"><b>Silmeyi onaylayın</b></div>
-      <div class="banner red">${esc(DEL_CATS[cat].name)} · ${esc(rangeTxt(P.a, P.b))}: <b>${P.n}</b> kayıt kalıcı olarak silinecek.</div>
+      ${alertBox("err", `${esc(DEL_CATS[cat].name)} · ${esc(rangeTxt(P.a, P.b))}: <b>${P.n}</b> kayıt kalıcı olarak silinecek.`)}
       <label style="display:block;margin-top:12px">Onaylamak için silinecek kayıt sayısını yazın (<b>${P.n}</b>):<input id="dl_n" inputmode="numeric" autocomplete="off" style="width:140px;margin-left:8px" aria-describedby="dl_h"></label>
       <div class="small" id="dl_h" style="margin-top:6px">Silmeden önce Yedek klasörüne tam kopya alınır.</div>
       <div class="row2" style="margin-top:14px"><button class="btn" id="dl_back">Vazgeç</button><button class="btn danger" id="dl_ok" disabled>${ic("trash")}Kalıcı olarak sil</button></div>`, 620);
@@ -63,7 +63,7 @@ function deleteDialog(o = {}) {
     $("#dl_back").onclick = draw;
     $("#dl_ok").onclick = async () => { $("#dl_ok").disabled = true;
       await flushAll(); const s = await window.db.safetyCopy("Silme_oncesi");
-      if (!s || !s.ok) { toast("Silinmedi: önce alınacak kopya oluşturulamadı" + (s && s.err ? ` (${s.err})` : ""), 7000); return draw(); }
+      if (!s || !s.ok) { toast("Silinmedi: önce alınacak kopya oluşturulamadı" + (s && s.err ? `: ${errText(s.err, "kayit")}` : ""), 7000); return draw(); }
       const parts = delApply(cat, P); for (const p of parts) await save(p, true);
       logAct("silme", `${DEL_CATS[cat].name} · ${rangeTxt(P.a, P.b)}: ${P.n} kayıt silindi (önceki hâl: Yedek\\${s.name})`); await save("log", true);
       closeModal(); toast(`${P.n} kayıt silindi. Önceki hâlin kopyası Yedek klasöründe.`, 6000);

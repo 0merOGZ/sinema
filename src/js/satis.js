@@ -22,7 +22,7 @@ function drawSalons() {
   const hs = ST().halls; $("#salons").style.gridTemplateColumns = `repeat(${Math.min(5, Math.max(1, hs.length))},minmax(0,1fr))`;
   $("#salons").innerHTML = hs.map(h => { const std = /^salon\s*\d+$/i.test(h.name.trim()); return `<button data-s="${h.id}" class="${h.id === S.hall ? "on" : ""}" title="${esc(h.name)}"><small>${std ? "SALON" : esc(h.name)}</small>${std ? esc(h.name.replace(/^salon\s*/i, "")) : h.no || "•"}</button>`; }).join("")
     || `<span class="small">Salon yok. Ayarlar → Salonlar'dan ekleyin.</span>`;
-  $$("#salons button").forEach(b => b.onclick = () => { S.hall = b.dataset.s; S.sel.clear(); S.time = nextTime(); resetCounts(true); drawAll(); });
+  $$("#salons button").forEach(b => b.onclick = () => { S.hall = b.dataset.s; S.sel.clear(); S.time = nextTime(); resetCounts(true); drawAll(); announce(`${H().name}${S.time ? `, ${S.time} seansı` : ""}`); });
 }
 function drawTimes() {
   const ts = timesOf(S.hall), n = nowOrder(), nx = nextTime(), h = H(), tot = h ? hallSeatCount(h) : 0, td = isToday();
@@ -31,7 +31,7 @@ function drawTimes() {
     const c = (OCC()[okey(S.hall, t)] || []).length, s = seansOf(S.hall, t), f = s && filmById(s.film), pc = tot ? Math.round(c / tot * 100) : 0, cl = saleClosed(t);
     return `<button data-t="${t}" class="${t === S.time ? "on" : ""} ${td && seansOrder(t) < n - 10 ? "past" : ""} ${cl ? "closed" : ""} ${td && t === nx ? "next" : ""}"${cl ? ` title="Satış kapandı: seans ${ST().sale.closeAfter} dakikadan önce başladı"` : ""}>${t}${c ? `<span class="n">%${pc}</span>` : ""}<span class="f">${f ? esc(f.name) : "&nbsp;"}</span></button>`;
   }).join("") || `<span class="small" style="grid-column:1/-1">Bu salonda seans yok. "Başka saat…" ya da Ayarlar → Film & Seans.</span>`;
-  $$("#times button").forEach(b => b.onclick = () => { S.time = b.dataset.t; S.sel.clear(); resetCounts(true); drawAll(); });
+  $$("#times button").forEach(b => b.onclick = () => { S.time = b.dataset.t; S.sel.clear(); resetCounts(true); drawAll(); announce(`${S.time} seansı`); });
   const f = curFilm();
   $("#seansfilm").innerHTML = S.time ? `<span class="small">Film:</span><b>${f ? esc(filmLabel(f)) + (f.age ? ` · ${esc(f.age)}` : "") : "— seçilmedi"}</b><a id="setfilm">Değiştir</a>` : "";
   const sf = $("#setfilm"); if (sf) sf.onclick = pickFilm;
@@ -176,7 +176,7 @@ const curExtras = () => H() ? seatExtras(H(), [...S.sel], paidN()) : { total: 0,
 const total = () => ticketSum() + curExtras().total;
 const nSel = () => paidN() + S.dav;
 function drawCounters() {
-  $("#counters").innerHTML = types().map(t => `<div class="cnt"><div class="nm">${esc(t.name)}<small id="p_${t.id}"></small></div><button data-c="${t.id}" data-d="-1">−</button><div class="v" id="v_${t.id}">0</div><button data-c="${t.id}" data-d="1">+</button></div>`).join("")
+  $("#counters").innerHTML = types().map(t => `<div class="cnt"><div class="nm">${esc(t.name)}<small id="p_${t.id}"></small></div><button data-c="${t.id}" data-d="-1" aria-label="${esc(t.name)} azalt">−</button><div class="v" id="v_${t.id}" aria-live="polite" aria-label="${esc(t.name)} sayısı">0</div><button data-c="${t.id}" data-d="1" aria-label="${esc(t.name)} artır">+</button></div>`).join("")
     + `<div class="cnt dav"><div class="nm">Davetiye<small id="p_dav">₺0,00</small></div><button data-c="dav" data-d="-1">−</button><div class="v" id="v_dav">0</div><button data-c="dav" data-d="1">+</button></div>`;
   $$("#counters button").forEach(b => b.onclick = () => { const c = b.dataset.c, d = +b.dataset.d * (S.step || 1);   // adım: + / − birer, ikişer ya da üçer
     if (c === "dav") {
@@ -315,6 +315,7 @@ async function recordSale(o) {
   }
   await save("sales", true);
   S.sel.clear(); S.blockN = 0; S.quote = undefined; S.pay = null; resetCounts(); drawAll();
+  announce(`Fiş ${sale.no} kaydedildi: ${sale.seats.length} koltuk, ${money(sale.total)}`);
   return sale;
 }
 const QUARTERS = []; for (let m = 9 * 60; m <= 23 * 60 + 45; m += 15) QUARTERS.push(fromMin(m)); for (let m = 0; m <= 2 * 60; m += 15) QUARTERS.push(fromMin(m));
