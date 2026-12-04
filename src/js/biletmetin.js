@@ -56,7 +56,7 @@ function textLines(o) {
   add("tarih", lab("Tarih", `${d} ${o.time}`));
   add("koltuk", lab("Koltuk", seatFmtText(h, o.seats, C.seatFmt) + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : "")));
   add("fiyat", lab("Fiyat", `${o.totalText}${shortCounts(o) ? "   " + shortCounts(o) : ""}`));
-  const no = vnoOf(o) || (o.no ? String(o.no) : ""), pay = o.pay ? (MS.PAY[o.pay] || "") : "";
+  const no = vnoOf(o) || (o.no ? String(o.no) : ""), pay = payTxt(o);
   add("islem", (no || pay) && lab(VER().on ? VER().label || "İşlem No" : "Fiş No", `${no}${pay ? "   " + pay : ""}`));
   add("mola", tShow().mola !== false && molaText(o.time) ? molaText(o.time).replace(/\n/g, " ") : "");
   if (E.replik.on && quoteOf(o)) add("replik", `"${o.quote.q}"${o.quote.f ? " — " + o.quote.f : ""}`);

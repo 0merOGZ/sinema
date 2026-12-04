@@ -103,7 +103,7 @@ function seatReceipt(o) {
   m += "</div>";
   const mw = (lab * 2 + h.width * (cell + 0.35)).toFixed(1), V = tShow(), mola = V.mola ? molaText(o.time) : "", en = V.en, pre = filmStart(o.time);
   const dateTxt = new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" });
-  const meta2 = [V.no && o.no ? `Fiş no ${o.no}` : "", V.pay && o.pay ? (MS.PAY[o.pay] || "") : ""].filter(Boolean).join(" · ");
+  const meta2 = [V.no && o.no ? `Fiş no ${o.no}` : "", payTxt(o)].filter(Boolean).join(" · ");
   return `<div class="rc" style="--k:${k.toFixed(3)};width:${W}mm;padding-top:${T.topPad}mm;padding-bottom:${T.botPad}mm">
 ${T.logo && LOGO ? `<img class="lg" src="${LOGO}">` : ""}<div class="s">${esc(h.name.toLocaleUpperCase("tr-TR"))}</div>
 ${V.film && o.film ? `<div class="fm">${esc(o.film)}</div>` : ""}${V.age && o.age ? `<div class="ag">${esc(o.age)}</div>` : ""}${V.welcome && B.welcome ? `<div class="w">${esc(B.welcome)}</div>` : ""}
@@ -118,6 +118,8 @@ ${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="q
 }
 /** fişte görünecekler (Ayarlar → Fiş & Mola) */
 const tShow = () => ({ ...TICKET_SHOW, ...((ST().ticket || {}).show || {}) });
+/** fişteki ödeme şekli: yalnızca ödeme tipi seçimi açık ve "Fişte: Ödeme tipi" işaretliyse (metin ve görsel bilet aynı kural) */
+const payTxt = o => o && o.pay && tShow().pay && (typeof payOn !== "function" || payOn()) ? MS.PAY[o.pay] || "" : "";
 /** reklam + fragman süresi varsa filmin başlama saati */
 const filmStart = t => { const p = +ST().preShow || 0; return p > 0 && t ? fromMin(toMin(t) + p) : ""; };
 function seatExcel(o) {
@@ -129,7 +131,7 @@ function seatExcel(o) {
     r.cells.forEach(c => row.push(!c ? { t: "" } : blk.has(c.id) ? { t: "blk", v: "" } : sel.has(c.id) ? { t: "sel", v: String(c.n), k: kind(c.id) } : { t: "seat", v: String(c.n), k: kind(c.id) }));
     row.push({ t: "lbl", v: r.r }); grid.push(row); if (r.gapAfter) grid.push({ gap: true });
   });
-  const V = tShow(), pre = filmStart(o.time), meta2 = [V.no && o.no ? `Fiş no ${o.no}` : "", V.pay && o.pay ? (MS.PAY[o.pay] || "") : ""].filter(Boolean).join(" · ");
+  const V = tShow(), pre = filmStart(o.time), meta2 = [V.no && o.no ? `Fiş no ${o.no}` : "", payTxt(o)].filter(Boolean).join(" · ");
   return { title: h.name.toLocaleUpperCase("tr-TR"), film: (V.film ? o.film || "" : "") + (V.age && o.age ? `  [${o.age}]` : ""), welcome: V.welcome ? B.welcome || "" : "",
     dateText: V.date ? new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }) : "",
     time: o.time + (V.pre && pre ? ` (film ${pre})` : ""), totalText: V.total ? o.totalText : "", ticketsText: V.tickets ? o.ticketsText : "", seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),

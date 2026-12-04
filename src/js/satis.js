@@ -309,7 +309,7 @@ async function recordSale(o) {
   if (S.exch) {                             // değişim: eski bilet kapanır, koltukları boşalır; yeni bilet ona bağlanır
     const old = SALES().find(x => x.id === S.exch.id);
     if (old && !old.refundedAt) { freeSeats(old); old.refundedAt = sale.at; old.refundReason = `Değişim → #${sale.no} ${h.name} ${S.time}${sale.bday !== today() ? " " + dd(sale.bday) : ""}`; old.exchangedTo = sale.id;
-      sale.exchangeOf = old.id; sale.exchangeFrom = old.total; if (!sale.pay && old.pay) sale.pay = old.pay;
+      sale.exchangeOf = old.id; sale.exchangeFrom = old.total; if (!sale.pay && old.pay && payOn()) sale.pay = old.pay;
       logAct("değişim", `#${old.no || "?"} → #${sale.no} · fark ${money(sale.total - old.total)}`, { from: `${old.hallName} ${old.time} ${dd(old.bday)} ${old.seats.join(" ")} ${money(old.total)}`, to: `${h.name} ${S.time} ${dd(sale.bday)} ${sale.seats.join(" ")} ${money(sale.total)}` }); }
     S.exch = null;
   }

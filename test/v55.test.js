@@ -71,3 +71,16 @@ test("ayarlar: yeni Ekran varsayılanları", () => {
   assert.equal(ev(`ST().studio.theme`), ""); assert.equal(ev(`ST().studio.pLay`), "liste"); assert.equal(ev(`ST().studio.tbox`), "duz");
   assert.deepEqual({ ...ev(`ST().studio.foot`) }, { phone: true, addr: false, txt: "" });
 });
+
+test("bilet: ödeme şekli yalnızca ödeme tipi açık ve fişte işaretliyse yazılır (metin ve görsel)", () => {
+  const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js"]);
+  ev(`LOGO = ""; ST().verify.on = true; ST().verify.key = "TESTKEY23456"; 0`);
+  const o = `({ hall: ST().halls[0], time: "15:00", film: "Deneme Filmi", seats: [], totalText: "₺440,00", date: "2026-11-30", no: 7, pay: "kart", counts: {}, dav: 0 })`;
+  const islem = () => [...ev(`textExcel(${o})`)].find(x => /^İşlem No/.test(x.v)).v;
+  const set = (mods, show) => ev(`ST().modules = { ...(ST().modules || {}), pay: ${mods} }; ST().sale.pay = ${mods}; ST().ticket.show = { ...(ST().ticket.show || {}), pay: ${show} }; 0`);
+  const kart = ev(`MS.PAY.kart`);
+  set(false, true); assert.ok(!islem().includes(kart), "ödeme tipi kapalı: metin bilette yok");
+  assert.ok(!ev(`(ST().ticket.theme = "gorsel", ticketHTML(${o}))`).includes(kart), "ödeme tipi kapalı: görsel bilette yok");
+  set(true, false); assert.ok(!islem().includes(kart), "fişte işaretli değil: yok");
+  set(true, true); assert.ok(islem().includes(kart), "ikisi de açık: yazılır");
+});

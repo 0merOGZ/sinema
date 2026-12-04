@@ -1,12 +1,13 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "5.5.0",
+ "version": "5.5.1",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
+  "Düzeltme: ödeme tipi seçimi kapalıyken (ya da Fişte görünecekler'de \"Ödeme tipi\" işaretli değilken) bilette İşlem No'nun yanında ödeme şekli artık yazılmıyor; metin ve görsel bilet aynı kurala uyar",
   "Afiş temaları: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal (ya da Klasik: görünüm ve marka rengi); bütün Ekran şablonlarında",
   "Vizyon programı afişinde satır kartı düzeni, saat kutusu (yalın / çerçeveli / dolu) ve otomatik alt not (gece seansı notu, telefon, adres, kendi metniniz)",
   "Yaş ve içerik işaretleri Bakanlığın Değerlendirme ve Sınıflandırma İşaretleri biçiminde: yaş rozeti ve yanında şiddet veya korku, cinsellik veya çıplaklık, olumsuz örnek (en çok 3); film ayrıntılarında ve Ayarlar → Film'de işaretlenir",

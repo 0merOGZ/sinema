@@ -1,5 +1,7 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.5.1", t: "Bilette ödeme şekli", items: [
+    "Düzeltme: ödeme tipi seçimi kapalıyken (ya da Fişte görünecekler'de \"Ödeme tipi\" işaretli değilken) bilette İşlem No'nun yanında ödeme şekli artık yazılmıyor; metin ve görsel bilet aynı kurala uyar"] },
   { v: "v5.5", t: "İçerik stüdyosu", items: [
     "Afiş temaları: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal (ya da Klasik: görünüm ve marka rengi); bütün Ekran şablonlarında",
     "Vizyon programı afişinde satır kartı düzeni, saat kutusu (yalın / çerçeveli / dolu) ve otomatik alt not (gece seansı notu, telefon, adres, kendi metniniz)",

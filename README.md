@@ -121,8 +121,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.5.0
-git push origin v5.5.0
+git tag v5.5.1
+git push origin v5.5.1
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -134,6 +134,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.5.1:** Ödeme tipi kapalıyken bilette İşlem No'nun yanında ödeme şekli yazılmıyor.
 - **v5.5.0:** İçerik stüdyosu: 6 afiş teması, satır kartı, saat kutusu ve otomatik alt not; Bakanlık biçiminde yaş ve içerik işaretleri; sosyal medya için 8 şablon, 4 boyut, paylaşım metni ve etiketler.
 - **v5.4.0:** İlk açılışta 4 seçenek ve 9 adımlı kurulum rehberi; yeni yaş sınıfları (6A … 18+) ve ayarlanabilir yaş sorusu; salon boşalma saati, temizlik uyarısı ve çakışma; Vizyon'da salon kartları, 15 dakikalık zaman çizelgesi ve yeni hafta sihirbazı; Bugün'de Yapılacaklar / Öneriler / Yaklaşan seanslar; sabit üst menü; küçük ekranda satış düzeni; Enter ile işlem; 300'ü aşkın kategorili replik.
 - **v5.3.0:** Vizyon sekmesi: Cuma – Perşembe ya da tek gün programı, film bilgileri (format, dil, şirket, mola, jenerik), film × salon dosya tablosu, gece seansları, önceki programdan alma, satışa aktarma, vardiya notları, A4 yatay PDF / PNG ve Ekran'da vizyon afişi; Film & Seans ayarları Vizyon'a taşındı.
