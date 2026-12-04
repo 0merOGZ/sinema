@@ -1,21 +1,23 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "5.3.0",
+ "version": "5.4.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "Vizyon sekmesi (Bugün'ün yanında): Cuma – Perşembe haftalık ya da tek gün / özel aralık programı; hafta numarası elle düzeltilebilir",
-  "Filmlerde format, süre, hafta, dil, yaş, film şirketi, mola dakikası ve jenerik; film × salon dosya tablosu (eksik dosya kırmızı)",
-  "Seanslarda her gün saatleri ve gece seansları (varsayılan Cuma / Cumartesi); bitiş saati, eksik bilgi ve çakışma kontrolü",
-  "Önceki programdan film alma (hafta +1, dosya işaretleri kalır; salon ve seans isteğe bağlı) ve metinden doldurma",
-  "Satışa aktar: o günlerde satış, Bugün, anons, rapor ve görevler vizyon programını kullanır; program olmayan günlerde sabit program",
-  "Ayarlar → Film & Seans, Vizyon → Filmler ve sabit program altına taşındı",
-  "Sonraki vardiyaya notlar; A4 yatay PDF, A4 görsel (PNG) ve yazdırma",
-  "Ekran'da Vizyon programı şablonu: metin odaklı, bütün hafta ya da tek gün, yatay / dikey, 16:9 · 16:10 · 4:3; video, PNG, JPG, PDF",
-  "Program dosyası ve medya paketi vizyon programlarını da taşır",
-  "Düzeltme: boş klasörle ilk açılıştan sonra sayfa yenilenince karşılama penceresi yeniden çıkmıyor"
+  "İlk açılışta 4 seçenek: bu bilgisayardaki kayıtla devam (en güncel / en geniş ayrı), kayıt aktar, sıfırdan, sıfırdan adım adım kurulum; v2 kayıtları açılışta taranmaz",
+  "Yeni işletme için 9 adımlı kurulum rehberi (İleri / Geri / Sonra yap); sonraya bırakılanlar Bugün → Yapılacaklar'da; Ayarlar → Genel'den yeniden açılır",
+  "Yaş sınıfları: Genel, 6A, 6+, 10A, 10+, 13A, 13+, 16+, 18+ (7+ ve 15+ kaldırıldı); A sınıflarında aile eşliği mesajı; yaş sorusu aynı film için ayarlanabilir aralıkla (varsayılan 6 saatte bir)",
+  "Satış kurallarında ödeme tipi seçimi aç / kapat; fişte her alan ayrı ayrı gizlenebilir",
+  "Salon boşalma saati = seans + reklam + film + mola − jenerik; sıradaki seansa kalan süre, temizlik uyarısı (kapatılabilir) ve çakışma; reklam, mola, ortalama jenerik, en az temizlik ayarları",
+  "Vizyon: salon kartları, 15 dakikalık zaman çizelgesinden saat seçme (gece modu), film kartları ve ayrıntı penceresi, daha anlaşılır gece seansı günleri, 4 adımlı yeni hafta sihirbazı",
+  "Bugün: Yapılacaklar, Uyarılar, Öneriler ve Yaklaşan seanslar (saat, salon, film, satılan)",
+  "Üst menü: Satış, Satış Kayıt, Davetiye, Kullan, Dav. Kayıt, Bugün, Vizyon, Ayarlar ve Hakkında hep görünür; diğerleri sığmazsa \"Diğer\"e girer, hiç sığmazsa yalnızca simgeler",
+  "1366 × 768 ve 1600 × 900 ekranlarda satış ekranı kaydırmadan sığar",
+  "Yazı kutusunda Enter yanındaki işlemi yapar (Ekle, Kaydet…)",
+  "300'ü aşkın replik, 6 kategori (popüler, aksiyon, punchline, komedi, kısa, yerli); kategori seçimi ve dengeli dağılım; kendi listesine yeni varsayılanları ekleme",
+  "Sürüm geçmişi kapalı açılır"
  ]
 }

@@ -142,8 +142,31 @@ function molaText(t) {
   if (m.noMolaAfter && seansOrder(t) >= seansOrder(m.noMolaAfter)) return "Bu seansta mola bulunmamaktadır.";
   return `Filmde ${m.min} dakika mola vardır.` + (m.noMolaAfter ? `\n${m.noMolaAfter} ve sonraki seanslarda mola yoktur.` : "");
 }
+/** seans süre ayarları: reklam + fragman, mola, ortalama jenerik (salon jenerikte boşalmaya başlar), en az temizlik süresi, uyarı */
+const timing = () => ({ pre: +ST().preShow || 0, mola: +ST().mola.min || 0, credits: ST().creditsDef ?? 5, clean: +ST().cleanMin || 0, warn: ST().cleanWarn !== false });
+/** film + seans için süre bilgisi (çakışma kontrolleri bunu kullanır); filmin kendi jenerik süresi varsa o */
+function timingOf(fid, t) { const f = filmById(fid); if (!f || !f.dur) return null; const T = timing();
+  return { pre: T.pre, dur: +f.dur, mola: hasMola(t) ? T.mola : 0, credits: f.credits !== undefined && f.credits !== "" && f.credits !== null ? +f.credits : T.credits, clean: T.clean, warn: T.warn }; }
 const hasMola = t => { const m = ST().mola; return m.on && !(m.noMolaAfter && seansOrder(t) >= seansOrder(m.noMolaAfter)); };
 function seansEnd(hid, t, d) { const s = seansOf(hid, t, d), f = s && filmById(s.film); if (!f || !f.dur) return null; return fromMin(toMin(t) + (+f.dur) + (hasMola(t) ? +ST().mola.min : 0)); }
+
+/* ---------- salon süreleri kutusu (Vizyon ve sabit program) ---------- */
+function timingBox() { const T = timing(), sel = (id, L, v, f = m => m ? m + " dk" : "yok") => `<select id="${id}">${L.map(m => `<option value="${m}" ${v === m ? "selected" : ""}>${f(m)}</option>`).join("")}</select>`;
+  return `<div class="sgrid fl" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+    <div><label>Reklam + fragman</label>${sel("tm_pre", [0, 5, 10, 12, 15, 20, 25, 30], T.pre)}</div>
+    <div><label>Mola (${ST().mola.on ? (ST().mola.noMolaAfter ? ST().mola.noMolaAfter + " öncesi seanslarda" : "her seansta") : "kapalı"})</label>${sel("tm_mola", [0, 5, 10, 15, 20], ST().mola.on ? T.mola : 0)}</div>
+    <div><label>Ortalama jenerik</label>${sel("tm_cr", [0, 3, 5, 7, 10], T.credits)}</div>
+    <div><label>En az temizlik süresi</label>${sel("tm_cl", [0, 5, 10, 15, 20], T.clean)}</div></div>
+    <label style="display:block;margin-top:8px"><input type="checkbox" id="tm_w" ${T.warn ? "checked" : ""}> Temizlik süresi yetmezse uyar (çakışma her zaman gösterilir)</label>
+    <div class="hint">Salonun boşalma saati = seans + reklam + film + mola − jenerik (izleyiciler jenerikte çıkmaya başlar; filmin kendi jenerik süresi girildiyse o kullanılır). Sıradaki seansa kalan süre bu saate göre yazılır; temizlik süresinden azsa uyarı, eksiye düşerse çakışma gösterilir.</div>`; }
+function bindTiming(re) {
+  const set = (k, v, lab) => { ST()[k] = v; saveST(); vizChanged(); logAct("seans", lab + ": " + v); re(); };
+  $("#tm_pre").onchange = e => set("preShow", +e.target.value, "Reklam + fragman (dk)");
+  $("#tm_mola").onchange = e => { const v = +e.target.value; ST().mola.on = v > 0; if (v) ST().mola.min = v; saveST(); logAct("seans", "Mola: " + (v ? v + " dk" : "yok")); re(); };
+  $("#tm_cr").onchange = e => set("creditsDef", +e.target.value, "Ortalama jenerik (dk)");
+  $("#tm_cl").onchange = e => set("cleanMin", +e.target.value, "En az temizlik süresi (dk)");
+  $("#tm_w").onchange = e => set("cleanWarn", e.target.checked, "Temizlik uyarısı");
+}
 
 /* ---------- fiyat ---------- */
 const tariffById = id => ST().tariffs.find(t => t.id === id) || ST().tariffs[0];
@@ -184,14 +207,22 @@ function purgePhones(days, refDay) {
   return n;
 }
 
+/* ---------- yaş sınıfları: Genel izleyici, 6A / 10A / 13A (yaş altı aile eşliğinde), 6+ / 10+ / 13+ / 16+ / 18+ ---------- */
+const AGE_LIST = ["", "Genel", "6A", "6+", "10A", "10+", "13A", "13+", "16+", "18+"];
+/** "13A" → { n: 13, fam: true }, "16+" → { n: 16, fam: false }, "Genel" / boş → n: 0 */
+const ageInfo = a => { const m = String(a || "").trim().toUpperCase().match(/^(\d+)\s*([A+])$/); return m ? { n: +m[1], fam: m[2] === "A", txt: m[1] + m[2] } : { n: 0, fam: false, txt: String(a || "").trim() }; };
+const ageNum = f => ageInfo(f && f.age).n;
+/** satışta sorulacak yaş uyarısı metni */
+const ageWarnText = f => { const g = ageInfo(f && f.age); if (!g.n) return ""; return g.fam ? `YAŞ SINIFI ${g.txt}: "${f.name}" — ${g.n} yaş altı izleyiciler yalnızca aile eşliğinde izleyebilir.` : `YAŞ SINIFI ${g.txt}: "${f.name}" — izleyicilerin ${g.n} yaş ve üzeri olduğunu kontrol edin.`; };
+
 /* ---------- ayar dönüşümleri ---------- */
 /* v4.3: satış kuralları, modüller, fişte görünecekler (şablon dosyalarında olmayabilir; kodda varsayılan) */
-const SALE_DEF = { closeAfter: 15, allowLate: true, ageConfirm: true, ageMin: 13, pay: true, defaultPay: "nakit", advanceDays: 6 };
+const SALE_DEF = { closeAfter: 15, allowLate: true, ageConfirm: true, ageMin: 13, ageEvery: 6, pay: true, defaultPay: "nakit", advanceDays: 6 };
 const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true, geri: true, tabela: true, ekran: true };
 /* v5: ekran içerikleri (video stüdyosu) varsayılanları */
 const STUDIO_DEF = { tpl: "dikey", res: "1080", fmt: "mp4", dur: 30, audio: false, rot: false, films: [], grid: 6, posterFit: "sigdir", trailerFit: "doldur", src: "local", ext: null, times: {}, outDir: "", accent: "#c8102e", look: "koyu", slide: 8,
   rows: {}, cell: "fragman", empty: "ortala", ratio: "169", cw: 0, ch: 0, vdir: "yatay", safe: 0, font: "Segoe UI", titleK: 100, adv: false, lay: null, layP: null, brand: null };
-const TICKET_SHOW = { welcome: true, date: true, tickets: true, map: true, stairs: true, mola: true, footer: true, no: true, pay: false, age: true, en: false };
+const TICKET_SHOW = { film: true, welcome: true, date: true, total: true, pre: true, tickets: true, map: true, stairs: true, mola: true, footer: true, no: true, pay: false, age: true, vno: true, en: false };
 const MODULES = [["bugun", "Bugün ekranı", "Günün özeti ve uyarılar"], ["davetiye", "Davetiye", "Davetiye, Kullan, Dav. Kayıt sekmeleri"], ["gorev", "Görevler", "Görev listesi sekmesi"],
   ["anons", "Anons", "Seans anonsu sekmesi"], ["pay", "Ödeme tipi", "Satışta nakit / kart / havale seçimi ve kapanış fişinde ayrımı"], ["advance", "İleri tarihli satış", "Yarının ve sonraki günlerin seanslarına bilet"],
   ["exchange", "Bilet değiştirme", "Satış Kayıt'ta seans / koltuk değişimi"], ["board", "Seans panosu", "İkinci ekranda bugünün seansları"],
@@ -204,7 +235,7 @@ function defaultSettings() {
     priceChanges: [], priceHistory: [], films: [], halls: clone(DEF.halls), schedule: {}, mola: clone(DEF.mola), ticket: clone(DEF.ticket),
     print: clone(DEF.print), backup2: "", backupPc: true, businessDayHour: 4, anons: { master: false, volume: 1, offset: 0, salons: {}, playedDay: "", played: [] }, setupDone: false,
     privacy: { phoneDays: 90 }, ui: { theme: "sade" }, seatTypes: clone(DEF.seatTypes || SEAT_TYPE_DEF), seatTypeOnTicket: true,
-    sale: clone(SALE_DEF), modules: clone(MODULE_DEF), preShow: 0, cleanMin: 15, schedTemplates: [],
+    sale: clone(SALE_DEF), modules: clone(MODULE_DEF), preShow: 0, cleanMin: 10, creditsDef: 5, cleanWarn: true, schedTemplates: [],
     verify: clone(MANTIK.dogrulama.DEF), studio: clone(STUDIO_DEF), signs: [],
   };
 }
@@ -236,6 +267,8 @@ function normSettings() {
   s.ticket.show = { ...TICKET_SHOW, ...(s.ticket.show || {}) };
   // v5.2.1: metin bilette replik öğesi önceden varsayılan kapalıydı; bir kez açılır (sonra kullanıcı kapatabilir)
   if (!s.ticket.rq) { const r = s.ticket.text && s.ticket.text.el && s.ticket.text.el.replik; if (r) r.on = true; s.ticket.rq = 1; }
+  // v5.4: yaş sınıfları Bakanlık işaretlerine geçti; listede olmayan eski değerler (7+, 15+) boşaltılır
+  if (!s.ageV) { for (const f of s.films || []) if (f.age && !AGE_LIST.includes(f.age)) f.age = ""; if ([7, 15].includes(+s.sale.ageMin)) s.sale.ageMin = 13; s.ageV = 2; }
   for (const k of Object.keys(SEAT_TYPE_DEF)) s.seatTypes[k] = { ...SEAT_TYPE_DEF[k], ...(s.seatTypes[k] || {}) };
   fillSchedule(s);
   s.v = 4;

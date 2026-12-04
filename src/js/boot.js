@@ -1,5 +1,6 @@
 /* ===== Sekmeler ve başlangıç ===== */
-const MORE_TABS = ["bugun", "vizyon", "gorev", "anons", "rapor", "geri", "tabela", "ekran", "ayar"];
+/* Satış, Satış Kayıt, Davetiye, Kullan, Dav. Kayıt, Bugün, Vizyon, Ayarlar ve Hakkında her zaman üst menüde; bunlar sığmazsa "Diğer"e girer */
+const MORE_TABS = ["gorev", "anons", "rapor", "geri", "tabela", "ekran"];
 /** modüller: kapatılan bölümlerin sekmeleri gizlenir (Ayarlar → Genel → Modüller) */
 const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun", geri: "geri", tabela: "tabela", ekran: "ekran" };
 function applyModules() {
@@ -23,9 +24,11 @@ function closeMore() { $("#navmore").classList.remove("open"); $("#moreBtn").set
 /* sekmeler sığıyorsa hepsi üst menüde; sığmıyorsa (dar pencere) Görevler / Anons / Rapor / Ayarlar / Hakkında "Diğer"e girer */
 function fitNav() {
   const hd = $("header"), nv = $("#nav"), ck = $(".hclock"); if (!hd || !nv) return;
-  hd.classList.remove("navc");
-  const over = hd.scrollWidth > hd.clientWidth + 1 || nv.scrollWidth > nv.clientWidth + 1 || (ck && nv.getBoundingClientRect().left < ck.getBoundingClientRect().right + 16);
-  hd.classList.toggle("navc", over); if (!over) closeMore();
+  hd.classList.remove("navc", "navi");
+  const isOver = () => hd.scrollWidth > hd.clientWidth + 1 || nv.scrollWidth > nv.clientWidth + 1 || (ck && nv.getBoundingClientRect().left < ck.getBoundingClientRect().right + 16);
+  const over = isOver(); hd.classList.toggle("navc", over); if (!over) closeMore();
+  if (over && isOver()) hd.classList.add("navi");                 // sabit sekmeler bile sığmıyorsa yalnızca simgeler (adı üzerine gelince)
+  for (const x of document.querySelectorAll("nav button")) if (!x.title) x.title = x.textContent.trim();
 }
 window.addEventListener("resize", () => requestAnimationFrame(fitNav));
 $("#moreBtn").onclick = e => { e.stopPropagation(); const o = !$("#navmore").classList.contains("open"); $("#navmore").classList.toggle("open", o); $("#moreBtn").setAttribute("aria-expanded", String(o)); if (o) { const f = $("#navmore button"); f && f.focus(); } };
@@ -60,7 +63,8 @@ window.addEventListener("unhandledrejection", e => { try { window.db.logError("a
 
 (async () => {
   D = await window.db.load(); LOGO = D.meta.logo;
-  if (D.meta.empty) await startChooser(D.meta.sources || []);   // kayıt yok: v3'ten devam / başka konum / v2 / sıfırdan
+  let startMode = "";
+  if (D.meta.empty) startMode = await startChooser(D.meta.sources || []);   // kayıt yok: bu bilgisayardaki kayıt / kayıt aktar / sıfırdan / adım adım kurulum
   const first = !D.settings;
   const fromVer = D.settings && !D.settings.legacy ? D.settings.v || 3 : D.settings && D.settings.legacy ? 2 : 0;
   // veri kontrolü: tutarsız kayıtlar düzeltilmeden önce mevcut hâl yedeklenir
@@ -77,7 +81,9 @@ window.addEventListener("unhandledrejection", e => { try { window.db.logError("a
   refreshBrand(); applyModules(); drawVcode(); drawThSeg(); geriBadge(); fitNav(); $("#hlogo").addEventListener("load", fitNav);
   S.hall = ST().halls[0] && ST().halls[0].id; S.time = nextTime(); resetCounts();
   drawAll(); drawNote(); setExp("m1"); tick(); setInterval(tick, 1000);
-  if (first || !ST().setupDone) setupWizard(true);
+  if (first && startMode === "guide") guideStart();
+  else if (first || !ST().setupDone) setupWizard(true);
+  else if (ST().guide && ST().guide.on) drawGuideBar();          // yarım kalan rehber kaldığı adımdan sürer
   if (D.meta.migrated) toast("Eski sürümdeki tüm kayıtlar bu programa aktarıldı", 5000);
   if ((D.meta.recovered || []).length) confirmBox(`Bazı kayıt dosyaları bozuk bulundu ve onarıldı:\n${D.meta.recovered.map(r => `• ${r.file}: ${r.from ? r.from + " ile geri yüklendi" : "kurtarılamadı, boş açıldı"}`).join("\n")}`, null, { yes: "Tamam", cls: "dark", noCancel: true });
   if (!D.meta.portable) toast("Uyarı: uygulama klasörüne yazılamıyor, kayıtlar geçici konumda (Ayarlar → Yedek & Veri)", 7000);

@@ -1,5 +1,18 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.4", t: "Gişe ve vizyon kolaylığı", items: [
+    "İlk açılışta 4 seçenek: bu bilgisayardaki kayıtla devam (en güncel / en geniş ayrı), kayıt aktar, sıfırdan, sıfırdan adım adım kurulum; v2 kayıtları açılışta taranmaz",
+    "Yeni işletme için 9 adımlı kurulum rehberi (İleri / Geri / Sonra yap); sonraya bırakılanlar Bugün → Yapılacaklar'da; Ayarlar → Genel'den yeniden açılır",
+    "Yaş sınıfları: Genel, 6A, 6+, 10A, 10+, 13A, 13+, 16+, 18+ (7+ ve 15+ kaldırıldı); A sınıflarında aile eşliği mesajı; yaş sorusu aynı film için ayarlanabilir aralıkla (varsayılan 6 saatte bir)",
+    "Satış kurallarında ödeme tipi seçimi aç / kapat; fişte her alan ayrı ayrı gizlenebilir",
+    "Salon boşalma saati = seans + reklam + film + mola − jenerik; sıradaki seansa kalan süre, temizlik uyarısı (kapatılabilir) ve çakışma; reklam, mola, ortalama jenerik, en az temizlik ayarları",
+    "Vizyon: salon kartları, 15 dakikalık zaman çizelgesinden saat seçme (gece modu), film kartları ve ayrıntı penceresi, daha anlaşılır gece seansı günleri, 4 adımlı yeni hafta sihirbazı",
+    "Bugün: Yapılacaklar, Uyarılar, Öneriler ve Yaklaşan seanslar (saat, salon, film, satılan)",
+    "Üst menü: Satış, Satış Kayıt, Davetiye, Kullan, Dav. Kayıt, Bugün, Vizyon, Ayarlar ve Hakkında hep görünür; diğerleri sığmazsa \"Diğer\"e girer, hiç sığmazsa yalnızca simgeler",
+    "1366 × 768 ve 1600 × 900 ekranlarda satış ekranı kaydırmadan sığar",
+    "Yazı kutusunda Enter yanındaki işlemi yapar (Ekle, Kaydet…)",
+    "300'ü aşkın replik, 6 kategori (popüler, aksiyon, punchline, komedi, kısa, yerli); kategori seçimi ve dengeli dağılım; kendi listesine yeni varsayılanları ekleme",
+    "Sürüm geçmişi kapalı açılır"] },
   { v: "v5.3", t: "Vizyon programı", items: [
     "Vizyon sekmesi (Bugün'ün yanında): Cuma – Perşembe haftalık ya da tek gün / özel aralık programı; hafta numarası elle düzeltilebilir",
     "Filmlerde format, süre, hafta, dil, yaş, film şirketi, mola dakikası ve jenerik; film × salon dosya tablosu (eksik dosya kırmızı)",
@@ -101,4 +114,4 @@ const SURUMLER = [
     "Davetiye Bilet: kopyalanamayan, tek kullanımlık kodlu davetiye",
     "Anons Otomasyonu: seans saatinde salon anonsu (üçüncü, ayrı program)"] },
 ];
-const surumHTML = () => SURUMLER.map((s, i) => `<details class="sv" ${i === 0 ? "open" : ""}><summary><b>${s.v}</b> · ${esc(s.t)}</summary><ul>${s.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`).join("");
+const surumHTML = () => SURUMLER.map((s, i) => `<details class="sv"><summary><b>${s.v}</b> · ${esc(s.t)}</summary><ul>${s.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>`).join("");

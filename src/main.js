@@ -82,12 +82,10 @@ function importV2() {
   for (const kk of Object.keys(PARTS)) writeSafe(path.join(DATA, PARTS[kk]), STORE[kk]);
   return true;
 }
-/* içe aktarma için kaynaklar: yandaki eski sürüm klasörleri + bu bilgisayardaki v2 */
+/* ilk açılış için kaynaklar: yandaki eski sürüm klasörleri + Belgeler'deki saatlik yedekler.
+   v5.4: bilgisayardaki v2 kaydı açılışta taranmaz (aktarma kodu durur; "v2" türüyle içe aktarma hâlâ çalışır) */
 function sources() {
   const list = DEPO.findCandidates(BASE).filter(c => path.resolve(c.dataDir) !== path.resolve(DATA));
-  const v2 = readV2();
-  if (v2) list.push({ kind: "v2", name: "Bu bilgisayardaki v2 kayıtları", dir: app.getPath("appData"),
-    summary: DEPO.summarize({ settings: { legacy: v2.settings || {} }, sales: { sales: v2.sales || [] }, invites: v2.inv || { tickets: [] }, notes: v2.notes || {} }) });
   list.push(...pcSources());
   return list;
 }

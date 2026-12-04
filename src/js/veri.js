@@ -34,23 +34,40 @@ async function doImport(src) {
   lockModal(false); closeModal(); setTimeout(() => location.reload(), 200); return true;
 }
 
-/** Kayıt klasörü boşken: v3'ten devam / v2 / başka konum / sıfırdan. "Sıfırdan" seçilince çözülür; aktarımda sayfa yenilenir. */
+/** bulunan kayıtlar arasında en güncel (son değişiklik) ve en geniş (satış + davetiye) olan */
+const srcAt = s => (s.summary && s.summary.modified) || s.at || "";
+const srcSize = s => ((s.summary || {}).sales || 0) + ((s.summary || {}).invites || 0);
+function bestSources(list) {
+  if (!list.length) return { newest: null, widest: null };
+  const newest = [...list].sort((a, b) => srcAt(b).localeCompare(srcAt(a)) || srcSize(b) - srcSize(a))[0];
+  const widest = [...list].sort((a, b) => srcSize(b) - srcSize(a) || srcAt(b).localeCompare(srcAt(a)))[0];
+  return { newest, widest: srcSize(widest) > srcSize(newest) ? widest : newest };
+}
+/** Kayıt klasörü boşken (v5.4): 1) bu bilgisayardaki kayıtla devam · 2) kayıt aktar · 3) sıfırdan · 4) sıfırdan, adım adım kurulum.
+    Sıfırdan seçilince "quick" ya da "guide" ile çözülür; aktarımda sayfa yenilenir. v2 kayıtları burada sorulmaz. */
 function startChooser(sources) {
   return new Promise(res => {
-    const best = sources.find(s => s.kind === "dir") || sources.find(s => s.kind === "pc");
+    const list = sources.filter(s => s.kind === "dir" || s.kind === "pc"), { newest, widest } = bestSources(list);
+    const label = s => s.kind === "pc" ? `saatlik yedek: ${esc(s.name)}` : `"${esc(s.name)}" klasörü`;
+    const card = (s, title, tag) => `<button class="sc ${tag ? "rec" : ""}" data-i="${list.indexOf(s)}">${ic("repeat")}<div><b>${title}</b>
+      <span>${label(s)} · ${esc(srcLine(s.summary || {}))}${srcAt(s) ? ` · son değişiklik ${dt(srcAt(s))}` : ""}</span>${tag ? `<em>${tag}</em>` : ""}</div></button>`;
+    const others = list.filter(s => s !== newest && s !== widest);
     const draw = () => {
       lockModal(true);
-      modal(`<div class="mh"><b>Hoş geldiniz — kayıtlarla nasıl başlayalım?</b></div>
-       <div class="small">Bu programın kayıt klasörü (Data) boş. Eski sürümün kayıtlarıyla devam edebilir, başka bir yerden kayıt alabilir ya da sıfırdan başlayabilirsiniz.</div>
+      modal(`<div class="mh"><b>Hoş geldiniz — nasıl başlayalım?</b></div>
+       <div class="small">Bu programın kayıt klasörü (Data) boş. Bu bilgisayarda bulunan kayıtla devam edebilir, başka bir yerden kayıt aktarabilir ya da sıfırdan başlayabilirsiniz.</div>
        <div class="startc">
-        ${sources.map((s, i) => `<button class="sc ${s === best ? "rec" : ""}" data-i="${i}">${ic(s.kind === "v2" ? "archive" : "repeat")}<div><b>${s.kind === "v2" ? "Bu bilgisayardaki v2 kayıtlarıyla devam et" : s.kind === "pc" ? `Bu bilgisayardaki saatlik yedekle devam et: ${esc(s.name)}${s.at ? ` (${dt(s.at)})` : ""}` : `"${esc(s.name)}" kayıtlarıyla devam et`}</b>
-          <span>${esc(srcLine(s.summary))}${s.summary.lastDay ? ` · son satış ${dd(s.summary.lastDay)}` : ""}</span>${s === best ? `<em>Önerilen</em>` : ""}</div></button>`).join("")}
-        <button class="sc" id="st_pick">${ic("download")}<div><b>Başka konumdan veri al…</b><span>Dışa aktarılmış klasör, başka bellekteki program klasörü ya da Data klasörü</span></div></button>
-        <button class="sc" id="st_new">${ic("plus")}<div><b>Sıfırdan başla</b><span>Boş kayıtlarla açılır; ilk kurulum sihirbazı sinema adı, salonlar ve yazdırmayı sorar</span></div></button>
+        ${newest ? (newest === widest ? card(newest, "Bu bilgisayardaki kayıtla devam et", "Önerilen")
+          : card(newest, "Bu bilgisayardaki en güncel kayıtla devam et", "En güncel") + card(widest, "Bu bilgisayardaki en geniş kayıtla devam et", "En çok kayıt")) : ""}
+        ${others.length ? `<details class="sco"><summary>Bulunan diğer kayıtlar (${others.length})</summary>${others.map(s => card(s, "Bu kayıtla devam et", "")).join("")}</details>` : ""}
+        <button class="sc" id="st_pick">${ic("download")}<div><b>Kayıt aktar…</b><span>Ayarlar'daki "Başka konumdan kayıt al" ile aynı: dışa aktarılmış klasör, başka bellekteki program klasörü ya da Data klasörü</span></div></button>
+        <button class="sc" id="st_new">${ic("plus")}<div><b>Sıfırdan başla</b><span>Kısa kurulum: sinema adı, örnek salonlar ve yazdırma tek ekranda sorulur</span></div></button>
+        <button class="sc" id="st_guide">${ic("list")}<div><b>Sıfırdan, adım adım kurulum</b><span>Yeni işletme için 9 adım: işletme bilgileri, logo, salonlar, koltuk tipleri, fiyatlar, yazdırma, modüller, yedek ve ilk vizyon programı. Her adım sonraya bırakılabilir.</span></div></button>
        </div>`, 760);
-      $$("#mg .sc[data-i]").forEach(b => b.onclick = async () => { const s = sources[+b.dataset.i]; if (await previewData(s)) { if (!await doImport(s)) draw(); } else draw(); });
+      document.querySelectorAll("#mg .sc[data-i]").forEach(b => b.onclick = async () => { const s = list[+b.dataset.i]; if (await previewData(s)) { if (!await doImport(s)) draw(); } else draw(); });
       $("#st_pick").onclick = async () => { const s = await window.db.pickDataDir(); if (!s) return; if (s.err) return toast(s.err, 6000); if (await previewData(s)) { if (!await doImport(s)) draw(); } else draw(); };
-      $("#st_new").onclick = () => { lockModal(false); closeModal(); res(); };
+      $("#st_new").onclick = () => { lockModal(false); closeModal(); res("quick"); };
+      $("#st_guide").onclick = () => { lockModal(false); closeModal(); res("guide"); };
     };
     draw();
   });

@@ -41,7 +41,7 @@ test("kontroller: çakışma, dosyası işaretsiz salon, saatsiz satır", () => 
   assert.ok(V.checks(prog(), info).every(x => x.k !== "cakisma" && x.k !== "dosya"));
   // gece seansı yalnızca Cuma–Cumartesi çakışır
   const q = prog(); q.rows[0].late = ["21:00"];
-  assert.match(V.checks(q, info).find(x => x.k === "cakisma").msg, /gece seanslı gün/);
+  assert.ok(V.checks(q, info).some(x => (x.k === "cakisma" || x.k === "temizlik") && /gece seanslı gün/.test(x.msg)));
 });
 
 test("önceki haftadan kopya: hafta +1, dosyalar kalır, seanslar istenirse gelir", () => {

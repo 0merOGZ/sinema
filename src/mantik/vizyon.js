@@ -83,8 +83,9 @@
         L.sort((a, b) => order(a.t) - order(b.t));
         L.forEach((s, i) => { const nx = L[i + 1]; if (!nx) return; const k = `${hall}|${s.t}|${nx.t}`; if (seen.has(k)) return;
           if (nx.t === s.t) { seen.add(k); out.push({ k: "cakisma", row: nx.row, hall, t: nx.t, msg: `${s.t} saati iki kez girilmiş` }); return; }
-          const x = info(s.f, s.t); if (!x) return; const ready = order(s.t) + x.pre + x.dur + x.mola + x.clean;
-          if (order(nx.t) < ready) { seen.add(k); out.push({ k: "cakisma", row: nx.row, hall, t: nx.t, prev: s.t, ready: ready % 1440, msg: `${nx.t} seansı erken: ${s.t} seansından sonra salon ${String(Math.floor((ready % 1440) / 60)).padStart(2, "0")}:${String(ready % 60).padStart(2, "0")}'de hazır${late ? " (gece seanslı gün)" : ""}` }); } });
+          const x = info(s.f, s.t); if (!x) return; const free = order(s.t) + x.pre + x.dur + x.mola - (+x.credits || 0), gap = order(nx.t) - free, hm = m => String(Math.floor((m % 1440) / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), tag = late ? " (gece seanslı gün)" : "";
+          if (gap < 0) { seen.add(k); out.push({ k: "cakisma", row: nx.row, hall, t: nx.t, prev: s.t, free: free % 1440, gap, msg: `çakışma: ${s.t} seansı ${hm(free)}'de bitiyor, ${nx.t} seansı ${-gap} dk önce başlıyor${tag}` }); }
+          else if (x.warn !== false && gap < (+x.clean || 0)) { seen.add(k); out.push({ k: "temizlik", row: nx.row, hall, t: nx.t, prev: s.t, free: free % 1440, gap, msg: `${nx.t} seansına ${gap} dk kalıyor (salon ${hm(free)}'de boşalıyor; temizlik için ${x.clean} dk)${tag}` }); } });
       }
     }
     return out;

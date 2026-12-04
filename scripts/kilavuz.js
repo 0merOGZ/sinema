@@ -181,7 +181,7 @@ app.whenReady().then(async () => {
   await step("rapor_iade", `RTAB = "hazir"; drawRapor(); document.querySelector('[data-rp="iade"][data-o="pv"]').click()`);
   await js(`closeModal()`);
   await step("ayar_kurallar", `go("ayar"); ATAB = "genel"; drawSet(); document.getElementById("sk_c").closest(".sbox").scrollIntoView({ block: "start", inline: "nearest" }); document.documentElement.scrollLeft = 0; document.body.scrollLeft = 0;`);
-  await step("ayar_program", `go("ayar"); ATAB = "film"; ST().preShow = 15; AHALL = ST().halls[0].id; drawSet(); document.getElementById("sc_pre").closest(".sbox").scrollIntoView();`, { el: ".sbox:has(#sc_pre)", pad: 6 });
+  await step("ayar_program", `go("ayar"); ATAB = "film"; ST().preShow = 15; AHALL = ST().halls[0].id; drawSet(); document.getElementById("tm_pre").closest(".sbox").scrollIntoView();`, { el: ".sbox:has(#tm_pre)", pad: 6 });
   await js(`ST().preShow = 0; saveST();`);
   await step("ayar_fis_goster", `go("ayar"); ATAB = "fis"; drawSet(); document.querySelector("[data-shw]").closest(".sbox").scrollIntoView();`, { el: ".sbox:has([data-shw])", pad: 6 });
   await step("ayar_profiller", `(async () => { go("ayar"); ATAB = "yazdir"; ST().print.profiles = [{ id: "p1", name: "Gişe termal", printer: "", width: 7, method: "app", silent: true }, { id: "p2", name: "Yedek yazıcı", printer: "", width: 5, method: "app", silent: true }]; ST().print.profile = "p1";
@@ -242,6 +242,12 @@ app.whenReady().then(async () => {
     const p = { id: uid("v"), a, b: addDays(a, 6), active: true, lateDays: [5, 6], notes: "Salon 2 projektör lambası kontrol edilecek.\\nCumartesi gece seansı için ek görevli yazıldı.", at: new Date().toISOString(), films, rows };
     VZD().progs = [p]; vzSave(p); saveST(); VZP = p.id; VZT = "program"; go("vizyon"); })()`);
   await sleep(400); await js(`window.scrollTo(0, 0); [...document.querySelectorAll("*")].forEach(e => { if (e.scrollTop) e.scrollTop = 0; })`); await shot("vizyon_program");
+  /* ---------- v5.4: salon kartları, yeni hafta sihirbazı, kurulum rehberi ---------- */
+  await step("vizyon_salonlar", `(() => { VZG = false; drawVz(); const h = [...document.querySelectorAll("#vbody .sbox > h3")].find(e => e.textContent.startsWith("Salonlar")); h.parentElement.scrollIntoView(); })()`);
+  await step("vizyon_yeni", `(() => { vzNewDlg(); document.getElementById("vn_next").click(); })()`, { el: "#mg_box", pad: 2 });
+  await js(`closeModal()`);
+  await step("rehber", `guideOpen(2)`);
+  await js(`ST().guide.on = false; drawGuideBar(); delete ST().guide; saveST();`);
   await step("ekran_vizyon", `EST().tpl = "program"; EST().vzProg = VZP; EST().vdir = "yatay"; go("ekran"); drawEkran();`, { el: "#ek_pv", pad: 4 });
   await js(`document.getElementById("ek_pv").scrollIntoView({ block: "center" })`);
   await sleep(1200); await shot("ekran_vizyon", { el: "#ek_pv", pad: 4 });

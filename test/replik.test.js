@@ -4,11 +4,12 @@ const assert = require("node:assert/strict");
 const { cekirdek } = require("./yardimci");
 const fs = require("node:fs"), path = require("node:path");
 
-test("replik listesi: 100 kısa replik, tekrar yok", () => {
+test("replik listesi: 300+ kısa, kategorili replik, tekrar yok", () => {
   const ev = cekirdek();
-  assert.equal(ev(`REPLIKLER.length`), 100);
-  assert.ok(ev(`REPLIKLER.every(r => r[0].length <= 55 && r[1])`), "fiş bozulmasın diye kısa");
-  assert.equal(ev(`new Set(REPLIKLER.map(r => r[0])).size`), 100);
+  assert.ok(ev(`REPLIKLER.length`) >= 300);
+  assert.ok(ev(`REPLIKLER.every(r => REPLIK_KAT[r[2]])`), "her replik bir kategoride");
+  assert.ok(ev(`REPLIKLER.every(r => r[0].length <= 60 && r[1])`), "fiş bozulmasın diye kısa");
+  assert.equal(ev(`new Set(REPLIKLER.map(r => r[0])).size`), ev(`REPLIKLER.length`));
 });
 
 test("replik: art arda aynısı gelmez; ayar kapalıysa yazılmaz", () => {
@@ -29,11 +30,12 @@ test("fiş: ekran ve Excel hâli aynı repliği gösterir", () => {
 
 test("replik havuzu: kendi listesi kullanılır, ayarlar yeniden yüklense de kalır", () => {
   const ev = cekirdek();
+  const N = ev(`REPLIKLER.length`);
   ev(`ownQuotes().length = 0; ownQuotes().push(["Benim repliğim", ""]);`);
-  assert.equal(ev(`REPLIKLER.length`), 100, "varsayılan liste değişmez");
+  assert.equal(ev(`REPLIKLER.length`), N, "varsayılan liste değişmez");
   assert.equal(ev(`randomReplik().q`), "Benim repliğim");
   ev(`D.settings = JSON.parse(JSON.stringify(D.settings)); normSettings();`);
   assert.equal(ev(`quotePool().length`), 1);
   ev(`ST().quotes = []`); assert.equal(ev(`randomReplik()`), null, "havuz boşsa fişe replik yazılmaz");
-  ev(`delete ST().quotes`); assert.equal(ev(`quotePool().length`), 100);
+  ev(`delete ST().quotes`); assert.equal(ev(`quotePool().length`), N);
 });

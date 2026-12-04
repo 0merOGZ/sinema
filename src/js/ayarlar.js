@@ -1,6 +1,6 @@
 /* ===== AYARLAR ===== */
 let ATAB = "genel", AHALL = null, VZ = null, ABODY = "#abody";   // ABODY: Film & Seans içeriği Vizyon sekmesinde de çizilir
-const AGES = ["", "Genel", "7+", "13+", "15+", "18+"];
+const AGES = AGE_LIST;
 function drawSet() { if (ATAB === "film") { ATAB = "genel"; VZT = "sabit"; return go("vizyon"); } ABODY = "#abody"; $$("#anav button").forEach(b => b.classList.toggle("on", b.dataset.a === ATAB)); (AT[ATAB] || AT.genel)(); }
 $$("#anav button").forEach(b => b.onclick = () => { ATAB = b.dataset.a; drawSet(); });
 const box = (title, inner, extra = "") => `<div class="sbox" ${extra}>${title ? `<h3>${title}</h3>` : ""}${inner}</div>`;
@@ -25,7 +25,8 @@ AT.genel = () => {
     <div><label>Uygulama adı</label><input data-b="appName" value="${esc(B.appName)}"></div>
     <div><label>Sinema adı</label><input data-b="cinema" value="${esc(B.cinema)}"></div>
     <div><label>Şube / konum</label><input data-b="branch" value="${esc(B.branch)}"></div></div>
-    <div class="fl"><label>Fişteki karşılama yazısı</label><input data-b="welcome" value="${esc(B.welcome)}"><label>Fiş alt yazısı</label><input data-b="footer" value="${esc(B.footer)}"></div>`)
+    <div class="fl"><label>Fişteki karşılama yazısı</label><input data-b="welcome" value="${esc(B.welcome)}"><label>Fiş alt yazısı</label><input data-b="footer" value="${esc(B.footer)}"></div>
+    <div class="sgrid fl" style="grid-template-columns:2fr 1fr"><div><label>Adres (isteğe bağlı)</label><input data-b="address" value="${esc(B.address || "")}"></div><div><label>Telefon (isteğe bağlı)</label><input data-b="phone" value="${esc(B.phone || "")}"></div></div>`)
   + box("Logo", `<div class="inl"><div style="background:#141414;padding:10px;border-radius:8px"><img src="${LOGO}" style="height:40px;max-width:220px;object-fit:contain;${D.meta.customLogo ? "" : "filter:invert(1)"}"></div>
      <button class="btn" id="lg_c">PNG logo seç…</button>${D.meta.customLogo ? `<button class="btn danger" id="lg_r">Varsayılan logoya dön</button>` : ""}</div>
      <div class="hint">Önerilen: <b>600 × 200 piksel</b> (3:1), şeffaf veya beyaz arka planlı, <b>siyah</b> logo PNG. Termal yazıcıda en net sonuç tek renk siyah logoyla alınır. Logo, uygulama klasöründeki Data\\logo.png olarak saklanır. Koltuk fişinde gösterilmesi: Fiş & Mola sekmesi.</div>`)
@@ -33,15 +34,18 @@ AT.genel = () => {
       <div><label>Satış kapanışı</label><select id="sk_c">${[0, 5, 10, 15, 20, 30, 45].map(m => `<option value="${m}" ${(+ST().sale.closeAfter || 0) === m ? "selected" : ""}>${m ? `seans başladıktan ${m} dk sonra` : "kapalı (her zaman satılır)"}</option>`).join("")}</select></div>
       <div><label>Süre dolunca</label><select id="sk_l"><option value="1" ${ST().sale.allowLate !== false ? "selected" : ""}>Sor: "Yine de sat"</option><option value="0" ${ST().sale.allowLate === false ? "selected" : ""}>Satma</option></select></div>
       <div><label>İleri tarihli satış</label><select id="sk_a">${[1, 2, 3, 6, 13].map(n => `<option value="${n}" ${(+ST().sale.advanceDays || 6) === n ? "selected" : ""}>${n === 1 ? "yalnızca yarın" : n + 1 + " gün (bugün dahil)"}</option>`).join("")}</select></div>
-      <div><label>Yaş sınırı uyarısı</label><select id="sk_y"><option value="0" ${ST().sale.ageConfirm === false ? "selected" : ""}>Sorma</option>${[7, 13, 15, 18].map(n => `<option value="${n}" ${ST().sale.ageConfirm !== false && (+ST().sale.ageMin || 13) === n ? "selected" : ""}>${n}+ ve üstü filmlerde sor</option>`).join("")}</select></div>
+      <div><label>Yaş sınırı uyarısı</label><select id="sk_y"><option value="0" ${ST().sale.ageConfirm === false ? "selected" : ""}>Sorma</option>${[6, 10, 13, 16, 18].map(n => `<option value="${n}" ${ST().sale.ageConfirm !== false && (+ST().sale.ageMin || 13) === n ? "selected" : ""}>${n}A / ${n}+ ve üstü filmlerde sor</option>`).join("")}</select></div>
+      <div><label>Yaş uyarısı ne sıklıkla</label><select id="sk_ye">${[[0, "her satışta"], [1, "aynı film için saatte bir"], [3, "aynı film için 3 saatte bir"], [6, "aynı film için 6 saatte bir"], [12, "aynı film için 12 saatte bir"]].map(([v, l]) => `<option value="${v}" ${(ST().sale.ageEvery ?? 6) === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><label>Ödeme tipi seçimi</label><select id="sk_po"><option value="1" ${mod("pay") ? "selected" : ""}>Açık (nakit / kart / havale)</option><option value="0" ${mod("pay") ? "" : "selected"}>Kapalı</option></select></div>
       <div><label>Varsayılan ödeme</label><select id="sk_p">${Object.entries(MS.PAY).map(([k, l]) => `<option value="${k}" ${(ST().sale.defaultPay || "nakit") === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
-     <div class="hint">Satış kapanışı: seans başladıktan belirtilen süre sonra o seansa bilet kesilirken uyarılır ("Yine de sat") ya da hiç kesilmez. Yaş sınırı filmin yaş bilgisinden (Vizyon sekmesi) alınır; fişe büyük harfle basılır.</div>`)
+     <div class="hint">Satış kapanışı: seans başladıktan belirtilen süre sonra o seansa bilet kesilirken uyarılır ("Yine de sat") ya da hiç kesilmez. Yaş sınıfı filmin bilgisinden (Vizyon sekmesi) alınır; satış ekranında her zaman rozet olarak görünür, fişe büyük harfle basılır. "A" sınıflarında (ör. 13A) yaş altı izleyiciler aile eşliğinde girebilir. Ödeme tipi kapatılırsa kapanış fişinde nakit / kart ayrımı ve kasa sayımı yapılmaz.</div>`)
   + box("Modüller", `<div class="mods">${MODULES.map(([k, n, d]) => `<label class="modc"><input type="checkbox" data-mod="${k}" ${mod(k) ? "checked" : ""}><b>${n}</b><span class="small">${d}</span></label>`).join("")}</div>
      <div class="hint">Kapatılan bölüm menüden ve ekranlardan kalkar; kayıtları silinmez, yeniden açınca aynen gelir. Küçük bir sinemada program sade kalsın diye.</div>`)
   + box("Gün değişimi", `<div class="inl"><span>İş günü saat</span><select id="bdh">${[0, 1, 2, 3, 4, 5, 6].map(h => `<option value="${h}" ${ST().businessDayHour === h ? "selected" : ""}>${pad(h)}:00</option>`).join("")}</select><span>'de değişir.</span></div>
      <div class="hint">Gece yarısından sonraki seanslar (örn. 00:30) ve satışlar bu saate kadar önceki günün kaydına yazılır.</div>`)
   + box("Ekran", `<div class="hint" style="margin-top:0">Program tam ekran (büyütülmüş) açılır. <span class="kbd">F11</span> tam ekran aç/kapat, <span class="kbd">Esc</span> tam ekrandan çık.</div>
-     <div class="row2" style="margin-top:10px;max-width:420px"><button class="btn" id="wz_open">İlk kurulum sihirbazını aç</button></div>`);
+     <div class="row2" style="margin-top:10px;max-width:640px"><button class="btn dark" id="gd_open">${ic("list")}Kurulum rehberini aç (9 adım)</button><button class="btn" id="wz_open">Kısa kurulum sihirbazı</button></div>
+     <div class="hint">Rehber; işletme bilgileri, logo, salonlar, koltuk tipleri, fiyatlar, yazdırma, modüller, yedek ve vizyon programını sırayla gösterir. Kayıtlara kendiliğinden dokunmaz.</div>`);
   $("#ui_ts").onchange = e => { setTextScale(+e.target.value); logAct("ayar", `Yazı boyutu: %${e.target.value}`); };
   $("#ui_big").onchange = e => { ST().ui.bigSeats = e.target.checked; saveST(); applyTouch(); logAct("ayar", `Dokunmatik mod: ${e.target.checked ? "açık" : "kapalı"}`); };
   const sk = (k, v, lab) => { const old = ST().sale[k]; ST().sale[k] = v; saveST(); logAct("ayar", `Satış kuralı: ${lab}`, { from: old, to: v }); if ($("#satis.on")) drawAll(); };
@@ -50,6 +54,8 @@ AT.genel = () => {
   $("#sk_a").onchange = e => sk("advanceDays", +e.target.value, "ileri tarihli satış (gün)");
   $("#sk_y").onchange = e => { const v = +e.target.value; ST().sale.ageConfirm = v > 0; if (v) ST().sale.ageMin = v; saveST(); logAct("ayar", `Yaş sınırı uyarısı: ${v ? v + "+" : "kapalı"}`); };
   $("#sk_p").onchange = e => sk("defaultPay", e.target.value, "varsayılan ödeme");
+  $("#sk_ye").onchange = e => sk("ageEvery", +e.target.value, "yaş uyarısı aralığı (saat)");
+  $("#sk_po").onchange = e => { ST().modules.pay = e.target.value === "1"; saveST(); applyModules(); logAct("ayar", `Ödeme tipi seçimi: ${mod("pay") ? "açık" : "kapalı"}`); if ($("#satis.on")) drawAll(); AT.genel(); };
   bind("[data-mod]", "onchange", e => { ST().modules[e.dataset.mod] = e.checked; saveST(); applyModules(); logAct("ayar", `Modül ${(MODULES.find(m => m[0] === e.dataset.mod) || [])[1]}: ${e.checked ? "açık" : "kapalı"}`); });
   const setAcc = v => { ST().ui.accent = v; saveST(); applyTheme(ST().ui.theme); logAct("ayar", `Vurgu rengi: ${v || "varsayılan"}`); AT.genel(); };
   if ($("#ui_acc")) { $("#ui_acc").onchange = e => setAcc(e.target.value); $("#ui_acc_r").onclick = () => setAcc("");
@@ -60,6 +66,7 @@ AT.genel = () => {
   if ($("#lg_r")) $("#lg_r").onclick = async () => { LOGO = await window.db.removeLogo(); D.meta.customLogo = false; refreshBrand(); AT.genel(); };
   $("#bdh").onchange = e => { ST().businessDayHour = +e.target.value; saveST(); };
   $("#wz_open").onclick = () => setupWizard();
+  $("#gd_open").onclick = () => guideOpen();
 };
 
 /* ---------- Fiyat & Tarife ---------- */
@@ -103,7 +110,7 @@ AT.fiyat = () => {
 AT.film = () => {
   if (!AHALL || !hallById(AHALL)) AHALL = ST().halls[0] && ST().halls[0].id;
   const F = ST().films, h = hallById(AHALL), sl = h ? seansList(h.id) : [];
-  const CF = {}; if (h) MS.conflicts(sl, s => { const f = filmById(s.film); return f && f.dur ? { pre: +ST().preShow || 0, dur: +f.dur, mola: hasMola(s.t) ? +ST().mola.min : 0, clean: +ST().cleanMin || 0 } : null; }, seansOrder).forEach(c => CF[c.t] = c);
+  const CF = {}; if (h) MS.conflicts(sl, s => timingOf(s.film, s.t), seansOrder).forEach(c => CF[c.t] = c);
   const fopt = cur => `<option value="">— film yok</option>` + F.map(f => `<option value="${f.id}" ${f.id === cur ? "selected" : ""}>${esc(filmLabel(f))}</option>`).join("");
   $(ABODY).innerHTML = box("Film kataloğu", `<table class="ed"><thead><tr><th>Film adı</th><th>Süre (dk)</th><th>Yaş sınırı</th><th>Sabit programda seans</th><th></th></tr></thead><tbody>${F.map(f => `<tr><td><input data-fn="${f.id}" value="${esc(f.name)}"></td><td><input class="num" type="number" min="0" max="400" data-fd="${f.id}" value="${f.dur || ""}"></td>
      <td><select data-fa="${f.id}">${AGES.map(a => `<option ${a === (f.age || "") ? "selected" : ""} value="${a}">${a || "—"}</option>`).join("")}</select></td><td class="small">${ST().halls.reduce((a, x) => a + seansList(x.id).filter(s => s.film === f.id).length, 0)}</td><td><button class="btn sm danger" data-fx="${f.id}">Sil</button></td></tr>`).join("") || `<tr><td colspan="5" class="small">Henüz film yok.</td></tr>`}</tbody></table>
@@ -111,11 +118,12 @@ AT.film = () => {
      <div class="hint">Süre girilirse fişte "Film adı (120 dk)" yazar, seans görev listesinde bitiş saati hesaplanır. Format, dil, şirket, mola ve jenerik Vizyon programındaki film tablosundan düzenlenir.</div>`)
   + box("Vizyon listesini yapıştır (otomatik doldur)", `<textarea id="vz_in" style="min-height:120px;font-family:Consolas,monospace;font-size:13px" placeholder="Örnek:\nSALON 1\nAvatar: Ateş ve Kül (195 dk) TR Dublaj 11:00 14:30 18:00 21:30\nSALON 2\nZootropolis 2 - 108 dk - Altyazılı - 11:15 13:30 15:45\n\nya da her satırda salon numarası:\n3 | Film Adı | 120 | 12:00 14:30 17:00"></textarea>
      <div class="row2" style="margin-top:8px;max-width:520px"><button class="btn dark" id="vz_go">Çözümle</button><button class="btn" id="vz_clr">Temizle</button></div><div id="vz_out"></div>`)
+  + box("Salon süreleri <span class=\"small\">(çakışma ve temizlik kontrolü; Vizyon ile ortak)</span>", timingBox())
   + box("Sabit seans programı <span class=\"small\">(vizyon programı olmayan günlerde)</span>", h ? `<div class="salons" id="fs_h" style="grid-template-columns:repeat(${Math.min(8, ST().halls.length)},minmax(0,1fr));margin-bottom:10px">${ST().halls.map(x => `<button data-h="${x.id}" class="${x.id === AHALL ? "on" : ""}" style="height:44px;font-size:15px">${esc(x.name)}</button>`).join("")}</div>
      <table class="ed"><caption class="sr">${esc(h.name)} seans programı</caption><thead><tr><th>Saat</th><th>Film</th><th>Dil / format</th><th>Bitiş</th><th>Sonraki seansa</th><th></th></tr></thead><tbody>${sl.map((s, i) => { const c = CF[s.t] || {};
-       return `<tr class="${c.clash ? "clash" : ""}"><td><input data-st="${i}" value="${s.t}" style="width:80px" aria-label="Seans saati"></td><td><select data-sf="${i}" aria-label="Film">${fopt(s.film)}</select></td><td><input data-sl="${i}" value="${esc(s.lang || "")}" placeholder="TR Dublaj / Altyazılı" style="width:170px" aria-label="Dil / format"></td><td class="small">${c.end != null ? fromMin(c.end % 1440) : "—"}</td>
-       <td class="small">${c.clash ? `<b class="redt">ÇAKIŞIYOR: salon ${fromMin(c.ready % 1440)}'de hazır, ${c.next} seansı erken</b>` : c.gap != null ? `${c.gap} dk ara` : "—"}</td><td><button class="btn sm danger" data-sx="${i}">Sil</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="small">Seans yok.</td></tr>`}</tbody></table>
-     <div class="inl" style="margin-top:8px"><span class="small">Reklam + fragman</span><select id="sc_pre">${[0, 5, 10, 15, 20, 25, 30].map(m => `<option value="${m}" ${(+ST().preShow || 0) === m ? "selected" : ""}>${m ? m + " dk" : "yok"}</option>`).join("")}</select><span class="small">Temizlik payı</span><select id="sc_cl">${[0, 5, 10, 15, 20, 30].map(m => `<option value="${m}" ${(+ST().cleanMin || 0) === m ? "selected" : ""}>${m ? m + " dk" : "yok"}</option>`).join("")}</select>
+       return `<tr class="${c.clash ? "clash" : c.short ? "short" : ""}"><td><input data-st="${i}" value="${s.t}" style="width:80px" aria-label="Seans saati"></td><td><select data-sf="${i}" aria-label="Film">${fopt(s.film)}</select></td><td><input data-sl="${i}" value="${esc(s.lang || "")}" placeholder="TR Dublaj / Altyazılı" style="width:170px" aria-label="Dil / format"></td><td class="small">${c.end != null ? fromMin(c.end % 1440) : "—"}</td>
+       <td class="small">${c.clash ? `<b class="redt">ÇAKIŞMA: salon ${fromMin(c.free % 1440)}'de boşalıyor, ${c.next} seansı ${-c.gap} dk önce</b>` : c.short ? `<b class="warnt">${c.gap} dk kalıyor (temizlik ${+ST().cleanMin} dk)</b>` : c.gap != null ? `${c.gap} dk kalıyor` : "—"}</td><td><button class="btn sm danger" data-sx="${i}">Sil</button></td></tr>`; }).join("") || `<tr><td colspan="6" class="small">Seans yok.</td></tr>`}</tbody></table>
+     <div class="inl" style="margin-top:8px"><span class="small">Salon süreleri: reklam ${timing().pre} dk · jenerik ${timing().credits} dk · temizlik ${timing().clean} dk</span>
        <span class="small">${Object.values(CF).some(c => c.clash) ? `<b class="redt">${Object.values(CF).filter(c => c.clash).length} çakışma</b> (yine de kaydedilir)` : "Çakışma yok"}</span><span style="flex:1"></span><button class="btn sm" id="ns_cp">Bu programı başka salona kopyala…</button></div>
      <div class="inl" style="margin-top:8px"><input id="ns_t" placeholder="Saat ekle: 14:15  (birden fazla: 11:00 12:45 14:30)"><button class="btn" id="ns_add">＋ Ekle</button></div>
      <div class="inl" style="margin-top:8px"><span class="small">Tüm seansları şu filme ata:</span><select id="ns_all">${fopt("")}</select><button class="btn sm" id="ns_allb">Uygula</button><span style="flex:1"></span><button class="btn sm danger" id="ns_clear">Bu salonun seanslarını temizle</button></div>
@@ -137,8 +145,6 @@ AT.film = () => {
   bind("[data-tx]", "onclick", e => { const i = +e.dataset.tx, t = ST().schedTemplates[i]; confirmBox(`"${t.name}" şablonu silinsin mi?`, () => { ST().schedTemplates.splice(i, 1); saveST(); AT.film(); }, { yes: "Sil" }); });
   $("#tp_s").onclick = () => askText("Şablon adı (örn. 5 Aralık haftası, Bayram):", `Program ${dd(today())}`, n => { if (!n) return; saveTemplate(n); saveST(); logAct("seans", `Program şablonu kaydedildi: ${n}`); AT.film(); toast("Şablon kaydedildi"); });
   if (!h) return;
-  $("#sc_pre").onchange = e => { const o = ST().preShow; ST().preShow = +e.target.value; saveST(); logAct("seans", "Reklam + fragman süresi", { from: o + " dk", to: ST().preShow + " dk" }); AT.film(); };
-  $("#sc_cl").onchange = e => { ST().cleanMin = +e.target.value; saveST(); AT.film(); };
   $("#ns_cp").onclick = () => { const others = ST().halls.filter(x => x.id !== h.id); if (!others.length) return toast("Başka salon yok");
     confirmBox(`${h.name} programı (${sl.length} seans) hangi salona kopyalansın? Seçilen salonun mevcut programı silinir.`, null, { yes: "Kapat", cls: "", html: `<div class="row2 wrap" style="margin-top:10px">${others.map(x => `<button class="btn" data-cp="${x.id}">${esc(x.name)}</button>`).join("")}</div>` });
     setTimeout(() => bind("[data-cp]", "onclick", e => { const to = hallById(e.dataset.cp); ST().schedule[to.id] = clone(sl); saveST(); logAct("seans", `${h.name} programı ${to.name} salonuna kopyalandı`); $("#mc").classList.remove("on"); toast(`${to.name} programı güncellendi`); }), 0); };
@@ -148,6 +154,7 @@ AT.film = () => {
   bind("[data-sl]", "onchange", e => { sl[+e.dataset.sl].lang = e.value.trim(); saveST(); });
   bind("[data-sx]", "onclick", e => { const x = sl[+e.dataset.sx]; sl.splice(+e.dataset.sx, 1); saveST(); logAct("seans", `${h.name} ${x.t} seansı silindi`, { from: `${x.t} ${(filmById(x.film) || {}).name || ""}`, to: "—" }); AT.film(); });
   const addT = () => { const ts = $("#ns_t").value.split(/[\s,;]+/).map(normT).filter(Boolean); if (!ts.length) return toast("Saat biçimi: 14:30"); ts.forEach(t => { if (!sl.some(s => s.t === t)) sl.push({ t, film: "", lang: "" }); }); sortSched(h.id); saveST(); AT.film(); };
+  bindTiming(() => AT.film());
   $("#ns_add").onclick = addT; $("#ns_t").onkeydown = e => { if (e.key === "Enter") addT(); };
   $("#ns_allb").onclick = () => { sl.forEach(s => s.film = $("#ns_all").value); saveST(); AT.film(); };
   $("#ns_clear").onclick = () => confirmBox(`${h.name} için tüm seanslar silinsin mi?`, () => { ST().schedule[h.id] = []; saveST(); AT.film(); }, { yes: "Temizle" });
@@ -317,9 +324,9 @@ AT.fis = () => {
      <label class="k">Mola süresi</label><div class="inl"><div class="seg" id="mm" style="grid-template-columns:repeat(3,80px)">${[10, 15, 20].map(m => `<button data-m="${m}" class="${M.min === m ? "on" : ""}">${m} dk</button>`).join("")}</div><input type="number" id="mmc" min="1" max="60" value="${M.min}" style="width:80px;flex:none"><span>dk</span></div>
      <label class="k">Şu saatten itibaren başlayan seanslarda mola yok</label><div class="inl"><input id="mna" value="${M.noMolaAfter || ""}" placeholder="21:00" style="width:100px;flex:none"><span class="small">Boş bırakılırsa tüm seanslarda mola olur.</span></div>
      <div class="hint">Fişteki mola yazısı kutu içinde, her zaman ayrı satırdadır; film adı ne kadar uzun olursa olsun kaybolmaz.</div>`)
-  + box("Fişte görünecekler", `<div class="mods">${[["welcome", "Karşılama yazısı"], ["date", "Tarih"], ["tickets", "Bilet satırı (Tam: 2 · Öğrenci: 1)"], ["map", "Koltuk haritası ve perde"], ["stairs", "Merdiven satırı"], ["mola", "Mola bilgisi"],
-      ["age", "Yaş sınırı (büyük)"], ["footer", "Alt yazı"], ["no", "Fiş numarası"], ["pay", "Ödeme tipi"], ["en", "İngilizce satırlar (Show, Total, Your seats)"]].map(([k, l]) => `<label class="modc"><input type="checkbox" data-shw="${k}" ${tShow()[k] ? "checked" : ""}><b>${l}</b></label>`).join("")}</div>
-     <div class="hint">Salon adı, seans saati, tutar ve "KOLTUKLARINIZ" her zaman basılır. Koltuk haritası kapatılırsa fiş kısalır. Değişiklik önizlemede hemen görünür.</div>`)
+  + box("Fişte görünecekler", `<div class="mods">${[["film", "Film adı"], ["age", "Yaş sınıfı (büyük)"], ["welcome", "Karşılama yazısı"], ["date", "Tarih"], ["total", "Tutar"], ["pre", "Film başlangıcı (reklam sonrası)"], ["tickets", "Bilet satırı (Tam: 2 · Öğrenci: 1)"], ["map", "Koltuk haritası ve perde"], ["stairs", "Merdiven satırı"], ["mola", "Mola bilgisi"],
+      ["footer", "Alt yazı"], ["no", "Fiş numarası"], ["pay", "Ödeme tipi"], ["vno", "İşlem / doğrulama numarası"], ["en", "İngilizce satırlar (Show, Total, Your seats)"]].map(([k, l]) => `<label class="modc"><input type="checkbox" data-shw="${k}" ${tShow()[k] ? "checked" : ""}><b>${l}</b></label>`).join("")}</div>
+     <div class="hint">Salon adı, seans saati ve koltuklar her zaman basılır; logo, koltuk tipi ve replik kendi kutularından açılıp kapanır. İşlem numarası gizlenirse bilet doğrulama yapılamaz. Koltuk haritası kapatılırsa fiş kısalır. Değişiklik önizlemede hemen görünür.</div>`)
   + box("Fiş repliği", `<div id="qbox"></div>`)
   + `</div><div class="sbox" style="position:sticky;top:0"><h3>Önizleme <span class="small">(gerçek boyuta yakın)</span></h3><div style="background:#e9e9e6;padding:12px;border-radius:10px;display:flex;gap:12px;align-items:flex-start"><div class="pvbox" id="tpv"></div><div class="pvbox" id="tpv2"></div></div></div></div>`;
   const sample = () => { if (!h) return ""; const rows = hallRows(h), mid = rows[Math.floor(rows.length / 2)], cs = mid.cells.filter(Boolean); const seats = cs.slice(Math.floor(cs.length / 2) - 1, Math.floor(cs.length / 2) + 1).map(c => c.id);
@@ -345,19 +352,23 @@ function drawQuotes(pv) {
   const P = quotePool(), own = Array.isArray(ST().quotes), q = (drawQuotes.q || "").toLocaleLowerCase("tr-TR");
   const rows = P.map((r, i) => [r, i]).filter(([r]) => !q || (r[0] + " " + (r[1] || "")).toLocaleLowerCase("tr-TR").includes(q));
   $("#qbox").innerHTML = `<div class="inl"><label><input type="checkbox" id="qt_on" ${ST().quoteOnTicket !== false ? "checked" : ""}> Koltuk fişinin altına rastgele bir film repliği yaz</label><span class="small">Havuzda <b>${P.length}</b> replik${own ? "" : " (varsayılan liste)"} · her fişte biri seçilir, art arda aynısı gelmez</span></div>
-    <div class="inl" style="margin-top:10px"><input id="q_new" maxlength="${REPLIK_MAX}" placeholder="Yeni replik (en çok ${REPLIK_MAX} karakter; tırnak koymayın)" style="flex:2"><input id="q_film" maxlength="${REPLIK_FILM_MAX}" placeholder="Film adı (isteğe bağlı)" style="flex:1"><button class="btn dark" id="q_add">${ic("plus")}Ekle</button></div>
-    <div class="inl" style="margin-top:8px"><input id="q_s" placeholder="Havuzda ara…" value="${esc(drawQuotes.q || "")}" style="max-width:280px"><span class="small">${rows.length !== P.length ? rows.length + " sonuç" : ""}</span>${own ? `<button class="btn sm" id="q_def" style="margin-left:auto">Varsayılan ${REPLIKLER.length} repliğe dön</button>` : ""}</div>
-    <div style="max-height:340px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px"><table class="ed" style="margin:0"><tbody>${rows.map(([r, i]) => `<tr><td style="width:1%;color:var(--mute)">${i + 1}</td><td><b>"${esc(r[0])}"</b>${r[1] ? ` <span class="small">${esc(r[1])}</span>` : ""}</td><td style="width:1%"><button class="btn sm danger" data-qx="${i}">Sil</button></td></tr>`).join("") || `<tr><td class="small">${P.length ? "Aramayla eşleşen replik yok." : "Havuz boş: replik ekleyin ya da varsayılana dönün."}</td></tr>`}</tbody></table></div>
+    <div class="mods" style="margin-top:10px">${Object.entries(REPLIK_KAT).map(([k, l]) => `<label class="modc"><input type="checkbox" data-qk="${k}" ${quoteCats().includes(k) ? "checked" : ""}><b>${l}</b><span class="small">${P.filter(r => r[2] === k).length} replik</span></label>`).join("")}</div>
+    <div class="small" style="margin-top:4px">Her fişte önce açık kategorilerden biri, sonra o kategoriden bir replik seçilir; böylece kategoriler dengeli gelir.</div>
+    <div class="inl" style="margin-top:10px"><input id="q_new" maxlength="${REPLIK_MAX}" placeholder="Yeni replik (en çok ${REPLIK_MAX} karakter; tırnak koymayın)" style="flex:2"><input id="q_film" maxlength="${REPLIK_FILM_MAX}" placeholder="Film adı (isteğe bağlı)" style="flex:1"><select id="q_cat" aria-label="Kategori" style="max-width:170px;flex:none">${Object.entries(REPLIK_KAT).map(([k, l]) => `<option value="${k}" ${k === (drawQuotes.cat || "yer") ? "selected" : ""}>${l}</option>`).join("")}</select><button class="btn dark" id="q_add">${ic("plus")}Ekle</button></div>
+    <div class="inl" style="margin-top:8px"><input id="q_s" placeholder="Havuzda ara…" value="${esc(drawQuotes.q || "")}" style="max-width:280px"><span class="small">${rows.length !== P.length ? rows.length + " sonuç" : ""}</span>${own ? `${REPLIKLER.some(d => !P.some(r => r[0] === d[0])) ? `<button class="btn sm" id="q_mrg" style="margin-left:auto">Yeni varsayılan replikleri ekle (${REPLIKLER.filter(d => !P.some(r => r[0] === d[0])).length})</button>` : ""}<button class="btn sm" id="q_def" ${REPLIKLER.some(d => !P.some(r => r[0] === d[0])) ? "" : 'style="margin-left:auto"'}>Varsayılan ${REPLIKLER.length} repliğe dön</button>` : ""}</div>
+    <div style="max-height:340px;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px"><table class="ed" style="margin:0"><tbody>${rows.map(([r, i]) => `<tr><td style="width:1%;color:var(--mute)">${i + 1}</td><td><b>"${esc(r[0])}"</b>${r[1] ? ` <span class="small">${esc(r[1])}</span>` : ""}${r[2] && REPLIK_KAT[r[2]] ? ` <span class="pill">${REPLIK_KAT[r[2]]}</span>` : ""}</td><td style="width:1%"><button class="btn sm danger" data-qx="${i}">Sil</button></td></tr>`).join("") || `<tr><td class="small">${P.length ? "Aramayla eşleşen replik yok." : "Havuz boş: replik ekleyin ya da varsayılana dönün."}</td></tr>`}</tbody></table></div>
     <div class="hint">Kısa replikler fişte daha düzgün durur. Liste ayarlarla birlikte kaydedilir ve yedeklenir; kayıtlarla başka bilgisayara taşınır.</div>`;
   const redraw = () => { saveST(); drawQuotes(pv); if (pv) pv(); };
   $("#qt_on").onchange = e => { ST().quoteOnTicket = e.target.checked; logAct("ayar", `Fiş repliği: ${e.target.checked ? "açık" : "kapalı"}`); redraw(); };
   const add = () => { const t = $("#q_new").value.trim().replace(/^["“”']+|["“”']+$/g, "").trim(), f = $("#q_film").value.trim();
     if (!t) return toast("Replik yazın"); if (t.length > REPLIK_MAX) return toast(`Replik en çok ${REPLIK_MAX} karakter olabilir`);
     const L = ownQuotes(); if (L.some(r => r[0].toLocaleLowerCase("tr-TR") === t.toLocaleLowerCase("tr-TR"))) return toast("Bu replik havuzda zaten var");
-    L.push([t, f]); logAct("ayar", `Replik eklendi: "${t}"`); drawQuotes.q = ""; redraw(); toast("Replik eklendi"); setTimeout(() => $("#q_new") && $("#q_new").focus(), 30); };
+    drawQuotes.cat = $("#q_cat").value; L.push([t, f, drawQuotes.cat]); logAct("ayar", `Replik eklendi: "${t}"`); drawQuotes.q = ""; redraw(); toast("Replik eklendi"); setTimeout(() => $("#q_new") && $("#q_new").focus(), 30); };
   $("#q_add").onclick = add; $("#q_new").onkeydown = $("#q_film").onkeydown = e => { if (e.key === "Enter") add(); };
   $("#q_s").oninput = e => { drawQuotes.q = e.target.value; const pos = e.target.selectionStart; drawQuotes(pv); const s = $("#q_s"); s.focus(); s.setSelectionRange(pos, pos); };
   bind("[data-qx]", "onclick", e => { const L = ownQuotes(), i = +e.dataset.qx, r = L[i]; if (!r) return; L.splice(i, 1); logAct("ayar", `Replik silindi: "${r[0]}"`); redraw(); });
+  bind("[data-qk]", "onchange", () => { const on = [...document.querySelectorAll("[data-qk]")].filter(x => x.checked).map(x => x.dataset.qk); if (!on.length) { toast("En az bir kategori açık kalmalı"); return drawQuotes(pv); } ST().quoteCats = on; logAct("ayar", "Replik kategorileri: " + on.map(k => REPLIK_KAT[k]).join(", ")); redraw(); });
+  if ($("#q_mrg")) $("#q_mrg").onclick = () => { const n = mergeDefaultQuotes(); logAct("ayar", `Varsayılan havuzdan ${n} replik eklendi`); redraw(); toast(`${n} replik eklendi`); };
   if ($("#q_def")) $("#q_def").onclick = () => confirmBox(`Kendi listeniz silinip varsayılan ${REPLIKLER.length} replik geri yüklensin mi?`, () => { delete ST().quotes; logAct("ayar", "Replik havuzu varsayılana döndü"); redraw(); }, { yes: "Varsayılana dön", cls: "dark" });
 }
 

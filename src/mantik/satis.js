@@ -75,8 +75,8 @@
   function conflicts(list, info, order) {
     const L = [...list].sort((a, b) => order(a.t) - order(b.t));
     return L.map((s, i) => { const x = info(s); if (!x) return { t: s.t, end: null, clash: false };
-      const end = order(s.t) + x.pre + x.dur + x.mola, ready = end + x.clean, nx = L[i + 1];
-      return { t: s.t, end, ready, next: nx ? nx.t : null, clash: !!nx && order(nx.t) < ready, gap: nx ? order(nx.t) - ready : null }; });
+      const end = order(s.t) + x.pre + x.dur + x.mola, free = end - (+x.credits || 0), ready = free + (+x.clean || 0), nx = L[i + 1], gap = nx ? order(nx.t) - free : null;
+      return { t: s.t, end, free, ready, next: nx ? nx.t : null, gap, clash: gap != null && gap < 0, short: gap != null && gap >= 0 && x.warn !== false && gap < (+x.clean || 0) }; });
   }
 
   /** ısı haritası: hafta günü (Pzt..Paz) × seans saati. seans: [{bday, time, taken, cap, bilet}] ; dow(ymd) 0=Paz */

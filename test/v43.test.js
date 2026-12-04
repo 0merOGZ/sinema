@@ -46,10 +46,14 @@ test("kapanış fişi: ödeme tipleri, iade günü, kısmi iade, değişim, iler
   const v = MS.closeSummary(S, "2026-12-01", day, "13:00", "14:30"); assert.equal(v.fis, 3, "d e f: vardiya aralığı");
 });
 
-test("seans çakışması: reklam + film + mola + temizlik", () => {
+test("seans çakışması: boşalma = reklam + film + mola − jenerik; temizlik uyarısı", () => {
   const ord = t => TT.toMin(t), info = () => ({ pre: 15, dur: 120, mola: 10, clean: 15 });
   const R = MS.conflicts([{ t: "11:00" }, { t: "13:30" }, { t: "16:30" }], info, ord);
-  assert.equal(R[0].end, 11 * 60 + 145); assert.equal(R[0].clash, true, "13:25 + 15 temizlik = 13:40 > 13:30"); assert.equal(R[1].clash, false); assert.equal(R[2].next, null);
+  assert.equal(R[0].end, 11 * 60 + 145); assert.equal(R[0].clash, false); assert.equal(R[0].gap, 5); assert.equal(R[0].short, true, "13:25 boşalır, 13:30 seansına 5 dk < 15 temizlik"); assert.equal(R[1].short, false); assert.equal(R[2].next, null);
+  const C = MS.conflicts([{ t: "11:00" }, { t: "13:15" }], () => ({ pre: 15, dur: 120, mola: 10, credits: 5, clean: 10 }), ord);
+  assert.equal(C[0].free, 11 * 60 + 140); assert.equal(C[0].clash, true); assert.equal(C[0].gap, -5);
+  const W = MS.conflicts([{ t: "11:00" }, { t: "13:25" }], () => ({ pre: 15, dur: 120, mola: 10, credits: 5, clean: 10, warn: false }), ord);
+  assert.equal(W[0].short, false, "uyarı kapalı"); assert.equal(W[0].gap, 5);
 });
 
 test("ısı haritası: hafta günü × saat", () => {

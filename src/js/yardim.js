@@ -2,14 +2,16 @@
 const HELP = [
   ["bugun", "Bugün", "home", [
     "Günün cirosu, bilet sayısı, kasa (net) ve doluluk tek bakışta.",
-    "Uyarılar: yedek sorunu, yaklaşan fiyat değişikliği, alınmamış kapanış fişi, filmi seçilmemiş seans, açık şikayet. \"Aç\" ilgili yere götürür.",
-    "Sıradaki seanslar: doluluk ve satışın kapanıp kapanmadığı.",
+    "Yapılacaklar: kurulum rehberinde sonraya bırakılan adımlar (Aç / Yapıldı), akşam kapanış fişi, yarının vizyon programı, günün görevleri.",
+    "Uyarılar: yedek sorunu, yaklaşan fiyat değişikliği, seansı olmayan salon, filmi seçilmemiş seans, açık şikayet. Öneriler: ikinci yedek, süresi ya da yaş sınıfı girilmemiş film, kısa seans arası. \"Aç\" ilgili yere götürür.",
+    "Yaklaşan seanslar (5 saat): saat, salon, film, satılan / kapasite.",
     "Kapanış fişi ve Seans panosu (ikinci ekranda bugünün seansları) düğmeleri buradadır."]],
   ["vizyon", "Vizyon", "film", [
     "Cuma – Perşembe haftalık vizyon programı ya da tek gün / özel aralık programı (ör. Perşembe özel gösterim). Hafta numarası elle düzeltilebilir.",
-    "Filmler: format, süre, hafta, dil, yaş, film şirketi, mola dakikası (ör. 45. dk) ve jenerik (sondan dakika). Film × salon tablosunda filmin dosyasının hangi salonlarda olduğu işaretlenir; oynadığı salonda dosya işaretsizse kırmızı görünür.",
-    "Seanslar: salon, film, dil, her gün saatleri ve gece seansları (varsayılan Cuma / Cumartesi; gün seçilebilir). Bitiş saati, eksik bilgi ve çakışmalar anında listelenir.",
-    "Yeni program önceki programdan filmleri alabilir (hafta +1, dosya işaretleri kalır; salon ve seanslar isteğe bağlı). \"Metinden doldur\" ile liste yapıştırılabilir.",
+    "Filmler kart olarak görünür; \"Ayrıntılar\": format, süre, hafta, dil, yaş, film şirketi, mola dakikası (ör. 45. dk), jenerik (sondan dakika; boşsa ortalama) ve dosyası olan salonlar. Oynadığı salonda dosya işaretsizse kart kırmızı çerçevelidir.",
+    "Her salon bir kart: film, dil, her gün saatleri ve gece saatleri. Zaman çizelgesinde (15 dakikalık kareler) boş kareye tıklayınca saat, seçili (●) filme eklenir; koyu gri dolu, açık gri temizlik. \"Gece seanslı gün\" gece saatlerini gösterir.",
+    "Salon boşalma saati = seans + reklam + film + mola − jenerik. Sıradaki seansa kalan süre kartta yazar; en az temizlik süresinden kısaysa uyarı, eksiye düşerse çakışma. Süreler \"Süreleri değiştir\"den.",
+    "Yeni program 4 adımlı sihirbazla: tarih, filmler (önceki programdan, hafta +1), salon & saatler (önceki saatler istenirse gelir), kontrol & satışa aktar. \"Metinden doldur\" ile liste yapıştırılabilir.",
     "\"Satışa aktar\" denince o tarihlerde satış ekranının salon, saat ve filmleri bu programdan gelir; program olmayan günlerde sabit program (Filmler ve sabit program) geçerlidir.",
     "Notlar sonraki vardiyaya kalır. A4 yatay PDF, A4 görsel (PNG) ve yazdırma; \"Afiş / video\" Ekran sekmesinde metin odaklı vizyon afişini (yatay / dikey, 16:9 · 16:10 · 4:3; video, PNG, JPG, PDF) açar."]],
   ["satis", "Satış", "ticket", [
@@ -19,7 +21,9 @@ const HELP = [
     "Ödeme tipi (nakit / kart / havale) toplam kutusundadır; kapanış fişinde ayrı toplanır.",
     "Yazdırma kutusunda \"Görsel bilet / Metin bilet\" seçilir; seçim değiştirilene kadar kalır.",
     "Kısayollar: F1 fiş yazdır · F2 yeni · F3 seçimi temizle · F4 önizle · F5 son fişi tekrar yazdır.",
-    "Satış kapanış süresi ve yaş sınırı uyarısı Ayarlar → Genel → Satış kuralları'ndan ayarlanır."]],
+    "Yaş sınıfı rozeti her zaman görünür. Genel, 6A, 6+, 10A, 10+, 13A, 13+, 16+, 18+: \"A\" sınıflarında yaş altı izleyiciler aile eşliğinde girebilir. Yaş sorusu aynı film için ayarlanan aralıkta bir kez sorulur (varsayılan 6 saat).",
+    "Satış kapanış süresi, yaş uyarısı ve ödeme tipi seçimi Ayarlar → Genel → Satış kuralları'ndan ayarlanır.",
+    "Ayarlarda ve pencerelerdeki yazı kutularında Enter yanındaki işlemi yapar (Ekle, Kaydet); satış ekranında Enter koltuk ve düğme seçer."]],
   ["skayit", "Satış Kayıt", "list", [
     "Dönem seçin, arama kutusuna fiş no (#12), koltuk (E9), tutar, film ya da kod yazın.",
     "Satır sonundaki bağlantılar: tekrar yazdır, Değiştir (seans / koltuk değişimi), İade (tam ya da koltuk koltuk kısmi).",

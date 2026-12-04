@@ -106,15 +106,15 @@ function seatReceipt(o) {
   const meta2 = [V.no && o.no ? `Fiş no ${o.no}` : "", V.pay && o.pay ? (MS.PAY[o.pay] || "") : ""].filter(Boolean).join(" · ");
   return `<div class="rc" style="--k:${k.toFixed(3)};width:${W}mm;padding-top:${T.topPad}mm;padding-bottom:${T.botPad}mm">
 ${T.logo && LOGO ? `<img class="lg" src="${LOGO}">` : ""}<div class="s">${esc(h.name.toLocaleUpperCase("tr-TR"))}</div>
-${o.film ? `<div class="fm">${esc(o.film)}</div>` : ""}${V.age && o.age ? `<div class="ag">${esc(o.age)}</div>` : ""}${V.welcome && B.welcome ? `<div class="w">${esc(B.welcome)}</div>` : ""}
+${V.film && o.film ? `<div class="fm">${esc(o.film)}</div>` : ""}${V.age && o.age ? `<div class="ag">${esc(o.age)}</div>` : ""}${V.welcome && B.welcome ? `<div class="w">${esc(B.welcome)}</div>` : ""}
 ${V.date ? `<div class="dt">${dateTxt}</div>` : ""}
-<div class="kv"><span>${en ? "Seans / Show" : "Seans"}: <b>${o.time}</b></span><span>${en ? "Tutar / Total" : "Tutar"}: <b>${o.totalText}</b></span></div>
-${pre ? `<div class="ps">Film başlangıcı ${pre}${en ? ` · Film starts ${pre}` : ""} (reklam ve fragmanlar ${+ST().preShow} dk)</div>` : ""}
+<div class="kv"><span>${en ? "Seans / Show" : "Seans"}: <b>${o.time}</b></span>${V.total ? `<span>${en ? "Tutar / Total" : "Tutar"}: <b>${o.totalText}</b></span>` : ""}</div>
+${V.pre && pre ? `<div class="ps">Film başlangıcı ${pre}${en ? ` · Film starts ${pre}` : ""} (reklam ve fragmanlar ${+ST().preShow} dk)</div>` : ""}
 ${V.tickets && o.ticketsText ? `<div class="tk">${esc(o.ticketsText)}</div>` : ""}
 ${V.map ? `${m}<div class="pd" style="width:${mw}mm;margin-left:auto;margin-right:auto">PERDE${en ? " / SCREEN" : ""}</div>` : ""}
 ${V.stairs ? `<div class="sn" style="width:${V.map ? mw + "mm" : "auto"};margin:0 auto;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>` : ""}
 <div class="ks"><span>KOLTUKLARINIZ${en ? " / YOUR SEATS" : ""}</span><b>${seatSort(h, o.seats).join(" · ")}</b>${ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? `<div class="tt">${esc(seatTypeText(h, o.seats))}</div>` : ""}</div>
-${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"${o.quote.f ? `<span>${esc(o.quote.f)}</span>` : ""}</div>` : ""}${V.footer && B.footer ? `<div class="ft">${esc(B.footer)}${en ? " · Enjoy the show!" : ""}</div>` : ""}${vnoOf(o) ? `<div class="vn">${esc(VER().label || "İşlem No")} <b>${vnoOf(o)}</b></div>` : ""}${meta2 ? `<div class="mt">${esc(meta2)}</div>` : ""}</div>`;
+${mola ? `<div class="nt">${esc(mola)}</div>` : ""}${quoteOf(o) ? `<div class="qt">"${esc(o.quote.q)}"${o.quote.f ? `<span>${esc(o.quote.f)}</span>` : ""}</div>` : ""}${V.footer && B.footer ? `<div class="ft">${esc(B.footer)}${en ? " · Enjoy the show!" : ""}</div>` : ""}${V.vno && vnoOf(o) ? `<div class="vn">${esc(VER().label || "İşlem No")} <b>${vnoOf(o)}</b></div>` : ""}${meta2 ? `<div class="mt">${esc(meta2)}</div>` : ""}</div>`;
 }
 /** fişte görünecekler (Ayarlar → Fiş & Mola) */
 const tShow = () => ({ ...TICKET_SHOW, ...((ST().ticket || {}).show || {}) });
@@ -130,11 +130,11 @@ function seatExcel(o) {
     row.push({ t: "lbl", v: r.r }); grid.push(row); if (r.gapAfter) grid.push({ gap: true });
   });
   const V = tShow(), pre = filmStart(o.time), meta2 = [V.no && o.no ? `Fiş no ${o.no}` : "", V.pay && o.pay ? (MS.PAY[o.pay] || "") : ""].filter(Boolean).join(" · ");
-  return { title: h.name.toLocaleUpperCase("tr-TR"), film: (o.film || "") + (V.age && o.age ? `  [${o.age}]` : ""), welcome: V.welcome ? B.welcome || "" : "",
+  return { title: h.name.toLocaleUpperCase("tr-TR"), film: (V.film ? o.film || "" : "") + (V.age && o.age ? `  [${o.age}]` : ""), welcome: V.welcome ? B.welcome || "" : "",
     dateText: V.date ? new Date((o.date || today()) + "T12:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", weekday: "long" }) : "",
-    time: o.time + (pre ? ` (film ${pre})` : ""), totalText: o.totalText, ticketsText: V.tickets ? o.ticketsText : "", seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),
+    time: o.time + (V.pre && pre ? ` (film ${pre})` : ""), totalText: V.total ? o.totalText : "", ticketsText: V.tickets ? o.ticketsText : "", seatsText: seatSort(h, o.seats).join(" · ") + (ST().seatTypeOnTicket !== false && seatTypeText(h, o.seats) ? ` (${seatTypeText(h, o.seats)})` : ""),
     stairsText: V.stairs ? stairsText(h) : "", stairsSide: h.stairs, molaText: V.mola ? molaText(o.time).replace(/\n/g, " ") : "", quote: quoteOf(o) ? `"${o.quote.q}"${o.quote.f ? " — " + o.quote.f : ""}` : "",
-    footer: [V.footer ? B.footer || "" : "", meta2, vnoOf(o) ? `${VER().label || "İşlem No"} ${vnoOf(o)}` : ""].filter(Boolean).join(" · "), noMap: !V.map, grid };
+    footer: [V.footer ? B.footer || "" : "", meta2, V.vno && vnoOf(o) ? `${VER().label || "İşlem No"} ${vnoOf(o)}` : ""].filter(Boolean).join(" · "), noMap: !V.map, grid };
 }
 
 /* ---------- davetiye fişi ---------- */

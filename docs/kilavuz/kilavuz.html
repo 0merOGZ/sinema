@@ -143,11 +143,27 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <p class="lead">Program kayıt klasörü (Data) boşken açıldığında kendiliğinden hiçbir şey aktarmaz; size sorar. <span class="new">YENİ</span></p>
   <img class="shot" src="img/veri_secim.png" alt="">
   <table>
-    <tr><td style="width:62mm"><b>"… kayıtlarıyla devam et"</b></td><td>Programın yanındaki eski sürüm klasörü (ör. <code>Max Sinema Bilet</code>) bulunur. Son satış tarihi en yeni olan <b>Önerilen</b> diye işaretlenir. v3'ten v4'e geçişte bunu seçin.</td></tr>
-    <tr><td><b>Bu bilgisayardaki v2 kayıtları</b></td><td>Bilgisayara kurulu eski v2 programının kayıtları (yalnızca o bilgisayarda varsa görünür).</td></tr>
-    <tr><td><b>Başka konumdan veri al…</b></td><td>Dışa aktarılmış "Sinema Bilet Veri …" klasörü, başka bellekteki program klasörü ya da Data klasörü.</td></tr>
-    <tr><td><b>Sıfırdan başla</b></td><td>Boş kayıtlarla açılır; ilk kurulum sihirbazı sinema adını, salonları ve yazdırmayı sorar.</td></tr>
+    <tr><td style="width:62mm"><b>Bu bilgisayardaki kayıtla devam et</b></td><td>Programın yanındaki eski sürüm klasörleri ve Belgeler'deki saatlik yedekler taranır. En güncel kayıt ile en çok satışı olan kayıt farklıysa ikisi ayrı gösterilir; aynıysa tek seçenek <b>Önerilen</b> olur. Hiç kayıt yoksa bu seçenek görünmez.</td></tr>
+    <tr><td><b>Kayıt aktar…</b></td><td>Ayarlar → Yedek &amp; Veri'deki "Başka konumdan kayıt al" ile aynı: dışa aktarılmış klasör, başka bellekteki program klasörü ya da Data klasörü.</td></tr>
+    <tr><td><b>Sıfırdan başla</b></td><td>Kısa kurulum: sinema adı, örnek salonlar ve yazdırma tek ekranda.</td></tr>
+    <tr><td><b>Sıfırdan, adım adım kurulum</b></td><td>Yeni işletme için 9 adımlık kurulum rehberi (sonraki sayfalar). <span class="new">v5.4</span></td></tr>
   </table>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="rehber54">
+  <div class="ph"><span class="no"></span><h2>Kurulum rehberi (yeni işletme)</h2></div>
+  <p class="lead">İlk açılışta <b>Sıfırdan, adım adım kurulum</b> seçilince ekranın altında rehber çıkar; her adım ilgili ayar ekranını açar. <span class="new">v5.4</span></p>
+  <img class="shot" src="img/rehber.png" alt="" style="width:90%;margin-left:auto;margin-right:auto">
+  <table style="font-size:9pt">
+    <tr><td style="width:46mm"><b>1. İşletme bilgileri</b></td><td>Sinema adı, şube, uygulama adı, karşılama yazısı; adres ve telefon isteğe bağlı.</td></tr>
+    <tr><td><b>2. Logo</b> (isteğe bağlı)</td><td>600 × 200 siyah PNG önerilir; termal yazıcı siyah-beyaz basar.</td></tr>
+    <tr><td><b>3. Salonlar</b></td><td>Salon sihirbazı (sıra × koltuk) ya da örnek salonlar.</td></tr>
+    <tr><td><b>4. Koltuk tipleri</b> · <b>5. Fiyatlar</b></td><td>VIP, yataklı, çift, engelli ve ek ücret · bilet türleri, tarifeler, gün → tarife.</td></tr>
+    <tr><td><b>6. Yazdırma</b> · <b>7. Modüller</b></td><td>Yöntem, yazıcı, genişlik; test fişi yalnızca siz basınca · kullanılmayan bölümleri kapatma.</td></tr>
+    <tr><td><b>8. Yedek</b> · <b>9. Vizyon</b></td><td>İkinci yedek konumu ve saatlik Belgeler yedeği · ilk vizyon programı.</td></tr>
+  </table>
+  <p style="font-size:9.2pt">Her adımda <b>İleri</b>, <b>Geri</b> ve <b>Sonra yap</b> vardır. Sonraya bırakılanlar <b>Bugün → Yapılacaklar</b>'da durur. Rehber <b>Ayarlar → Genel → Kurulum rehberini aç</b> ile yeniden açılır ve kayıtlara kendiliğinden dokunmaz.</p>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
@@ -418,8 +434,10 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <img class="shot" src="img/bugun.png" alt="" style="width:92%;margin-left:auto;margin-right:auto">
   <ul>
     <li><b>Ciro, bilet, kasa (net), doluluk, ileri tarihli satış.</b> Kasa: bugün kesilen satışlar eksi bugün yapılan iadeler, ödeme tiplerine göre.</li>
-    <li><b>Uyarılar:</b> kayıt yazılamıyor, yedek alınamadı ya da eski, diskte az yer, yaklaşan fiyat değişikliği, bugünün hata kayıtları, açılış veri kontrolü, akşam kapanış fişi alınmadı, filmi seçilmemiş seans. "Aç" ilgili ekrana götürür.</li>
-    <li><b>Sıradaki seanslar</b> (4 saat): salon, film, yaş sınırı, dolu / kapasite. <b>Kapanış fişi</b> ve <b>Seans panosu</b> düğmeleri buradadır.</li>
+    <li><b>Yapılacaklar</b> <span class="new">v5.4</span>: kurulum rehberinde sonraya bırakılan adımlar (<b>Aç</b> / <b>Yapıldı</b>), akşam kapanış fişi, yarının vizyon programı, günün görevleri.</li>
+    <li><b>Uyarılar:</b> kayıt yazılamıyor, yedek alınamadı ya da eski, diskte az yer, yaklaşan fiyat değişikliği, hata kayıtları, açılış veri kontrolü, seansı olmayan salon, filmi seçilmemiş seans. "Aç" ilgili ekrana götürür.</li>
+    <li><b>Öneriler:</b> ikinci yedek konumu, süresi ya da yaş sınıfı girilmemiş film, temizliğe yetmeyen seans arası, dolmak üzere olan seans.</li>
+    <li><b>Yaklaşan seanslar</b> (5 saat): saat, salon, film, satılan / kapasite. <b>Kapanış fişi</b> ve <b>Seans panosu</b> düğmeleri buradadır.</li>
   </ul>
   <div class="box warn"><b class="t">Kırmızı uyarı: "Kayıtlar yazılamıyor"</b>Bellek çıkarılırsa ya da disk dolarsa ekranın üstünde kırmızı bir şerit çıkar ve fiş basmadan önce sorulur. Programı kapatmayın: belleği yeniden takıp şeritteki <b>Tekrar kaydet</b>'e basın. Satışlar ekranda durduğu için kaybolmaz.</div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
@@ -617,14 +635,27 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
   <p class="lead">Menüde <b>Vizyon</b> (Bugün'ün yanında): Cuma – Perşembe haftalık ya da tek günlük program; satış, afiş ve A4 çıktısı buradan beslenir. <span class="new">v5.3</span></p>
   <img class="shot" src="img/vizyon_program.png" alt="" style="width:92%;margin-left:auto;margin-right:auto">
   <ul style="font-size:9.2pt">
-    <li><b>Yeni program:</b> 7 gün (Cuma – Perşembe), tek gün (ör. Perşembe özel gösterim) ya da özel aralık. Filmler önceki programdan alınabilir: hafta numarası bir artar, dosya işaretleri kalır; salon ve seanslar isteğe bağlı. Hafta numarası elle düzeltilebilir.</li>
-    <li><b>Filmler:</b> format, süre, dil, yaş, film şirketi, mola (ör. 45. dk) ve jenerik (sondan dakika). Film × salon tablosunda dosyanın bulunduğu salonlar işaretlenir; film oynadığı salonda işaretsizse kırmızı görünür.</li>
-    <li><b>Seanslar:</b> her gün saatleri ve gece seansları (varsayılan Cuma / Cumartesi). Bitiş saati, eksik bilgi ve salon çakışmaları anında listelenir.</li>
+    <li><b>Yeni program</b> 4 adımlı sihirbazla hazırlanır: tarih, filmler, salon &amp; saatler, kontrol &amp; satışa aktar (sonraki sayfa).</li>
+    <li><b>Filmler</b> kart olarak görünür; <b>Ayrıntılar</b>: format, süre, dil, yaş, şirket, mola (ör. 45. dk), jenerik (sondan dakika), hafta ve dosyası olan salonlar. Film oynadığı salonda işaretsizse kart kırmızı çerçevelidir.</li>
+    <li><b>Gece seansı günleri</b> ayrı satırdadır: Gece saatleri yalnızca seçili günlerde satılır.</li>
     <li><b>Satışa aktar:</b> o tarihlerde satış ekranının salon, saat ve filmleri programdan gelir; program olmayan günlerde <b>Filmler ve sabit program</b> geçerlidir (eski Ayarlar → Film &amp; Seans).</li>
     <li><b>Notlar</b> sonraki vardiyaya kalır. <b>A4 PDF</b>, <b>A4 görsel</b> ve yazdırma yatay A4'tür.</li>
   </ul>
   <div class="two-r" style="grid-template-columns:1fr 70mm;gap:4mm;margin-top:2mm"><img class="shot" src="img/ekran_vizyon.png" alt="" style="margin-top:0">
     <div style="font-size:9.2pt"><b>Afiş / video:</b> Ekran sekmesindeki <b>Vizyon programı</b> şablonu metin odaklıdır: bütün hafta ya da tek gün, yatay ya da dikey; 16:9, 16:10, 4:3. Çıktı video, PNG, JPG ya da PDF. Gece seansları * ile işaretlenir.</div></div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="vizyon54">
+  <div class="ph"><span class="no"></span><h2>Vizyon: salon kartları ve yeni hafta</h2></div>
+  <p class="lead">Her salon bir kart: filmler, saatler, sıradaki seansa kalan süre ve 15 dakikalık zaman çizelgesi. <span class="new">v5.4</span></p>
+  <img class="shot" src="img/vizyon_salonlar.png" alt="" style="width:88%;margin-left:auto;margin-right:auto">
+  <ul style="font-size:9.2pt">
+    <li><b>Zaman çizelgesi:</b> boş bir kareye tıklayınca o saat, kartta seçili (●) filme eklenir. Koyu gri: salon dolu, açık gri: temizlik. <b>Gece seanslı gün</b> düğmesi gece saatlerini gösterir ve tıklananı gece saati olarak ekler.</li>
+    <li><b>Salon boşalma saati</b> = seans + reklam + film + mola − jenerik. Sıradaki seansa kalan süre yeşil; en az temizlik süresinden kısaysa turuncu; eksiye düşerse <b>çakışma</b>. Süreler: <b>Süreleri değiştir</b> (reklam, mola, ortalama jenerik, en az temizlik); temizlik uyarısı kapatılabilir.</li>
+  </ul>
+  <div class="two-r" style="grid-template-columns:1fr 68mm;gap:4mm;margin-top:2mm"><img class="shot" src="img/vizyon_yeni.png" alt="" style="margin-top:0">
+    <div style="font-size:9.2pt"><b>Yeni hafta sihirbazı:</b> 1 Tarih (7 gün, tek gün, özel aralık; filmler hangi programdan) · 2 Filmler (gelmeyecekleri çıkarın, yenileri ekleyin; hafta +1) · 3 Salon &amp; saatler (önceki programın saatleri istenirse gelir) · 4 Kontrol: taslak kaydet ya da satışa aktar.</div></div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
@@ -942,6 +973,20 @@ Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00 20:00
     <div>
       <h3>Tabela ve ekran</h3><ul><li><b>Tabela stüdyosu:</b> 5 şablon, hazır metinler, piktogramlar, renk, çerçeve; A4 / A3, 2 × A4 ve 4 × A4 bölme; PDF, PNG, JPG, Word.</li><li><b>Ekran içerikleri:</b> dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (uyumlu, eski TV), PNG, JPG; döndürülmüş dosya; canlı ekran; program aktarma; sistem testi.</li></ul>
       <div class="box info"><b class="t">Boyut</b>Video için ek program (ffmpeg) eklenmedi; Electron'un kendi kodlayıcısı kullanılır. Afiş ve fragmanlar Medya klasöründe durur, yedeğe girmez. Eski kayıtlar aynen açılır.</div>
+    </div>
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="v54">
+  <div class="ph"><span class="no"></span><h2>v5.1 – v5.4'te neler değişti?</h2></div>
+  <div class="two" style="font-size:9.6pt">
+    <div>
+      <h3>v5.4 — gişe</h3><ul><li><b>Yaş sınıfları:</b> Genel, 6A, 6+, 10A, 10+, 13A, 13+, 16+, 18+. "A" sınıflarında aile eşliği mesajı; yaş sorusu aynı film için ayarlanabilir aralıkla (varsayılan 6 saatte bir).</li><li>Satış kurallarında <b>ödeme tipi seçimi</b> aç / kapat.</li><li>Fişte her alan ayrı ayrı gizlenebilir (film, tutar, film başlangıcı, numara…).</li><li>Yazı kutusunda <b>Enter</b> yanındaki işlemi yapar (Ekle, Kaydet).</li><li>1366 × 768 ve 1600 × 900 ekranda satış ekranı kaydırmadan sığar; menü sığmazsa "Diğer", hiç sığmazsa yalnızca simgeler.</li><li>300'ü aşkın replik, 6 kategori; kategori seçimi ve dengeli dağılım.</li></ul>
+    </div>
+    <div>
+      <h3>v5.4 — program ve kurulum</h3><ul><li>İlk açılışta 4 seçenek; 9 adımlı kurulum rehberi.</li><li>Vizyon: salon kartları, 15 dakikalık zaman çizelgesi, film kartları, 4 adımlı yeni hafta sihirbazı.</li><li>Salon boşalma saati ve temizlik uyarısı (reklam, mola, ortalama jenerik, en az temizlik).</li><li>Bugün: Yapılacaklar, Uyarılar, Öneriler, Yaklaşan seanslar.</li></ul>
+      <h3>v5.1 – v5.3</h3><ul><li>Ekran stüdyosu 2.0, saatlik bilgisayar yedeği, gün sonu kontrolü, veri envanteri (v5.1).</li><li>Klavye ve erişilebilirlik, anlaşılır hata mesajları, Kurumsal tema (v5.2).</li><li>Vizyon programı (v5.3).</li></ul>
     </div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>

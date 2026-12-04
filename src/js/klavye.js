@@ -58,3 +58,25 @@ document.addEventListener("keydown", e => {
   else if (e.key === "-") { e.preventDefault(); setTextScale(cur - 10); }
   else if (e.key === "0") { e.preventDefault(); setTextScale(100); }
 });
+
+/* ---------- v5.4: yazı kutusunda Enter = yanındaki işlem (Ekle / Kaydet / Oluştur) ----------
+   Kutunun kendi Enter davranışı varsa ona dokunulmaz. Satış ekranında, çok satırlı kutularda ve "Sil" gibi tehlikeli düğmelerde çalışmaz.
+   Yerinde düzenlenen kutuda Enter değişikliği kaydeder. Diğerlerinde önce aynı satırdaki (inl / row2) kutudan sonra gelen ilk düğme; yoksa pencerede tek bir ana düğme (koyu / yeşil) varsa o. */
+const ENTER_SKIP = /^(sil|kapat|vazgeç|iptal|temizle)/i;
+function enterTarget(inp) {
+  const ok = b => b && !b.disabled && b.offsetParent !== null && !b.classList.contains("danger") && /\p{L}/u.test(b.textContent) && !ENTER_SKIP.test(b.textContent.trim());
+  if (inp.dataset.enter) { const b = document.querySelector(inp.dataset.enter); return ok(b) ? b : null; }
+  const row = inp.closest(".inl, .row2");
+  if (row) { const after = [...row.querySelectorAll("button")].filter(b => inp.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); const b = after.find(ok); if (b) return b; }
+  const md = inp.closest(".modal");
+  if (md) { const main = [...md.querySelectorAll(".btn.dark, .btn.green")].filter(ok); if (main.length === 1) return main[0]; }
+  return null;
+}
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
+  const t = e.target; if (!(t instanceof HTMLInputElement) || /^(checkbox|radio|button|submit|file|range|color)$/.test(t.type)) return;
+  if (t.onkeydown || t.closest("#satis")) return;
+  if (t.onchange && !t.dataset.enter) { e.preventDefault(); t.blur(); return; }   // yerinde düzenlenen kutu: Enter kaydeder
+  const b = enterTarget(t); if (!b) return;
+  e.preventDefault(); b.click();
+});

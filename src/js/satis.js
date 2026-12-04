@@ -13,7 +13,6 @@ const curTariff = () => S.tariff || autoTariff(sday());
 /** satış kapanışı: seans başlayalı kaç dakika oldu (bugün değilse null) */
 const lateBy = t => isToday() && t ? nowOrder() - seansOrder(t) : null;
 const saleClosed = t => { const c = +ST().sale.closeAfter || 0, l = lateBy(t); return c > 0 && l != null && l > c; };
-const ageNum = f => { const m = f && String(f.age || "").match(/(\d+)\s*\+/); return m ? +m[1] : 0; };
 const curFilm = () => { const s = seansOf(S.hall, S.time); return s && filmById(s.film); };
 function timesOf(hid) { const ts = seansList(hid).map(x => x.t); for (const t of (S.extraTimes[hid] || [])) if (!ts.includes(t)) ts.push(t); return sortTimes(ts); }
 function nextTime(hid = S.hall) { const ts = timesOf(hid), n = nowOrder(); if (!isToday()) return ts[0] || null; return ts.find(t => seansOrder(t) >= n - 10) || ts[ts.length - 1] || null; }
@@ -75,7 +74,7 @@ $("#note").oninput = () => { notePend = { k: noteKey(), v: $("#note").value }; c
 
 /* ---------- koltuk haritası ---------- */
 function drawMapTitle() { const f = curFilm(), h = H(), a = ageNum(f);
-  $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${!isToday() ? ` <span class="advb">İLERİ TARİH · ${esc(longDate(sday()))}</span>` : ""}${saleClosed(S.time) ? ` <span class="advb red">SATIŞ KAPANDI</span>` : ""}${a ? ` <span class="advb age">${a}+</span>` : ""}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
+  $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${!isToday() ? ` <span class="advb">İLERİ TARİH · ${esc(longDate(sday()))}</span>` : ""}${saleClosed(S.time) ? ` <span class="advb red">SATIŞ KAPANDI</span>` : ""}${a ? ` <span class="advb age">${esc(ageInfo(f.age).txt)}</span>` : ""}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
 /** koltuk göstergesi: yalnızca bu salonda bulunan koltuk türleri (kapalı, VIP, yataklı, çift, engelli) */
 function drawLegend(h, meta = seatMeta(h), T = seatTypes()) {
   const el = $("#lgx"); if (!el) return; const tags = new Set(Object.values(meta.tag)), L = [];
@@ -244,6 +243,10 @@ $("#markocc").onclick = () => { S.markOcc = !S.markOcc; $("#markocc").classList.
 $("#markocc").onkeydown = e => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); $("#markocc").click(); } };
 $("#newsale").onclick = () => { const had = S.davPend && S.dav; if (S.exch) { S.exch = null; toast("Değiştirme iptal edildi"); } S.sel.clear(); S.blockN = 0; S.quote = undefined; S.tk = null; resetCounts(); drawAll(); if (had) toast("Davetiye kullanılmadı, hakkı duruyor"); };
 
+/* ---------- yaş onayı aralığı: aynı film için sale.ageEvery saatte bir sorulur (0 = her satışta) ---------- */
+const AGE_OK = {};
+const ageDue = f => { const h = ST().sale.ageEvery ?? 6; if (!h) return true; const t = AGE_OK[f.id]; return !t || Date.now() - t >= h * 36e5; };
+
 /* ---------- fiş ---------- */
 function curReceipt() {
   const f = curFilm(), a = ageNum(f);
@@ -251,7 +254,7 @@ function curReceipt() {
   const V = ST().verify || {}, d = sday(), k = `${d}|${V.on ? 1 : 0}|${V.len}|${V.pos}|${V.rotate ? 1 : 0}|${V.mode}|${V.key}`;   // doğrulama no ve süs barkod da önizlemedekiyle aynı kalır
   if (!S.tk || S.tk.k !== k) S.tk = { k, vno: V.on ? MANTIK.dogrulama.makeNumber(V, d) : "", bar: (Math.random() * 4294967295) >>> 0 || 1 };
   return { vno: S.tk.vno, bar: S.tk.bar, hall: H(), time: S.time, film: f ? filmLabel(f) : "", seats: [...S.sel], ticketsText: countsText(S.counts, S.dav, S.davCode, curExtras().lines), totalText: money(total()), date: sday(),
-    no: (D.sales.seq || 0) + 1, pay: payOn() && total() > 0 ? S.pay || ST().sale.defaultPay || "nakit" : "", age: a ? a + "+" : "", quote: S.quote, counts: { ...S.counts }, dav: S.dav };
+    no: (D.sales.seq || 0) + 1, pay: payOn() && total() > 0 ? S.pay || ST().sale.defaultPay || "nakit" : "", age: a ? ageInfo(f.age).txt : "", quote: S.quote, counts: { ...S.counts }, dav: S.dav };
 }
 function saleReceipt(s) { const h = hallById(s.hallId) || { ...ST().halls[0], name: s.hallName };
   return { hall: h, time: s.time, film: s.film, seats: s.seats, ticketsText: countsText(s.counts, s.dav, s.davCode, s.extras), totalText: money(s.total), date: s.bday, no: s.no, pay: s.pay || "", age: s.age || "", counts: s.counts, dav: s.dav, at: s.at }; }
@@ -275,10 +278,10 @@ $("#print").onclick = async () => {
     if (ST().sale.allowLate === false) return toast(`Satış kapandı: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Ayarlar → Genel → Satış kuralları.`, 6000);
     warn.push(`SATIŞ KAPANDI: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Yine de satılsın mı?`); }
   const f = curFilm(), a = ageNum(f);
-  if (a && ST().sale.ageConfirm !== false && a >= (+ST().sale.ageMin || 13)) warn.push(`YAŞ SINIRI ${a}+: "${f.name}" — seyircilerin ${a} yaşından büyük olduğunu kontrol edin.`);
+  const askAge = a && ST().sale.ageConfirm !== false && a >= (+ST().sale.ageMin || 13) && ageDue(f); if (askAge) warn.push(ageWarnText(f));
   if (SAVE_FAIL) warn.push(`DİKKAT: kayıtlar son denemede yazılamadı (${SAVE_FAIL.err}). Bellek takılı mı? Satış kaydedilemeyebilir.`);
   if (S.exch) { const d = total() - S.exch.total; warn.unshift(`Bilet değiştirme: eski bilet (${S.exch.hallName} ${S.exch.time} · ${S.exch.seats.join(" ")}) kapanır, yeni bilet basılır. ${d > 0 ? `Müşteriden ${money(d)} fark alın.` : d < 0 ? `Müşteriye ${money(-d)} iade edin.` : "Fark yok."}`); }
-  if (warn.length) return confirmBox(warn.join("\n") + "\n\nFiş basılsın mı?", () => doPrint(), { yes: saleClosed(S.time) ? "Yine de sat" : "Evet, bas", cls: "dark" });
+  if (warn.length) return confirmBox(warn.join("\n") + "\n\nFiş basılsın mı?", () => { if (askAge) AGE_OK[f.id] = Date.now(); doPrint(); }, { yes: saleClosed(S.time) ? "Yine de sat" : "Evet, bas", cls: "dark" });
   doPrint();
 };
 /* klavye kısayolları (satış ekranı): F1 fiş yazdır · F2 yeni · F3 seçimi temizle · F4 önizle · F5 son fiş */
