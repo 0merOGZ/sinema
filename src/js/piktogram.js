@@ -67,3 +67,15 @@ function pictoPNG(k, color, px = 300) {
     im.onerror = () => res(null); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
 }
+
+/* v5.5: içerik simgeleri (şiddet / korku, cinsellik / çıplaklık, olumsuz örnek) — afiş çizimindeki ile aynı vektör */
+function cwSVG(k, size = 22) {
+  const I = MANTIK.sosyal.CW[k]; if (!I) return ""; const u = ST().studio && (ST().studio.icons || {})[k];
+  if (u && u.name) return `<img src="medya://f/${encodeURIComponent(u.name)}?v=${u.size || 0}" width="${size}" height="${size}" alt="" style="flex:none;object-fit:contain">`;
+  const part = ([d, m, w]) => m === "ws" ? `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w || 7}"/>` : `<path d="${d}" fill="${m === "w" ? "#fff" : "#141414"}"${m === "kw" ? ` stroke="#fff" stroke-width="${w || 3}"` : ""}/>`;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" style="flex:none"><circle cx="50" cy="50" r="50" fill="#fff"/><circle cx="50" cy="50" r="46.5" fill="#141414"/><g stroke-linecap="round" stroke-linejoin="round"${I.rot ? ` transform="rotate(${I.rot} 50 50)"` : ""}>${I.p.map(part).join("")}</g></svg>`;
+}
+/** film için içerik simgesi seçimi; attr: data-… adı (sayfada benzersiz olmalı), names: yazılı etiket */
+const cwChecks = (f, attr, names) => `<span class="cwck">${MANTIK.sosyal.CW_KEYS.map(k => `<label title="${MANTIK.sosyal.CW[k].n}"><input type="checkbox" data-${attr}="${f.id}|${k}" ${(f.cw || []).includes(k) ? "checked" : ""} aria-label="${MANTIK.sosyal.CW[k].n}">${cwSVG(k, names ? 26 : 22)}${names ? `<span>${MANTIK.sosyal.CW[k].n}</span>` : ""}</label>`).join("")}</span>`;
+/** seçim kutusundan film.cw güncellenir */
+function cwToggle(f, k, on) { const L = new Set(f.cw || []); if (on) L.add(k); else L.delete(k); f.cw = MANTIK.sosyal.CW_KEYS.filter(x => L.has(x)); }

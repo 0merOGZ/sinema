@@ -26,7 +26,7 @@ Her sürümde iki dosya yayınlanır: tam paket (`Sinema_Bilet_v…_Windows.zip`
 
 Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta uyarı verebilir: **Ek bilgi → Yine de çalıştır**.
 
-## Özellikler (v5.4)
+## Özellikler (v5.5)
 
 | Alan | Neler var |
 |---|---|
@@ -52,6 +52,7 @@ Program dijital olarak imzalı değildir; Windows SmartScreen ilk açılışta u
 | Tabela (v5) | Uyarı, bilgilendirme, yön ve yasak tabelaları: hazır metinler, piktogramlar, renk, çerçeve; A4 / A3, 2 × A4 / 4 × A4 bölme; PDF, PNG, JPG, Word |
 | Ekran içerikleri (v5) | Televizyon ve monitörler için film videosu ve afişi: dikey / yatay film kartı, 3-6-9 fragman ızgarası, kaydırmalı vitrin; MP4 (H.264, ek program olmadan), PNG, JPG; döndürülmüş dosya; canlı ekran; program aktarma; sistem testi |
 | Ekran stüdyosu (v5.1) | Bölüm sırası ve yükseklikleri, hazır düzenler, salon etiketi ve madde madde saatler; 6 / 9 ızgarada fragman ya da kart, 4'lü afiş; 16:9 / 16:10 / 4:3 / özel oran, güvenli kenar, yazı tipi, izleme mesafesi uyarısı; sinema kimliği; medya paketi dışa / içe aktarma |
+| İçerik stüdyosu (v5.5) | 6 afiş teması; vizyon afişinde satır kartı, saat kutusu ve alt not; Bakanlık biçiminde yaş ve içerik işaretleri (istenirse resmî dosyalar); sosyal medya: 8 şablon (haftalık program, bugün, haftanın filmi, yakında, konu, tiyatro / etkinlik, bayram, hatırlatma), 4 boyut, paylaşım metni ve etiketler (otomatik paylaşım yok) |
 | Yedek ve gün sonu (v5.1) | Belgeler'e saatlik yedek (güncel / önceki gün / hafta); gün sonu kontrol listesi (ödeme tipi, iade, şikayet, görev, yedek, kasa sayımı), kapanış fişi ya da PDF + Excel rapor; görevlerde "yapıldı" |
 | Veri envanteri (v5.1) | Hangi kayıt nerede, ne kadar ve neden tutuluyor; geçmiş günlerin satış, şikayet, davetiye, kapanış ve görev listelerini önce kopya alıp sayı yazarak onaylayıp silme |
 | Erişilebilirlik (v5.2) | Klavyeyle satış (yön tuşları, + / −, F6 bölgeler, Ctrl+1…9), ekran okuyucu bildirimleri, yazı boyutu %90–130, dokunmatik mod pencerelerde, dar ekran düzeni; anlaşılır hata mesajları ve kodları (H01…H99) |
@@ -120,8 +121,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.4.0
-git push origin v5.4.0
+git tag v5.5.0
+git push origin v5.5.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -133,6 +134,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.5.0:** İçerik stüdyosu: 6 afiş teması, satır kartı, saat kutusu ve otomatik alt not; Bakanlık biçiminde yaş ve içerik işaretleri; sosyal medya için 8 şablon, 4 boyut, paylaşım metni ve etiketler.
 - **v5.4.0:** İlk açılışta 4 seçenek ve 9 adımlı kurulum rehberi; yeni yaş sınıfları (6A … 18+) ve ayarlanabilir yaş sorusu; salon boşalma saati, temizlik uyarısı ve çakışma; Vizyon'da salon kartları, 15 dakikalık zaman çizelgesi ve yeni hafta sihirbazı; Bugün'de Yapılacaklar / Öneriler / Yaklaşan seanslar; sabit üst menü; küçük ekranda satış düzeni; Enter ile işlem; 300'ü aşkın kategorili replik.
 - **v5.3.0:** Vizyon sekmesi: Cuma – Perşembe ya da tek gün programı, film bilgileri (format, dil, şirket, mola, jenerik), film × salon dosya tablosu, gece seansları, önceki programdan alma, satışa aktarma, vardiya notları, A4 yatay PDF / PNG ve Ekran'da vizyon afişi; Film & Seans ayarları Vizyon'a taşındı.
 - **v5.2.0:** Klavyeyle satış (yön tuşları, sayaçta + / −, F6, Ctrl+1…9), ekran okuyucu bildirimleri, yazı boyutu, dokunmatik mod pencerelerde, dar ekran düzeni, anlaşılır hata mesajları ve kodları, Kurumsal tema ve vurgu rengi, tasarım değişkenleri ve dört uyarı tipi; metin bilette film repliği, önizleme ile baskıda aynı doğrulama numarası ve barkod.

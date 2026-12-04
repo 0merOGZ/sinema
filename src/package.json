@@ -1,23 +1,19 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "5.4.0",
+ "version": "5.5.0",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
-  "İlk açılışta 4 seçenek: bu bilgisayardaki kayıtla devam (en güncel / en geniş ayrı), kayıt aktar, sıfırdan, sıfırdan adım adım kurulum; v2 kayıtları açılışta taranmaz",
-  "Yeni işletme için 9 adımlı kurulum rehberi (İleri / Geri / Sonra yap); sonraya bırakılanlar Bugün → Yapılacaklar'da; Ayarlar → Genel'den yeniden açılır",
-  "Yaş sınıfları: Genel, 6A, 6+, 10A, 10+, 13A, 13+, 16+, 18+ (7+ ve 15+ kaldırıldı); A sınıflarında aile eşliği mesajı; yaş sorusu aynı film için ayarlanabilir aralıkla (varsayılan 6 saatte bir)",
-  "Satış kurallarında ödeme tipi seçimi aç / kapat; fişte her alan ayrı ayrı gizlenebilir",
-  "Salon boşalma saati = seans + reklam + film + mola − jenerik; sıradaki seansa kalan süre, temizlik uyarısı (kapatılabilir) ve çakışma; reklam, mola, ortalama jenerik, en az temizlik ayarları",
-  "Vizyon: salon kartları, 15 dakikalık zaman çizelgesinden saat seçme (gece modu), film kartları ve ayrıntı penceresi, daha anlaşılır gece seansı günleri, 4 adımlı yeni hafta sihirbazı",
-  "Bugün: Yapılacaklar, Uyarılar, Öneriler ve Yaklaşan seanslar (saat, salon, film, satılan)",
-  "Üst menü: Satış, Satış Kayıt, Davetiye, Kullan, Dav. Kayıt, Bugün, Vizyon, Ayarlar ve Hakkında hep görünür; diğerleri sığmazsa \"Diğer\"e girer, hiç sığmazsa yalnızca simgeler",
-  "1366 × 768 ve 1600 × 900 ekranlarda satış ekranı kaydırmadan sığar",
-  "Yazı kutusunda Enter yanındaki işlemi yapar (Ekle, Kaydet…)",
-  "300'ü aşkın replik, 6 kategori (popüler, aksiyon, punchline, komedi, kısa, yerli); kategori seçimi ve dengeli dağılım; kendi listesine yeni varsayılanları ekleme",
-  "Sürüm geçmişi kapalı açılır"
+  "Afiş temaları: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal (ya da Klasik: görünüm ve marka rengi); bütün Ekran şablonlarında",
+  "Vizyon programı afişinde satır kartı düzeni, saat kutusu (yalın / çerçeveli / dolu) ve otomatik alt not (gece seansı notu, telefon, adres, kendi metniniz)",
+  "Yaş ve içerik işaretleri Bakanlığın Değerlendirme ve Sınıflandırma İşaretleri biçiminde: yaş rozeti ve yanında şiddet veya korku, cinsellik veya çıplaklık, olumsuz örnek (en çok 3); film ayrıntılarında ve Ayarlar → Film'de işaretlenir",
+  "İsterseniz resmî işaret dosyaları (PNG / SVG) Ekran → Sinema kimliği → Yaş ve içerik simgeleri'nden seçilir; çizimin yerine kullanılır",
+  "Sosyal medya şablonları: haftalık program, bugünün seansları, haftanın filmi, yakında, film konusu, tiyatro / etkinlik (yalnızca afiş, bilet satışı yok), bayram / kutlama, hatırlatma",
+  "Sosyal medya boyutları: kare 1:1, dikey 4:5, hikâye 9:16, yatay 16:9; \"Dört boyutta üret\" hepsini birden kaydeder (PNG, JPG, PDF)",
+  "Paylaşım metni ve etiketler hazırlanır; Kopyala ile alınır, görselle aynı klasöre .txt olarak da kaydedilir. Otomatik paylaşım yapılmaz",
+  "Kılavuza içerik stüdyosu sayfası; KURULUM.txt ilk açılış seçenekleriyle güncellendi"
  ]
 }

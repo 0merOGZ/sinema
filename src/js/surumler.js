@@ -1,5 +1,14 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.5", t: "İçerik stüdyosu", items: [
+    "Afiş temaları: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal (ya da Klasik: görünüm ve marka rengi); bütün Ekran şablonlarında",
+    "Vizyon programı afişinde satır kartı düzeni, saat kutusu (yalın / çerçeveli / dolu) ve otomatik alt not (gece seansı notu, telefon, adres, kendi metniniz)",
+    "Yaş ve içerik işaretleri Bakanlığın Değerlendirme ve Sınıflandırma İşaretleri biçiminde: yaş rozeti ve yanında şiddet veya korku, cinsellik veya çıplaklık, olumsuz örnek (en çok 3); film ayrıntılarında ve Ayarlar → Film'de işaretlenir",
+    "İsterseniz resmî işaret dosyaları (PNG / SVG) Ekran → Sinema kimliği → Yaş ve içerik simgeleri'nden seçilir; çizimin yerine kullanılır",
+    "Sosyal medya şablonları: haftalık program, bugünün seansları, haftanın filmi, yakında, film konusu, tiyatro / etkinlik (yalnızca afiş, bilet satışı yok), bayram / kutlama, hatırlatma",
+    "Sosyal medya boyutları: kare 1:1, dikey 4:5, hikâye 9:16, yatay 16:9; \"Dört boyutta üret\" hepsini birden kaydeder (PNG, JPG, PDF)",
+    "Paylaşım metni ve etiketler hazırlanır; Kopyala ile alınır, görselle aynı klasöre .txt olarak da kaydedilir. Otomatik paylaşım yapılmaz",
+    "Kılavuza içerik stüdyosu sayfası; KURULUM.txt ilk açılış seçenekleriyle güncellendi"] },
   { v: "v5.4", t: "Gişe ve vizyon kolaylığı", items: [
     "İlk açılışta 4 seçenek: bu bilgisayardaki kayıtla devam (en güncel / en geniş ayrı), kayıt aktar, sıfırdan, sıfırdan adım adım kurulum; v2 kayıtları açılışta taranmaz",
     "Yeni işletme için 9 adımlı kurulum rehberi (İleri / Geri / Sonra yap); sonraya bırakılanlar Bugün → Yapılacaklar'da; Ayarlar → Genel'den yeniden açılır",

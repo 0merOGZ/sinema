@@ -26,8 +26,10 @@ GEREKSİNİMLER
 4. Windows "Windows bilgisayarınızı korudu" (SmartScreen) uyarısı gösterirse:
    "Ek bilgi" → "Yine de çalıştır" deyin. Program imzasız olduğu için bu uyarı
    yalnızca ilk açılışta çıkar.
-5. İlk açılışta "Sıfırdan başla" seçin; kurulum sihirbazı sinema adı, salonlar,
-   fiyatlar ve yazıcı ayarlarını adım adım sorar.
+5. İlk açılışta yeni işletme için "Sıfırdan, adım adım kurulum" seçin: 9 adımda
+   işletme bilgileri, logo, salonlar, koltuk tipleri, fiyatlar, yazdırma, modüller,
+   yedek ve ilk vizyon programı sorulur ("Sonra yap" denenler Bugün → Yapılacaklar'da
+   kalır). Kısa kurulum için "Sıfırdan başla" da seçilebilir.
 
 Kayıtlar programın yanındaki "Data" klasöründe, yedekler "Yedek" klasöründe durur.
 Bu iki klasörü SİLMEYİN.
@@ -50,12 +52,12 @@ Yeni sürümün klasör adı farklıdır; ikisi yan yana durur.
 5. Eski klasöre dokunulmaz. Birkaç gün sorunsuz çalıştıktan sonra eski programı
    kullanmayı bırakın (iki programı birlikte kullanmayın; satışlar ikiye bölünür).
 
-Eski sürüm başka bir yerdeyse: ilk açılışta "Başka konumdan veri al…" seçip eski
+Eski sürüm başka bir yerdeyse: ilk açılışta "Kayıt aktar…" seçip eski
 programın klasörünü (ya da içindeki Data klasörünü) gösterin.
 
 
-3) v4 KULLANIRKEN YENİ SÜRÜME GEÇMEK
------------------------------------
+3) v4 / v5 KULLANIRKEN YENİ SÜRÜME GEÇMEK
+----------------------------------------
 Kayıtlar korunur; üç yoldan biri yeterlidir:
 
 a) İnternet varsa: Ayarlar → Güncelleme → "Yeni sürüm var mı? (indir ve kur)".

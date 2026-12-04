@@ -55,8 +55,8 @@ async function step(name, code, opt) {
 const SEED = `(async () => {
   closeModal();
   const s = ST(); s.setupDone = true; D.meta.host = "GISE-1";
-  s.films = [{ id: "f1", name: "Gece Yolcuları", dur: 128, age: "13+" }, { id: "f2", name: "Kayıp Ada", dur: 105, age: "7+" }, { id: "f3", name: "Mavi Rüzgâr", dur: 96, age: "Genel" },
-    { id: "f4", name: "Zaman Kapısı", dur: 141, age: "15+" }, { id: "f5", name: "Küçük Kahraman", dur: 88, age: "Genel" }];
+  s.films = [{ id: "f1", name: "Gece Yolcuları", dur: 128, age: "13+" }, { id: "f2", name: "Kayıp Ada", dur: 105, age: "6A" }, { id: "f3", name: "Mavi Rüzgâr", dur: 96, age: "Genel" },
+    { id: "f4", name: "Zaman Kapısı", dur: 141, age: "16+" }, { id: "f5", name: "Küçük Kahraman", dur: 88, age: "Genel" }];
   s.halls.forEach((h, i) => seansList(h.id).forEach((x, j) => { x.film = s.films[(i + j) % s.films.length].id; x.lang = j % 3 === 2 ? "Altyazılı" : "TR Dublaj"; }));
   s.anons.master = true; s.halls.forEach(h => anSalon(h.id).fileName = "salon" + h.no + "_film_basliyor.mp3");
   const t = today(), rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -251,7 +251,13 @@ app.whenReady().then(async () => {
   await step("ekran_vizyon", `EST().tpl = "program"; EST().vzProg = VZP; EST().vdir = "yatay"; go("ekran"); drawEkran();`, { el: "#ek_pv", pad: 4 });
   await js(`document.getElementById("ek_pv").scrollIntoView({ block: "center" })`);
   await sleep(1200); await shot("ekran_vizyon", { el: "#ek_pv", pad: 4 });
-  await js(`EST().tpl = "dikey"; saveST();`);
+  /* ---------- v5.5: tema, satır kartı, içerik simgeleri, sosyal medya ---------- */
+  await js(`ST().films[0].cw = ["siddet", "olumsuz"]; if (ST().films[1]) ST().films[1].cw = ["cinsel"]; saveST();`);
+  await step("ekran_tema", `(() => { const E = EST(); E.theme = "mor_yildiz"; E.pLay = "kart"; E.tbox = "dolu"; E.foot = { phone: false, addr: false, txt: "Seans saatleri değişebilir" }; drawEkran(); document.getElementById("ek_pv").scrollIntoView({ block: "center" }); })()`, { el: "#ek_pv", pad: 4 });
+  await sleep(1500); await shot("ekran_tema", { el: "#ek_pv", pad: 4 });
+  await step("sosyal_film", `(() => { const E = EST(); E.tpl = "sosyal"; eMigrate(); E.soc.kind = "film"; E.soc.size = "kare"; E.soc.film = fkey(ST().films[0].name); E.theme = "koyu_kirmizi"; drawEkran(); document.getElementById("ek_pv").scrollIntoView({ block: "center" }); })()`, { el: "#ek_pv", pad: 4 });
+  await sleep(1500); await shot("sosyal_film", { el: "#ek_pv", pad: 4 });
+  await js(`EST().tpl = "dikey"; EST().theme = ""; saveST();`);
   await step("ayar_pcyedek", `(async () => { await window.db.backupNow(); go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("pc_on").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#pc_on)", pad: 6 });
   await step("ayar_envanter", `document.querySelector("table.inv").closest(".sbox").scrollIntoView()`, { el: ".sbox:has(table.inv)", pad: 6 });
   await step("hakkinda_yardim", `(async () => { go("satis"); await showAbout(); document.querySelector('[data-hp="tabela"]').click(); document.getElementById("ab_help").closest(".ab-box").scrollIntoView(); })()`, { el: "#ab_help", pad: 14 });

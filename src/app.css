@@ -781,3 +781,17 @@ body.gon #toast{bottom:auto;top:76px}
  body:not(.touch) .bigp{height:54px;font-size:20px}body:not(.touch) #satis .colR .row2 .btn{height:38px}}
 @media (max-height:800px){body:not(.touch) #satis .colR .card{padding:7px 10px}body:not(.touch) .cnt button{width:34px;height:34px;font-size:20px}body:not(.touch) .cnt .v{font-size:20px;width:30px}
  body:not(.touch) .cnt .nm small{display:inline;margin-left:6px}body:not(.touch) .bigp{height:50px}body:not(.touch) .tot b{font-size:24px}}
+/* v5.5: içerik simgeleri seçimi, sosyal medya türleri */
+.cwck{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cwck label{display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.cwck label input{margin:0}
+#ek_sk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#ek_sk button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ek_cap{font-family:"Segoe UI",Arial,sans-serif;line-height:1.45}
+.ekicons summary{cursor:pointer;font-weight:700;margin-top:8px}
+.ekicr{display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--line,#e3e3e3)}
+.ekicp{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:none}.ekicp img{max-width:34px;max-height:34px;object-fit:contain}
+.ekage{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:3px solid #141414;background:#fff;color:#141414;font-size:10px;font-weight:900}
+.eksoc{flex-basis:100%;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 10px;align-items:center}
+.eksoc>span:not(.inl){font-size:12px;font-weight:700;color:var(--mute)}.eksoc>span.small{font-weight:400}
+.eksoc>.seg.mini{justify-self:start}

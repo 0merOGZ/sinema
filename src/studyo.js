@@ -2,9 +2,9 @@
 // Afiş ve fragmanlar Data'nın dışında, uygulama klasöründeki Medya\ klasöründe durur: yedeğe ve güncellemeye girmez.
 const path = require("path"), fs = require("fs");
 const DOCX = require("./docx.js");
-const MEDIA_EXT = { poster: ["png", "jpg", "jpeg", "webp"], trailer: ["mp4", "webm", "m4v", "mov"], logo: ["png", "jpg", "jpeg", "webp"] };
-const KIND_NAME = { poster: "afis", trailer: "fragman", logo: "logo" };
-const MIME = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+const MEDIA_EXT = { poster: ["png", "jpg", "jpeg", "webp"], trailer: ["mp4", "webm", "m4v", "mov"], logo: ["png", "jpg", "jpeg", "webp"], icon: ["png", "svg", "webp", "jpg", "jpeg"] };
+const KIND_NAME = { poster: "afis", trailer: "fragman", logo: "logo", icon: "simge" };
+const MIME = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };
 const safeName = s => String(s || "").replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "dosya";
 
 /** medya:// protokolü: Medya klasöründeki dosyaları aralık (Range) desteğiyle ve CORS izniyle verir;
@@ -40,7 +40,7 @@ function register(ctx) {
   /* ---------- medya ---------- */
   ipcMain.handle("mediaChoose", async (_e, kind, id) => {
     const ext = MEDIA_EXT[kind]; if (!ext) return null;
-    const r = await dialog.showOpenDialog(getWin(), { title: kind === "trailer" ? "Fragman videosu seçin (MP4)" : kind === "logo" ? "Ekran logosu seçin (PNG, şeffaf zeminli önerilir)" : "Afiş görseli seçin (PNG / JPG / WEBP)", filters: [{ name: kind === "trailer" ? "Video" : "Görsel", extensions: ext }], properties: ["openFile"] });
+    const r = await dialog.showOpenDialog(getWin(), { title: kind === "trailer" ? "Fragman videosu seçin (MP4)" : kind === "logo" ? "Ekran logosu seçin (PNG, şeffaf zeminli önerilir)" : kind === "icon" ? "Simge görseli seçin (PNG / SVG, saydam zeminli)" : "Afiş görseli seçin (PNG / JPG / WEBP)", filters: [{ name: kind === "trailer" ? "Video" : "Görsel", extensions: ext }], properties: ["openFile"] });
     if (r.canceled || !r.filePaths[0]) return null;
     try {
       fs.mkdirSync(MEDYA, { recursive: true });

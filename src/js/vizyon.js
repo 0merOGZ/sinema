@@ -145,6 +145,8 @@ function vzFilmDlg(p, fid) {
       <div><label>Film adı</label><input id="vd_n" value="${esc(f.name)}"></div><div><label>Format</label><input id="vd_fo" list="vz_fmts" value="${esc(f.format || "")}"></div><div><label>Süre (dk)</label><input id="vd_d" type="number" min="0" max="400" value="${f.dur || ""}"></div>
       <div><label>Dil</label><input id="vd_l" list="vz_langs" value="${esc(f.lang || "")}"></div><div><label>Yaş sınıfı</label><select id="vd_a">${AGES.map(a => `<option value="${a}" ${a === (f.age || "") ? "selected" : ""}>${a || "—"}</option>`).join("")}</select></div><div><label>Kaçıncı hafta (bu programda)</label><input id="vd_w" type="number" min="0" max="99" value="${+x.week || ""}"></div>
       <div><label>Film şirketi</label><input id="vd_c" list="vz_cos" value="${esc(f.company || "")}"></div><div><label>Mola (filmin kaçıncı dakikası)</label><input id="vd_m" type="number" min="0" max="300" value="${f.molaAt || ""}"></div><div><label>Jenerik (sondan dk)</label><input id="vd_j" type="number" min="0" max="60" value="${credSet ? +f.credits : ""}" placeholder="ortalama: ${timing().credits}"></div></div>
+    <label style="display:block;margin-top:10px;font-weight:700">İçerik simgeleri <span class="small" style="font-weight:400">(afişte yaş rozetinin yanında)</span></label>
+    <div style="margin-top:6px">${cwChecks(f, "vdcw", true)}</div>
     <label style="display:block;margin-top:10px;font-weight:700">Filmin dosyası (DCP) olan salonlar</label>
     <div class="vzfiles" style="margin-top:6px">${ST().halls.map(h => `<label><input type="checkbox" data-vdh="${h.id}" ${(x.files || []).includes(h.id) ? "checked" : ""}><span>${esc(h.name)}</span></label>`).join("")}</div>
     <div class="hint">Süre, dil, yaş, şirket, mola ve jenerik filmin kendisine yazılır (bütün programlarda ve satışta aynı). Hafta ve dosya işaretleri yalnızca bu programa özeldir. Jenerik boş bırakılırsa ortalama jenerik süresi kullanılır.</div>
@@ -153,6 +155,7 @@ function vzFilmDlg(p, fid) {
     const n = $("#vd_n").value.trim(); if (!n) return toast("Film adı boş olamaz"); if (ST().films.some(y => y !== f && trLow(y.name) === trLow(n))) return toast("Bu adla başka film var");
     const up = s => s.trim().toLocaleUpperCase("tr-TR"); if (n !== f.name) logAct("vizyon", `Film adı: ${f.name} → ${n}`);
     Object.assign(f, { name: n, format: up($("#vd_fo").value), dur: Math.max(0, Math.min(400, +$("#vd_d").value || 0)), lang: up($("#vd_l").value), age: $("#vd_a").value, company: up($("#vd_c").value), molaAt: Math.max(0, +$("#vd_m").value || 0) });
+    document.querySelectorAll("[data-vdcw]").forEach(c => cwToggle(f, c.dataset.vdcw.split("|")[1], c.checked));
     const j = $("#vd_j").value.trim(); if (j === "") delete f.credits; else f.credits = Math.max(0, Math.min(60, +j || 0));
     x.week = Math.max(0, Math.round(+$("#vd_w").value) || 0); x.files = [...document.querySelectorAll("[data-vdh]")].filter(c => c.checked).map(c => c.dataset.vdh);
     vzFilmSave(); vzSave(p, `Film bilgisi güncellendi: ${f.name}`); closeModal(); drawVz();
@@ -379,7 +382,7 @@ function vzPoster(E) {
   if (!p) return null;
   const day = E.vzDay === "gun" ? (E.vzD && MV.covers(p, E.vzD) ? E.vzD : MV.covers(p, t) ? t : p.a) : null, hi = id => { const i = halls.findIndex(h => h.id === id); return i < 0 ? 999 : i; };
   const L = MV.posterRows(p, day, vzBH()).map(x => { const f = fb(x.f), langs = [...new Set(x.groups.map(g => g.lang || f.lang).filter(Boolean))];
-    return { name: f.name || "", age: f.age || "", isNew: +x.week === 1, meta: [f.format, f.dur ? f.dur + " dk" : "", langs.join(" / ")].filter(Boolean).join(" · "),
+    return { name: f.name || "", age: f.age || "", cw: MANTIK.sosyal.cwList(f.cw), isNew: +x.week === 1, meta: [f.format, f.dur ? f.dur + " dk" : "", langs.join(" / ")].filter(Boolean).join(" · "),
       groups: x.groups.sort((a, b) => hi(a.hall) - hi(b.hall)).map(g => { const h = hb(g.hall); return { hall: h ? h.name : "", short: h ? hallShort(h.name) : "", lang: langs.length > 1 ? g.lang : "", times: g.times, late: g.late }; }) }; });
   const late = vzLateDays(p);
   return { id: p.id, title: "VİZYON PROGRAMI", sub: (day ? longDate(day) : vzRangeText(p)).toLocaleUpperCase("tr-TR"), films: L,

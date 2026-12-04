@@ -221,7 +221,8 @@ const SALE_DEF = { closeAfter: 15, allowLate: true, ageConfirm: true, ageMin: 13
 const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true, geri: true, tabela: true, ekran: true };
 /* v5: ekran içerikleri (video stüdyosu) varsayılanları */
 const STUDIO_DEF = { tpl: "dikey", res: "1080", fmt: "mp4", dur: 30, audio: false, rot: false, films: [], grid: 6, posterFit: "sigdir", trailerFit: "doldur", src: "local", ext: null, times: {}, outDir: "", accent: "#c8102e", look: "koyu", slide: 8,
-  rows: {}, cell: "fragman", empty: "ortala", ratio: "169", cw: 0, ch: 0, vdir: "yatay", safe: 0, font: "Segoe UI", titleK: 100, adv: false, lay: null, layP: null, brand: null };
+  rows: {}, cell: "fragman", empty: "ortala", ratio: "169", cw: 0, ch: 0, vdir: "yatay", safe: 0, font: "Segoe UI", titleK: 100, adv: false, lay: null, layP: null, brand: null,
+  theme: "", pLay: "liste", tbox: "duz", foot: { phone: true, addr: false, txt: "" }, soc: null };
 const TICKET_SHOW = { film: true, welcome: true, date: true, total: true, pre: true, tickets: true, map: true, stairs: true, mola: true, footer: true, no: true, pay: false, age: true, vno: true, en: false };
 const MODULES = [["bugun", "Bugün ekranı", "Günün özeti ve uyarılar"], ["davetiye", "Davetiye", "Davetiye, Kullan, Dav. Kayıt sekmeleri"], ["gorev", "Görevler", "Görev listesi sekmesi"],
   ["anons", "Anons", "Seans anonsu sekmesi"], ["pay", "Ödeme tipi", "Satışta nakit / kart / havale seçimi ve kapanış fişinde ayrımı"], ["advance", "İleri tarihli satış", "Yarının ve sonraki günlerin seanslarına bilet"],

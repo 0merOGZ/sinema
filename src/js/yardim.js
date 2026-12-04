@@ -71,6 +71,9 @@ const HELP = [
     "Saatler, salon ve yaş sınırı programdan gelir; film başına elle de yazılabilir. Gişe programı USB ile ofis bilgisayarına aktarılır.",
     "Çıktı: MP4 uyumlu, MP4 eski TV, PNG, JPG; dikey monitör için 90° döndürülmüş dosya. Kayıt yeri olarak USB seçilebilir.",
     "Canlı ekranda oynat: PC'ye bağlı ikinci monitörde video üretmeden oynatır.",
+    "Tema: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal ya da Klasik. Vizyon programında düzen (liste / satır kartı), saat kutusu (yalın / çerçeveli / dolu) ve alt not (gece notu, telefon, adres, kendi metniniz).",
+    "Yaş ve içerik işaretleri Bakanlık biçimindedir (şiddet veya korku, cinsellik veya çıplaklık, olumsuz örnek; en çok 3). Filmde işaretlenir: Vizyon → Ayrıntılar ya da Ayarlar → Film. Resmî dosyalar Sinema kimliği → Yaş ve içerik simgeleri'nden seçilebilir.",
+    "Sosyal medya: 8 şablon (haftalık program, bugünün seansları, haftanın filmi, yakında, film konusu, tiyatro / etkinlik, bayram, hatırlatma), 4 boyut (kare, dikey 4:5, hikâye, yatay). \"Görsel üret\" görseli ve paylaşım metnini (.txt) kaydeder; \"Dört boyutta üret\" hepsini. Paylaşım metni Kopyala ile alınır; otomatik paylaşım yapılmaz.",
     "Sistem testi bilgisayarın hızını ölçer. Zayıf gişe bilgisayarında bu sekme Ayarlar → Genel → Modüller'den kapatılabilir."]],
   ["ayar", "Ayarlar", "settings", [
     "Genel: tema (Sade, Klasik, Gece, Kurumsal + vurgu rengi), yazı boyutu, marka, logo, satış kuralları, modüller, dokunmatik mod.",
