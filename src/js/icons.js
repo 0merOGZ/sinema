@@ -49,13 +49,16 @@ const ICONS = {
   video: '<rect x="3" y="6" width="13" height="12" rx="1.5"/><path d="m16 10 5-3v10l-5-3"/>',
   image: '<rect x="3" y="4.5" width="18" height="15" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m4 18 5.5-5 4 3.5 2.5-2 4.5 3.5"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.7.3-1 .9-1 1.6v.4M12 17h.01"/>',
+  circle: '<circle cx="12" cy="12" r="7.5"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  dn: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   key: '<circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M16 6l3 3M14 8l2 2"/>',
 };
 /* "Klasik" tema: v2/v3'teki emoji ikonları */
 const EMOJI = { ticket: "🎟", list: "📋", mail: "➕", check: "✔", archive: "🗂", tasks: "🧹", sound: "🔊", chart: "📊", settings: "⚙", info: "ⓘ", more: "⋯", down: "▾",
   printer: "🖨", eye: "👁", repeat: "↻", plus: "＋", minus: "－", download: "⬇", trash: "🗑", note: "📝", pointer: "👆", slash: "／", calendar: "📅", users: "👥",
   film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡", bed: "🛏", pair: "🛋",
-  home: "🏠", monitor: "🖥", cash: "💵", search: "🔍", chat: "💬", sign: "🪧", video: "🎞", image: "🖼", help: "❓", key: "🔑" };
+  home: "🏠", monitor: "🖥", cash: "💵", search: "🔍", chat: "💬", sign: "🪧", video: "🎞", image: "🖼", help: "❓", key: "🔑", circle: "○", up: "▲", dn: "▼" };
 let ICONSET = "svg";
 const icInner = (name, cls = "") => ICONSET === "emoji" && EMOJI[name] ? `<span class="emo ${cls}" aria-hidden="true">${EMOJI[name]}</span>`
   : `<svg class="svgi ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ""}</svg>`;
@@ -66,6 +69,8 @@ function setIconSet(set) { ICONSET = set; document.querySelectorAll(".icx[data-i
 /** CSS maskeleri için (koltuk üstündeki VIP / engelli işareti) data-URI */
 const icURI = name => `url("data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`)}")`;
 hydrateIcons();
+/** v5.7: durum işareti — metindeki ✓ yerine her yerde aynı yeşil hap içinde SVG onay */
+const okMark = () => `<span class="okm" aria-label="tamam">${icInner("tick")}</span>`;
 document.documentElement.style.setProperty("--ic-star", icURI("star"));
 document.documentElement.style.setProperty("--ic-access", icURI("access"));
 document.documentElement.style.setProperty("--ic-bed", icURI("bed"));

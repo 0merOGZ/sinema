@@ -36,16 +36,67 @@ function pyMark(it, st) {
 }
 /** Üret: Ekran → Sosyal medya bu maddeye göre ayarlanıp açılır */
 function pyOpen(it) {
-  if (!mod("ekran")) return toast("Ekran sekmesi kapalı (Ayarlar → Modüller)");
+  if (!mod("ekran")) return toast("Ekran sekmesi kapalı (Ayarlar → Görünüm ve modüller)");
+  pyApply(it); ESHARE = it; saveST(); go("ekran"); toast(`${it.name}: görseli üretin, paylaştıktan sonra "Paylaştım" deyin`, 5000);
+}
+/** Ekran → Sosyal medya ayarlarını maddeye göre kur (tür, boyut, film, etkinlik, bayram, hafta) */
+function pyApply(it, base) {   // base: toplu üretimde başlangıçtaki sosyal ayar (güncel etkinlik arşivde değilse oradan)
   eMigrate(); const E = EST(), so = E.soc; E.tpl = "sosyal"; so.kind = it.kind; so.size = it.size; so.title = ""; so.badges = [];
   const film = it.ref && filmById(it.ref), key = film ? fkey(film.name) : "";
   if (it.kind === "film" || it.kind === "konu") { if (key) so.film = key; so.title = it.key === "yeni" ? "YENİ FİLM" : ""; if (it.key === "yeni") so.badges = ["yeni"]; }
   if (it.kind === "hatirlatma") { const T = PY_TITLES[it.key] || ["HATIRLATMA", "", []]; so.rem = { title: T[0], text: T[1] + (it.note && it.key === "sonkoltuk" ? " " + it.note.replace(/ · %\d+ dolu/, "") : ""), film: key }; so.badges = [...T[2]]; }
-  if (it.kind === "etkinlik") { const e = (so.evs || []).find(x => x.id === it.ref); if (e) so.ev = clone(e); }
+  if (it.kind === "etkinlik") { const b = base && base.ev, e = (so.evs || []).find(x => x.id === it.ref) || (b && b.title && (b.id || "guncel") === it.ref ? b : null); if (e) so.ev = clone(e); }
   if (it.kind === "bayram" && it.ref) { so.bay.preset = it.ref; so.bay.msg = ""; }
   if (it.kind === "yakinda" && !so.soon.some(x => x.name)) so.soon = pySoon().slice(0, 6);
   if (it.kind === "haftalik") { const p = pyProg(PY().weekOf(it.date)); if (p) E.vzProg = p.id; }
-  ESHARE = it; saveST(); go("ekran"); toast(`${it.name}: görseli üretin, paylaştıktan sonra "Paylaştım" deyin`, 5000);
+}
+/* ---------- v5.7: haftanın paylaşımlarını toplu üret ----------
+   Bekleyen her madde kendi ayarıyla (tür, boyut, film, etkinlik) sırayla görsele çevrilir; görsel ve paylaşım metni Ekran'ın çıktı klasöründe "Paylasim_<hafta>" klasörüne yazılır.
+   Hareketli hikâye (MP4) seçiliyse toplu üretimde PNG yapılır. Afişi ya da içeriği eksik maddeler atlanır ve listelenir. Ekran'daki ayarlar sonunda eski haline döner. */
+function pyNeed(it) {
+  const M = E_MEDIA(), f = it.ref && filmById(it.ref), m = f ? M[fkey(f.name)] || {} : {}, so = EST().soc;
+  if ((it.kind === "film" || it.kind === "konu") && !f) return "film bulunamadı";
+  if ((it.kind === "film" || it.kind === "konu") && !m.poster) return "afiş yok (Ekran → Filmler)";
+  if (it.kind === "konu" && !m.konu) return "konu yazısı yok";
+  if (it.kind === "bugun" && it.date !== today()) return "günün seansları gününde üretilir";
+  if (it.kind === "etkinlik" && !(so.ev && so.ev.title && ((so.ev.id || "guncel") === it.ref || (so.evs || []).some(x => x.id === it.ref)))) return "etkinlik bulunamadı";
+  if (it.kind === "yakinda" && !so.soon.some(x => x.name && (M[fkey(x.name)] || {}).poster)) return "yakında filmlerinin afişi yok";
+  return "";
+}
+const pyBulkList = items => items.filter(it => PY().stateOf(SHR(), it.id) === "bekliyor");
+async function pyBulk(items) {
+  if (!mod("ekran")) return toast("Ekran sekmesi kapalı (Ayarlar → Görünüm ve modüller)");
+  if (typeof EBUSY !== "undefined" && EBUSY) return toast("Ekran stüdyosu şu an başka bir üretim yapıyor");
+  const L = pyBulkList(items); if (!L.length) return toast("Bu hafta bekleyen paylaşım yok");
+  eMigrate(); const E = EST(), keep = { tpl: E.tpl, soc: clone(E.soc), vzProg: E.vzProg }, fmt = /^(png|jpg)$/.test(E.soc.fmt) ? E.soc.fmt : "png", sub = `Paylasim_${PY().weekOf(L[0].date).a}`;
+  const done = [], skip = [], cancel = { on: false };
+  const row = (it, st, cls = "") => `<tr><td style="white-space:nowrap"><b>${esc(DSH[dow(it.date)])}</b> ${esc(dd(it.date).slice(0, 5))}</td><td>${esc(it.name)}${it.refName ? " · " + esc(it.refName) : ""}</td><td><span class="pill ${cls}">${esc(st)}</span></td></tr>`;
+  const paint = (i, msg) => { const b = $("#pyb_l"); if (!b) return; b.innerHTML = L.map((it, k) => { const d = done.find(x => x.it === it), s = skip.find(x => x.it === it);
+      return row(it, d ? "Üretildi" : s ? "Atlandı: " + s.why : k === i ? msg || "Üretiliyor…" : "Sırada", d ? "ok" : s ? "warn" : ""); }).join("");
+    const bar = $("#pyb_bar"); if (bar) bar.style.width = Math.round((done.length + skip.length) / L.length * 100) + "%"; };
+  modal(`<div class="mh"><b>${ic("image")} Haftanın paylaşımları (${L.length})</b></div>
+    <div class="small" style="margin-bottom:8px">Görseller ve paylaşım metinleri <b>${esc(sub)}</b> klasörüne kaydediliyor (${fmt.toUpperCase()}). Paylaşmak yine sizde.</div>
+    <div class="tscroll" style="max-height:50vh"><table class="pytbl"><tbody id="pyb_l"></tbody></table></div><div class="ekbar"><i id="pyb_bar" style="width:0"></i></div>
+    <div class="row2" style="margin-top:12px" id="pyb_btn"><button class="btn" id="pyb_x">Durdur</button></div>`, 720);
+  $("#mg_box").dataset.lock = "1"; $("#pyb_x").onclick = () => { cancel.on = true; $("#pyb_x").disabled = true; $("#pyb_x").textContent = "Durduruluyor…"; };
+  EBUSY = true; let err = null;
+  try {
+    for (let i = 0; i < L.length && !cancel.on; i++) { const it = L[i]; paint(i);
+      pyApply(it, keep.soc); const why = pyNeed(it); if (why) { skip.push({ it, why }); continue; }
+      const cfg = eCfg(); cfg.anim = false;
+      if ((it.kind === "haftalik" || it.kind === "bugun") && !(cfg.vz && cfg.vz.films.length)) { skip.push({ it, why: "programda film yok" }); continue; }
+      const r = await eImage(cfg, fmt), base = `${it.date}_${(it.time || "").replace(":", "")}_${eSocName(cfg)}`.replace(/_+/g, "_");
+      const w = await window.db.outWrite(E.outDir || "", `${base}.${fmt}`, r.data, false, sub);
+      if (!w.ok) throw new Error(`Dosya yazılamadı (${w.err}). Çıktı klasörü / USB bellek takılı ve yazılabilir mi kontrol edin.`);
+      await window.db.outWrite(E.outDir || "", `${base}_metin.txt`, new TextEncoder().encode("\ufeff" + eCaption(cfg).replace(/\n/g, "\r\n")), false, sub);
+      done.push({ it, file: w.file }); pyMark(it, "uretildi"); }
+  } catch (e) { err = e; try { window.db.logError("paylaşım", e.stack || String(e)); } catch (x) {} }
+  finally { EBUSY = false; E.tpl = keep.tpl; E.soc = keep.soc; E.vzProg = keep.vzProg; saveST(); delete $("#mg_box").dataset.lock; }
+  paint(-1, "Sırada"); if (done.length) logAct("paylaşım", `Toplu üretim: ${done.length} görsel${skip.length ? `, ${skip.length} atlandı` : ""}`);
+  $("#pyb_btn").innerHTML = `<span class="small ${err ? "warn" : ""}" style="flex:1">${err ? esc(errText(err, "video")) : `${done.length} görsel üretildi${skip.length ? `, ${skip.length} madde atlandı` : ""}${cancel.on ? " (durduruldu)" : ""}.`}</span>
+    ${done.length ? `<button class="btn dark" id="pyb_o">${ic("folder")}Klasörü aç</button>` : ""}<button class="btn" id="pyb_c">Kapat</button>`;
+  if ($("#pyb_o")) $("#pyb_o").onclick = () => window.db.revealFile(done[0].file);
+  $("#pyb_c").onclick = () => { closeModal(); if ($("#vizyon.on") && VZT === "paylasim") drawShare(); if ($("#bugun.on")) drawBugun(); };
 }
 /** üretim bitince: maddeyi "üretildi" yap */
 function pyProduced() { if (!ESHARE) return; const it = ESHARE; if (PY().stateOf(SHR(), it.id) === "bekliyor") pyMark(it, "uretildi"); }
@@ -68,7 +119,7 @@ function drawShare() {
   const auto = { sonkoltuk: "dolu seans olduğunda", bayram: "sabit tarihli özel günlerde", halkgunu: "halk günü tarifeli günlerde" };
   const tbl = L => L.length ? `<div class="tscroll"><table class="pytbl"><thead><tr><th>Gün</th><th>Paylaşım</th><th>Şablon</th><th>Durum</th><th></th></tr></thead><tbody>${L.map(it => pyRow(it)).join("")}</tbody></table></div>` : `<div class="small">Bu hafta için paylaşım çıkmadı (programda film, etkinlik ya da seçili tarz yok).</div>`;
   body.innerHTML = `<div class="rgrid" style="grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);align-items:start">
-    <div>${box(`Bu hafta · ${esc(vzRangeText(w1))}`, tbl(L1))}${box(`Gelecek hafta · ${esc(vzRangeText(w2))}`, tbl(L2))}</div>
+    <div>${box(`Bu hafta · ${esc(vzRangeText(w1))}`, (pyBulkList(L1).length && mod("ekran") ? `<div class="inl" style="margin-bottom:8px"><button class="btn dark" id="py_all">${ic("image")}Bu haftanın hepsini üret (${pyBulkList(L1).length})</button><span class="small">Bekleyen maddeler sırayla görsel ve paylaşım metni olarak bir klasöre kaydedilir.</span></div>` : "") + tbl(L1))}${box(`Gelecek hafta · ${esc(vzRangeText(w2))}`, tbl(L2))}</div>
     ${box("Paylaşım tarzları", `<label class="inl"><input type="checkbox" id="py_on" ${c.on ? "checked" : ""}> Bugün ekranında "Bugün paylaş" kartını göster</label>
       <div class="inl" style="margin:10px 0"><span class="small">Hazır seçim</span><div class="seg mini" id="py_pre">${Object.entries(P.PRESETS).map(([k, [n]]) => `<button data-v="${k}" class="${c.preset === k ? "on" : ""}">${n}</button>`).join("")}${c.preset === "ozel" ? `<button class="on" disabled>Özel</button>` : ""}</div></div>
       <div class="pyst">${Object.keys(P.STYLES).map(k => { const s = P.styleOf(c, k);
@@ -84,6 +135,7 @@ function drawShare() {
   bind("[data-pytm]", "onchange", e => own(e.dataset.pytm, o => { o.time = e.value; }));
   bind("[data-pysz]", "onchange", e => own(e.dataset.pysz, o => { o.size = e.value; }));
   pyBind(all, drawShare);
+  if ($("#py_all")) $("#py_all").onclick = () => pyBulk(L1);
 }
 /** Bugün → Bugün paylaş: bugünün maddeleri ve bu haftanın gecikenleri */
 function bugunShare() {

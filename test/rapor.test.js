@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { cekirdek } = require("./yardimci");
 
-const rapor = () => cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/rapor.js", "js/geri.js"]);
+const rapor = () => cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js", "js/rapor.js", "js/geri.js"]);
 
 test("karşılaştırma dönemleri aynı gün sayısıyla alınır", () => {
   const ev = rapor();
@@ -63,7 +63,7 @@ test("hazır raporlar hata vermeden HTML ve Excel sayfaları üretir", () => {
 });
 
 test("görev listesi: 2 aylık liste bitişi", () => {
-  const ev = cekirdek(["js/ayarlar.js", "js/gorev.js"]);
+  const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js", "js/gorev.js"]);
   assert.equal(ev(`listEnd("2026-12-01", "m2")`), "2027-01-31");
   assert.equal(ev(`listEnd("2026-12-31", "m2")`), "2027-02-27");
   assert.equal(ev(`listEnd("2026-11-01", "m")`), "2026-11-30");

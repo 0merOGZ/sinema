@@ -6,8 +6,6 @@
 <header>
   <div class="hlogo"><img id="hlogo" alt=""></div>
   <div class="htt"><div class="ttl" id="appname">SİNEMA BİLET</div><div class="sub" id="branch"></div></div>
-  <div class="vcode" id="vcode" role="button" tabindex="0" style="display:none" aria-label="Bilet doğrulama kodu"></div>
-  <div class="hclock"><div class="clock" id="clock">--:--</div><div class="day" id="dayname"></div></div>
   <nav id="nav" aria-label="Ana menü">
     <button data-tab="satis" class="on"><i class="ic" data-ic="ticket"></i>Satış</button><button data-tab="skayit"><i class="ic" data-ic="list"></i>Satış Kayıt</button>
     <span class="sep"></span>
@@ -18,7 +16,11 @@
     <div class="navmore" id="navmore">
       <button data-tab="gorev"><i class="ic" data-ic="tasks"></i>Görevler</button><button data-tab="anons"><i class="ic" data-ic="sound"></i>Anons</button><button data-tab="rapor"><i class="ic" data-ic="chart"></i>Rapor</button><button data-tab="geri"><i class="ic" data-ic="chat"></i>Şikayet<span class="nbadge" id="gbadge"></span></button><button data-tab="tabela"><i class="ic" data-ic="sign"></i>Tabela</button><button data-tab="ekran"><i class="ic" data-ic="monitor"></i>Ekran</button>
     </div>
-    <button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button><button id="aboutBtn" title="Hakkında"><i class="ic" data-ic="info"></i>Hakkında</button>
+  </nav>
+  <nav class="hstat" id="hstat" aria-label="Durum ve ayarlar">
+    <div class="vcode" id="vcode" role="button" tabindex="0" style="display:none" aria-label="Bilet doğrulama kodu"></div>
+    <div class="hclock"><div class="clock" id="clock">--:--</div><div class="day" id="dayname"></div></div>
+    <button data-tab="ayar"><i class="ic" data-ic="settings"></i>Ayarlar</button><button id="aboutBtn" title="Hakkında"><i class="ic" data-ic="info"></i>Hakkında</button><button id="keysBtn" title="Klavye kısayolları (F12)" aria-label="Klavye kısayolları"><i class="ic" data-ic="help"></i>Kısayollar</button>
   </nav>
 </header>
 
@@ -186,7 +188,7 @@
 <!-- ================= AYARLAR ================= -->
 <section class="tab pad" id="ayar">
   <div class="subnav" id="anav">
-    <button data-a="genel" class="on">Genel</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="salon">Salonlar</button>
+    <button data-a="genel" class="on">İşletme ve satış</button><button data-a="gorunum">Görünüm ve modüller</button><button data-a="fiyat">Fiyat & Tarife</button><button data-a="salon">Salonlar</button>
     <button data-a="fis">Fiş & Mola</button><button data-a="dogrula">Doğrulama</button><button data-a="yazdir">Yazdırma</button><button data-a="yedek">Yedek & Veri</button><button data-a="guncel">Güncelleme</button><button data-a="gecmis">İşlem geçmişi</button>
   </div>
   <div id="abody"></div>
@@ -221,6 +223,9 @@
 <script src="js/kayit.js"></script>
 <script src="js/davetiye.js"></script>
 <script src="js/ayarlar.js"></script>
+<script src="js/ayarlar-salon.js"></script>
+<script src="js/ayarlar-yazici.js"></script>
+<script src="js/ayarlar-veri.js"></script>
 <script src="js/ayarlar5.js"></script>
 <script src="js/gorev.js"></script>
 <script src="js/anons.js"></script>
@@ -239,8 +244,10 @@
 <script src="js/ekran-motor.js"></script>
 <script src="js/ekran-sosyal.js"></script>
 <script src="js/ekran.js"></script>
+<script src="js/ekran-uretim.js"></script>
 <script src="js/paylasim.js"></script>
 <script src="js/vizyon.js"></script>
+<script src="js/vizyon-cikti.js"></script>
 <script src="js/yardim.js"></script>
 <script src="js/boot.js"></script>
 </body></html>

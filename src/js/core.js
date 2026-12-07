@@ -311,6 +311,13 @@ function normInvites() {
 }
 const nTickets = s => Object.values(s.counts || {}).reduce((a, b) => a + b, 0) + (s.dav || 0);
 const liveSales = () => SALES().filter(s => !s.refundedAt);
+/** v5.7: dolu koltukların kaynağı — gişe (fişle satılan) ve harici ("Dolu işaretle" ile işaretlenen). sp = occSplitter(); sp("gün|salon|saat") → { n, gise, harici } */
+function occSplitter() {
+  let idx = null; const build = () => { idx = {}; for (const s of SALES()) if (!s.refundedAt && s.okey) { const z = idx[s.okey] = idx[s.okey] || new Set(); s.seats.forEach(x => z.add(x)); } };
+  return k => { if (!idx) build(); const o = OCC()[k] || [], z = idx[k], g = z ? o.filter(x => z.has(x)).length : 0; return { n: o.length, gise: g, harici: o.length - g }; };
+}
+/** "20 gişe + 28 harici" (harici yoksa boş) */
+const splitText = x => x && x.harici ? `${x.gise} gişe + ${x.harici} harici` : "";
 const countsText = (counts, dav, code, extras) => [...ST().ticketTypes.map(t => [t.name, counts[t.id] || 0]), ...Object.keys(counts).filter(k => !ST().ticketTypes.some(t => t.id === k)).map(k => [k, counts[k]]), ["Davetiye", dav || 0]]
   .filter(x => x[1]).map(x => `${x[0]}: ${x[1]}`).join(" · ") + (code ? ` (${code})` : "") + ((extras || []).length ? ` · ${extrasText(extras)}` : "");
 

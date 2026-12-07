@@ -1,7 +1,7 @@
 /* ===== Sekmeler ve başlangıç ===== */
 /* Satış, Satış Kayıt, Davetiye, Kullan, Dav. Kayıt, Bugün, Vizyon, Ayarlar ve Hakkında her zaman üst menüde; bunlar sığmazsa "Diğer"e girer */
 const MORE_TABS = ["gorev", "anons", "rapor", "geri", "tabela", "ekran"];
-/** modüller: kapatılan bölümlerin sekmeleri gizlenir (Ayarlar → Genel → Modüller) */
+/** modüller: kapatılan bölümlerin sekmeleri gizlenir (Ayarlar → Görünüm ve modüller) */
 const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun", geri: "geri", tabela: "tabela", ekran: "ekran" };
 function applyModules() {
   $$("nav button[data-tab]").forEach(b => { const m = TAB_MOD[b.dataset.tab]; b.style.display = m && !mod(m) ? "none" : ""; });
@@ -23,9 +23,9 @@ $$("nav button[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));
 function closeMore() { $("#navmore").classList.remove("open"); $("#moreBtn").setAttribute("aria-expanded", "false"); }
 /* sekmeler sığıyorsa hepsi üst menüde; sığmıyorsa (dar pencere) Görevler / Anons / Rapor / Ayarlar / Hakkında "Diğer"e girer */
 function fitNav() {
-  const hd = $("header"), nv = $("#nav"), ck = $(".hclock"); if (!hd || !nv) return;
+  const hd = $("header"), nv = $("#nav"), hs = $("#hstat"); if (!hd || !nv) return;
   hd.classList.remove("navc", "navi");
-  const isOver = () => hd.scrollWidth > hd.clientWidth + 1 || nv.scrollWidth > nv.clientWidth + 1 || (ck && nv.getBoundingClientRect().left < ck.getBoundingClientRect().right + 16);
+  const isOver = () => hd.scrollWidth > hd.clientWidth + 1 || nv.scrollWidth > nv.clientWidth + 1 || (hs && nv.getBoundingClientRect().right > hs.getBoundingClientRect().left - 8);
   const over = isOver(); hd.classList.toggle("navc", over); if (!over) closeMore();
   if (over && isOver()) hd.classList.add("navi");                 // sabit sekmeler bile sığmıyorsa yalnızca simgeler (adı üzerine gelince)
   for (const x of document.querySelectorAll("nav button")) if (!x.title) x.title = x.textContent.trim();

@@ -4,7 +4,7 @@ const { cekirdek } = require("./yardimci");
 const XLSX = require("../src/xlsx.js");
 
 test("vizyon listesi: salon başlıklı ve satır içi salon numaralı biçimler", () => {
-  const ev = cekirdek(["js/ayarlar.js"]);
+  const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js"]);
   const txt = ["SALON 1", "Gece Yolcuları (128 dk) TR Dublaj 11:00 14:30 18:00", "SALON 2", "Kayıp Ada - 105 dk - Altyazılı - 12:15 16:00",
     "3 | Mavi Rüzgâr | 96 | 13:00 15.30", "SALON 9", "Yok Salon 10:00"].join("\n");
   const out = ev(`parseVizyon(${JSON.stringify(txt)}, ST().halls).map(x => ({ h: x.hall && (x.hall.no || "yok:" + x.hall.missing), name: x.name, dur: x.dur, lang: x.lang, times: x.times }))`);

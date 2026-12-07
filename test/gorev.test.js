@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { cekirdek } = require("./yardimci");
 
-const gorev = () => { const ev = cekirdek(["js/ayarlar.js", "js/gorev.js"]); ev(`normTasks()`); return ev; };
+const gorev = () => { const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js", "js/gorev.js"]); ev(`normTasks()`); return ev; };
 
 test("1 aylık liste ayın 31'inden başlarsa Mart'a taşmaz", () => {
   const ev = gorev();

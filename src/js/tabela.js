@@ -127,10 +127,10 @@ function drawTabela() {
   const ta = (id, v, ph, rows = 2) => `<textarea id="${id}" rows="${rows}" placeholder="${ph}">${esc(v)}</textarea>`;
   $("#tbody2").innerHTML = `<div class="tbl">
   <div class="tbf">
-   <div class="card"><div class="lbl"><span>Hazır metinler</span></div><select id="sg_pre"><option value="">Seçin… (alanları doldurur)</option>${SIGN_PRESETS.map(([n], i) => `<option value="${i}">${esc(n)}</option>`).join("")}
+   <div class="card"><div class="lbl"><span><b class="ekno">1</b>Hazır metin ya da programdan</span></div><select id="sg_pre"><option value="">Seçin… (alanları doldurur)</option>${SIGN_PRESETS.map(([n], i) => `<option value="${i}">${esc(n)}</option>`).join("")}
      <optgroup label="Programdan"><option value="fiyat">Bilet fiyatları (tarifelerden)</option>${ST().halls.map(h => `<option value="salon:${h.id}">Salon kapısı: ${esc(h.name)} (bugünün filmleri)</option>`).join("")}</optgroup></select>
      ${L.length ? `<div class="lbl" style="margin-top:12px"><span>Tabelalarım</span></div><div class="sglist">${L.map(x => `<div class="sgi ${SGSEL === x.id ? "on" : ""}"><a data-tso="${x.id}">${esc(x.name || x.title || "Tabela")}</a><span class="small">${x.size}${x.tile ? " · bölünmüş" : ""} · ${x.orient}</span><a class="lnk" data-tsc="${x.id}" title="Kopyasını aç">Kopyala</a><a class="lnk danger" data-tsx="${x.id}">Sil</a></div>`).join("")}</div>` : ""}</div>
-   <div class="card f"><div class="lbl"><span>Şablon ve kâğıt</span></div>
+   <div class="card f"><div class="lbl"><span><b class="ekno">2</b>Şablon ve kâğıt</span></div>
      ${seg("sg_tpl", Object.entries(SIGN_TPL), sg.tpl)}
      <div class="inl" style="margin-top:8px;flex-wrap:wrap">${seg("sg_sz", [["A4", "A4"], ["A3", "A3"]], sg.tile ? "" : sg.size)}${seg("sg_or", [["yatay", "Yatay"], ["dikey", "Dikey"]], sg.orient)}
        ${seg("sg_tl", [["", "Tek sayfa"], ["a4x2", "2 × A4"], ["a4x4", "4 × A4"]], sg.tile)}</div>
@@ -139,11 +139,11 @@ function drawTabela() {
        <label><input type="checkbox" id="sg_bar" ${sg.bar ? "checked" : ""}> Alt renkli şerit</label><label title="Yasak: renkli çerçeve · Uyarı: sarı-siyah şerit · Yön: renkli zemin · Bilgi: sol çizgi · Duyuru: üst bant"><input type="checkbox" id="sg_sty" ${sg.style === "islev" ? "checked" : ""}> Şablonun kendi görünümü</label></div>
      <div class="lbl" style="margin-top:10px"><span>Ana renk</span></div><div class="inl" style="flex-wrap:wrap">${SIGN_COLORS.map(([c, n]) => `<button class="sw1 ${sg.color === c ? "on" : ""}" data-col="${c}" title="${n}" style="background:${c}"></button>`).join("")}<input type="color" id="sg_col" value="${sg.color}" title="Özel renk" class="colin" style="flex:none;width:44px"></div>
      <div class="lbl" style="margin-top:10px"><span>Yazı tipi</span></div><select id="sg_font">${SIGN_FONTS.map(f => `<option ${sg.font === f ? "selected" : ""} style="font-family:'${f}'">${f}</option>`).join("")}</select></div>
-   <div class="card f"><div class="lbl"><span>İkon</span><a id="sg_icx">${sg.icon ? "Kaldır" : ""}</a></div>
+   <div class="card f"><div class="lbl"><span><b class="ekno">3</b>İkon</span><a id="sg_icx">${sg.icon ? "Kaldır" : ""}</a></div>
      <div class="pgrid">${Object.entries(PICTO).filter(([k]) => !/^cift_/.test(k)).map(([k, [n]]) => `<button data-pk="p:${k}" class="${sg.icon === "p:" + k ? "on" : ""}" title="${esc(n)}">${pictoSVG(k)}</button>`).join("")}</div>
      <details style="margin-top:8px"><summary class="small">Emoji (Windows)</summary><div class="egrid">${SIGN_EMOJI.map(e => `<button data-pk="e:${e}" class="${sg.icon === "e:" + e ? "on" : ""}">${e}</button>`).join("")}</div></details>
      <div class="inl" style="margin-top:8px"><span>Konum</span>${seg("sg_ip", [["ust", "Başlığın üstünde"], ["sol", "Selamlamanın solunda"]], sg.iconPos)}</div></div>
-   <div class="card f"><div class="lbl"><span>Metinler</span><span class="small">*yıldız* arası kelimeler ana renkte</span></div>
+   <div class="card f"><div class="lbl"><span><b class="ekno">4</b>Metinler</span><span class="small">*yıldız* arası kelimeler ana renkte</span></div>
      <label>Selamlama</label><input id="sg_gr" value="${esc(sg.greet)}" placeholder="Değerli Misafirlerimiz,">
      <label>Başlık <small>(Enter ile satır)</small></label>${ta("sg_tt", sg.title, "BAŞLIK")}
      <label>Alt başlık</label>${ta("sg_su", sg.sub, "Renkli alt başlık", 1)}
@@ -154,7 +154,7 @@ function drawTabela() {
      ${sg.table ? `<div class="small" style="margin-top:8px">Fiyat tablosu tarifelerden alındı (${sg.table.rows.length} tarife). <a class="lnk" id="sg_tbr">Güncelle</a> · <a class="lnk danger" id="sg_tbx">Tabloyu kaldır</a></div>` : ""}
      <div class="inl" style="margin-top:10px"><label><input type="checkbox" id="sg_lg" ${sg.logo ? "checked" : ""}> Logo (sol alt)</label><input id="sg_loc" value="${esc(sg.loc)}" placeholder="Konum yazısı (sağ alt)"></div></div>
   </div>
-  <div class="tbp"><div class="card"><div class="lbl"><span>Önizleme</span><span class="small" id="sg_dim"></span></div><div class="sgpv" id="sg_pv"></div>
+  <div class="tbp"><div class="card"><div class="lbl"><span><b class="ekno">5</b>Önizleme ve çıktı</span><span class="small" id="sg_dim"></span></div><div class="sgpv" id="sg_pv"></div>
     <div class="row2 wrap" style="margin-top:12px"><button class="btn dark" id="sg_pdf">${ic("download")}PDF</button><button class="btn" id="sg_png">${ic("image")}PNG</button><button class="btn" id="sg_jpg">JPG</button><button class="btn" id="sg_doc">Word</button><button class="btn" id="sg_prt">${ic("printer")}Yazdır</button></div>
     <div class="row2 wrap" style="margin-top:8px"><input id="sg_nm" value="${esc(sg.name || "")}" placeholder="Tabela adı (kaydetmek için)"><button class="btn" id="sg_sv">${SGSEL ? "Güncelle" : "Tabelalarıma kaydet"}</button>${SGSEL ? `<button class="btn" id="sg_new">Yeni</button>` : ""}</div>
     <div class="hint">PDF birebir görünümdür; Word'de metinler düzenlenebilir (ikon ve emoji resim olarak gelir; şablon görünümünün renkli zemin ve şeritleri yalnızca PDF / görselde). Dosyalar masaüstüne kaydedilir. Yazı tipleri Windows'ta hazır bulunan yazı tipleridir; ek dosya gerekmez.</div></div></div></div>`;

@@ -138,7 +138,7 @@ app.whenReady().then(async () => {
   await step("rapor_hazir", `RTAB = "hazir"; drawRapor();`);
   await step("rapor_gunluk", `document.querySelector('[data-rp="gun"][data-o="pv"]').click()`);
   await js(`closeModal()`);
-  for (const a of ["genel", "fiyat", "film", "salon", "fis", "yazdir", "yedek", "guncel", "gecmis"]) {
+  for (const a of ["genel", "gorunum", "fiyat", "film", "salon", "fis", "yazdir", "yedek", "guncel", "gecmis"]) {
     await step("ayar_" + a, `go("ayar"); ATAB = "${a}"; ${a === "guncel" ? "D.meta.packaged = true; " : ""}drawSet();${a === "salon" ? ` AHALL = ST().halls[0].id; AT.salon();` : ""}`);
   }
   await step("ayar_salon_tipleri", `go("ayar"); ATAB = "salon"; AHALL = ST().halls[0].id; EH.tool = "pair"; drawSet();`);
@@ -243,7 +243,7 @@ app.whenReady().then(async () => {
     VZD().progs = [p]; vzSave(p); saveST(); VZP = p.id; VZT = "program"; go("vizyon"); })()`);
   await sleep(400); await js(`window.scrollTo(0, 0); [...document.querySelectorAll("*")].forEach(e => { if (e.scrollTop) e.scrollTop = 0; })`); await shot("vizyon_program");
   /* ---------- v5.4: salon kartları, yeni hafta sihirbazı, kurulum rehberi ---------- */
-  await step("vizyon_salonlar", `(() => { VZG = false; drawVz(); const h = [...document.querySelectorAll("#vbody .sbox > h3")].find(e => e.textContent.startsWith("Salonlar")); h.parentElement.scrollIntoView(); })()`);
+  await step("vizyon_salonlar", `(() => { VZG = false; drawVz(); const h = [...document.querySelectorAll("#vbody .sbox > h3")].find(e => e.textContent.replace(/^\d+/, "").startsWith("Salonlar")); h.parentElement.scrollIntoView(); })()`);
   await step("vizyon_yeni", `(() => { vzNewDlg(); document.getElementById("vn_next").click(); })()`, { el: "#mg_box", pad: 2 });
   await js(`closeModal()`);
   await step("rehber", `guideOpen(2)`);
@@ -263,6 +263,11 @@ app.whenReady().then(async () => {
   await step("paylasim_program", `(async () => { const c = SHR(); c.on = true; c.preset = "dengeli"; const t = today(), L = pyPlan(MANTIK.paylasim.weekOf(t));
     for (const it of L) if (it.date < t) c.done[it.id] = { st: it.key === "vizyon" ? "paylasildi" : "uretildi", at: new Date().toISOString() }; saveST();
     VZT = "paylasim"; go("vizyon"); await new Promise(r => setTimeout(r, 500)); document.querySelector("#vbody .rgrid > div").scrollIntoView(); })()`, { el: "#vbody .rgrid > div", pad: 4 });
+  // v5.7: canlı salon durumu (ilk seans başladıktan 45 dk sonrası gibi), kısayol kartı, toplu üretim düğmesi
+  await step("bugun_canli", `(async () => { go("bugun"); await new Promise(r => setTimeout(r, 400)); const h = ST().halls[0], x = seansList(h.id, today())[0];
+    document.getElementById("bg_live").outerHTML = liveHalls(seansOrder(x.t) + 45); })()`, { el: "#bg_live", pad: 4 });
+  await step("kisayol_karti", `(async () => { showKeys(); await new Promise(r => setTimeout(r, 300)); })()`, { el: "#mg_box", pad: 2 });
+  await js(`closeModal()`);
   await js(`VZT = "program"; SHR().on = false; saveST();`);
   await js(`EST().tpl = "dikey"; EST().theme = ""; saveST();`);
   await step("ayar_pcyedek", `(async () => { await window.db.backupNow(); go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("pc_on").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#pc_on)", pad: 6 });
@@ -270,7 +275,7 @@ app.whenReady().then(async () => {
   await step("hakkinda_yardim", `(async () => { go("satis"); await showAbout(); document.querySelector('[data-hp="tabela"]').click(); document.getElementById("ab_help").closest(".ab-box").scrollIntoView(); })()`, { el: "#ab_help", pad: 14 });
   await js(`closeModal(); const V = ST().verify; V.mask = true; drawVcode();`);
 
-  { const bh = await js(`boardDoc(seansOrder("13:00"))`), bw = new BrowserWindow({ show: false, width: 1280, height: 720, webPreferences: { sandbox: true } });
+  { const bh = await js(`(async () => { try { await boardPrep(); } catch (e) {} return boardDoc(seansOrder("13:00")); })()`), bw = new BrowserWindow({ show: false, width: 1280, height: 720, webPreferences: { sandbox: true } });
     try { await bw.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(bh)); await sleep(1300); fs.writeFileSync(path.join(IMG, "seans_panosu.png"), (await bw.webContents.capturePage()).toPNG()); console.log("görüntü: seans_panosu"); }
     catch (e) { errors.push("seans_panosu: " + e.message); } finally { bw.destroy(); } }
   await js(`go("satis")`);

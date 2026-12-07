@@ -70,7 +70,7 @@ test("metin bilet: koltuk yazımı, etiketler, doğrulama numarası; Excel satı
 });
 
 test("şikayet & tavsiye: sayımlar, kapanış ve raporda görünür", () => {
-  const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/rapor.js", "js/geri.js"]);
+  const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js", "js/rapor.js", "js/geri.js"]);
   ev(`D.sales.fb = [{ id: "1", at: "2026-12-05T10:00:00.000Z", bday: "2026-12-05", kind: "sikayet", topic: "Ses / görüntü", text: "Ses kısıktı", status: "acik" },
     { id: "2", at: "2026-12-05T11:00:00.000Z", bday: "2026-12-05", kind: "tavsiye", text: "Mısır menüsü", status: "cozuldu" },
     { id: "3", at: "2026-12-06T11:00:00.000Z", bday: "2026-12-06", kind: "sikayet", text: "Soğuk", status: "cozuldu" }]; 0`);

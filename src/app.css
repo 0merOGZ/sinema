@@ -814,3 +814,50 @@ body.gon #toast{bottom:auto;top:76px}
 .pydays{display:inline-flex;gap:3px}.pydays button{font:inherit;font-size:12px;font-weight:700;border:1.5px solid #c9c9c4;background:#fff;border-radius:7px;padding:3px 6px;cursor:pointer}.pydays button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 body.t-gece .pydays button{background:var(--s2);color:var(--ink);border-color:var(--ln2)}body.t-gece .pydays button.on{background:var(--ink);color:#121417}
 .mkrow{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+
+/* ===== v5.7 ===== */
+/* 1 · sade tema: seçili gün, salon ve tarife tek vurgu tonunda (koyu); kırmızı yalnızca seçili seans, satış kapandı, uyarı ve iade */
+body.t-sade .sdays button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+body.t-sade #payseg button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+/* 2 · özel koltuk: ikon üst kenarda küçük rozet, numara hafif aşağıda (iki haneli numarayla çakışmaz) */
+.seat.vip::before,.seat.dis::before,.seat.bed::before{top:2px;right:auto;left:50%;transform:translateX(-50%);width:max(8px,30%);height:max(8px,30%)}
+.seat.vip,.seat.dis,.seat.bed{padding-top:24%}
+.seat.blk.vip,.seat.blk.dis,.seat.blk.bed{padding-top:0}
+/* 3 · yapılacaklar: bekleyen iş boş daire, nötr zemin */
+.alerts.todo li{background:#fff;border-color:var(--line)}.alerts.todo li .svgi{color:var(--mute)}
+/* 14 · durum hapı ve değişim okları */
+.okm{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#e3f3e8;color:var(--green);margin-left:6px;flex:none}
+.okm .svgi{width:12px!important;height:12px!important;stroke-width:3}
+.dl{display:inline-flex;align-items:center;gap:3px;padding:1px 8px 1px 5px;border-radius:20px;background:#f0f0ec}.dl.up{background:#e3f3e8}.dl.dn{background:#fdecee}.dl .svgi{width:13px;height:13px;stroke-width:2.6}
+.wzsteps span .svgi{width:14px;height:14px;vertical-align:-2px;stroke-width:3}
+body.t-gece .okm,body.t-gece .dl.up{background:#17351f}body.t-gece .dl.dn{background:#3a1820}body.t-gece .dl{background:#2a2d33}
+body.t-gece .alerts.todo li{background:var(--s1)}
+/* 4 · günlere göre ciro grafiği */
+.dbars.v57{height:190px;gap:5px}.dbars.v57 i{border-radius:7px 7px 2px 2px;background:#8f949b}.dbars.v57 .hs i{background:#4b5563}.dbars.v57 .hg i{background:#b7791f}.dbars.v57 .top i{background:var(--red)}
+.dbars.v57 em{font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}.dbars.v57 .top em{color:var(--red)}
+.dleg{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--mute)}.dleg span{display:inline-flex;align-items:center;gap:5px}.dleg i{width:11px;height:11px;border-radius:3px;background:#8f949b}.dleg i.hs{background:#4b5563}.dleg i.hg{background:#b7791f}.dleg i.top{background:var(--red)}
+body.t-gece .dbars.v57 i,body.t-gece .dleg i{background:#6b7280}body.t-gece .dbars.v57 .hs i,body.t-gece .dleg i.hs{background:#cbd5e1}body.t-gece .dbars.v57 .hg i,body.t-gece .dleg i.hg{background:#e0a84f}body.t-gece .dbars.v57 .top i,body.t-gece .dleg i.top{background:var(--red)}
+body.t-kurumsal .dbars.v57 .top i,body.t-kurumsal .dleg i.top{background:var(--acc)}body.t-kurumsal .dbars.v57 .top em{color:var(--acc)}
+/* 20 · Bugün: canlı salon durumu · 23 · gişe / harici */
+.bglive{width:100%}.bglive td{vertical-align:top;padding:7px 6px;border-top:1px solid var(--line)}.bglive tr:first-child td{border-top:0}.bglive td:first-child{width:110px;white-space:nowrap}.bglive tr.idle td{color:var(--mute)}
+.lvs{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.lv{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:20px;background:#eef0f3;color:#374151;white-space:nowrap}
+.lv.on{background:#e3f3e8;color:#14532d}.lv.mola{background:#fff3dc;color:#8a5a12}.lv.pre{background:#e0ecff;color:#1e3a8a}.lv.out,.lv.clean{background:#fdecee;color:#8d0b20}.lv.end{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:600}
+body.t-gece .lv{background:#2a2d33;color:#d1d5db}body.t-gece .lv.on{background:#17351f;color:#a9e2bb}body.t-gece .lv.mola{background:#3a2e12;color:#f3d08b}body.t-gece .lv.pre{background:#1b2a4a;color:#bcd0ff}body.t-gece :is(.lv.out,.lv.clean){background:#3a1820;color:#ffc9d2}body.t-gece .lv.end{background:transparent}
+.spl{display:block;font-size:11px;color:var(--mute);font-weight:600}
+/* 13 · üst çubuk: sekmeler solda, durum kapsülleri (KOD, saat, Ayarlar, Hakkında, Kısayollar) sağda */
+header nav#nav{margin-left:6px}
+.hstat{display:flex;align-items:center;gap:4px;margin-left:auto;height:100%;flex:none;padding-left:8px;border-left:1px solid #333}
+.hstat .hclock{display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(255,255,255,.08);border-radius:9px;padding:3px 10px;margin:0 4px}
+.hstat .hclock .clock{margin-left:0}
+body.t-kurumsal .hstat{border-left-color:var(--line)}body.t-kurumsal .hstat .hclock{background:#f1f4f8}
+/* 11 · kısayol kartı */
+.keysg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}.keysg h3{margin:4px 0 6px;font-size:15px}
+.keyst{width:100%;border-collapse:collapse;font-size:14px}.keyst td{padding:5px 4px;border-top:1px solid var(--line);vertical-align:top}.keyst td:first-child{white-space:nowrap;width:1%;padding-right:12px}
+kbd{display:inline-block;font:inherit;font-size:12.5px;font-weight:700;padding:1px 7px;border:1px solid #c9c9c4;border-bottom-width:2.5px;border-radius:6px;background:#fafaf8;color:var(--ink)}
+body.t-gece kbd{background:var(--s2);border-color:var(--ln2)}
+/* 12 · numaralı adım başlıkları (Tabela, Ayarlar) */
+.sbox>h3>.ekno{width:24px;height:24px;font-size:12.5px;margin-right:9px;vertical-align:2px}
+body.t-gece .ekno{background:var(--ink);color:#121417}body.t-klasik .ekno{background:var(--red)}body.t-kurumsal .ekno{background:var(--acc);color:var(--acc-ink)}
+header .htt,header .hlogo{flex:none}header nav#nav{min-width:0}
+.mapwrap .sinfo{text-align:right}.mapwrap .sinfo small{display:block;font-size:12px;margin-top:2px}
+.kpi .dl{align-self:flex-start}

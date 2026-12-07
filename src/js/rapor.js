@@ -18,6 +18,17 @@ function panoPeriod(p, ref = today()) {
 }
 const monthRange = ym => [ym + "-01", ym + "-" + pad(monthDays(ym + "-01"))];
 
+/** v5.7: kısa tutar (çubuk üstü): ₺14,2B · ₺1,3M */
+const shortMoney = v => { const f = (x, u) => "₺" + (Math.round(x * 10) / 10).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + u; return v >= 1e6 ? f(v / 1e6, "M") : v >= 1e3 ? f(v / 1e3, "B") : "₺" + Math.round(v); };
+/** günün türü: halk günü tarifesi (ad ya da kısa adında "halk") / hafta sonu / hafta içi */
+const dayKind = d => { const t = tariffById(autoTariff(d)) || {}; return /halk/i.test((t.name || "") + " " + (t.short || "")) || t.id === "HG" ? "hg" : dow(d) === 0 || dow(d) === 6 ? "hs" : ""; };
+/** v5.7: günlere göre ciro — yuvarlak köşeli çubuklar, en yüksek gün vurgu renginde, hafta sonu ve halk günü ayrı tonda, üstte kısa tutar */
+function dayBars(days, m, mx) {
+  const best = Math.max(0, ...days.map(d => (m.byDay[d] || {}).ciro || 0)), lab = days.length <= 16, kinds = new Set(days.map(dayKind));
+  return `<div class="dbars v57">${days.map(d => { const x = m.byDay[d] || { ciro: 0, bilet: 0 }, k = dayKind(d), top = x.ciro && x.ciro === best;
+    return `<div class="${x.ciro ? "" : "z"} ${k} ${top ? "top" : ""}" title="${dd(d)} · ${x.ciro ? money(x.ciro) + " · " + x.bilet + " bilet" : "satış yok"}">${x.ciro && (lab || top) ? `<em>${shortMoney(x.ciro)}</em>` : ""}<i style="height:${Math.max(2, x.ciro / mx * 100)}%"></i><span>${PP === "week" ? DSH[dow(d)] : +d.slice(8)}</span></div>`; }).join("")}</div>
+   <div class="dleg"><span><i class="top"></i>En yüksek gün</span>${kinds.has("hs") ? `<span><i class="hs"></i>Hafta sonu</span>` : ""}${kinds.has("hg") ? `<span><i class="hg"></i>Halk günü</span>` : ""}<span><i></i>Hafta içi</span></div>`;
+}
 /** dönem ölçümleri. Doluluk: dolu işaretleri (gişe + dışarıdan satılıp işaretlenen) varsa onlar, yoksa gişe fişlerindeki koltuklar. */
 function metrics(a, b, F = {}) {
   const fit = s => (!F.hall || s.hallId === F.hall) && (!F.film || (s.film || "") === F.film);
@@ -46,6 +57,7 @@ function metrics(a, b, F = {}) {
   for (const [k, x] of Object.entries(m.seans)) {
     const hid = k.split("|")[1], h = hallById(hid), c = h ? hallSeatCount(h) : 0; if (!c) continue;
     x.taken = Math.min(c, Math.max(x.sold, occ[k] ? occ[k].length : hist[k] || 0)); x.cap = c; taken += x.taken; cap += c;
+    x.gise = Math.min(x.sold, x.taken); x.harici = x.taken - x.gise; m.gise = (m.gise || 0) + x.gise; m.harici = (m.harici || 0) + x.harici;   // v5.7: gişe / harici
     const H = m.halls[hid] = m.halls[hid] || { name: h.name, seans: 0, taken: 0, cap: 0, ciro: 0, bilet: 0 }; H.seans++; H.taken += x.taken; H.cap += c; H.ciro += x.ciro; H.bilet += x.bilet;
   }
   m.taken = taken; m.cap = cap; m.doluluk = cap ? taken / cap : null; m.seansN = Object.values(m.seans).filter(x => x.cap).length;
@@ -61,9 +73,9 @@ function metrics(a, b, F = {}) {
 const pct = v => v == null ? "—" : "%" + Math.round(v * 100);
 function delta(cur, prev, isPct) {
   if (cur == null || prev == null) return `<span class="dl">—</span>`;
-  if (isPct) { const d = Math.round((cur - prev) * 100); return `<span class="dl ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" : d < 0 ? "▼" : "="} ${Math.abs(d)} puan</span>`; }
+  if (isPct) { const d = Math.round((cur - prev) * 100); return `<span class="dl ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? ic("up") : d < 0 ? ic("dn") : "="} ${Math.abs(d)} puan</span>`; }
   if (!prev) return `<span class="dl ${cur ? "up" : ""}">${cur ? "yeni" : "="}</span>`;
-  const d = Math.round((cur - prev) / prev * 100); return `<span class="dl ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? "▲" : d < 0 ? "▼" : "="} %${Math.abs(d)}</span>`;
+  const d = Math.round((cur - prev) / prev * 100); return `<span class="dl ${d > 0 ? "up" : d < 0 ? "dn" : ""}">${d > 0 ? ic("up") : d < 0 ? ic("dn") : "="} %${Math.abs(d)}</span>`;
 }
 const typeName = id => (ST().ticketTypes.find(t => t.id === id) || { name: id }).name;
 const bar = (v, mx) => `<div class="barc"><i style="width:${mx ? Math.max(1, v / mx * 100) : 0}%"></i></div>`;
@@ -93,7 +105,7 @@ function drawPano() {
    <div class="rgrid" style="margin-top:14px">
     <div class="card"><h3>${PP === "day" ? "Seans saatlerine göre" : "Günlere göre ciro"}</h3>${PP === "day"
       ? `<table>${times.sort((x, y) => seansOrder(x[0]) - seansOrder(y[0])).map(([t, x]) => `<tr><td style="width:70px"><b>${t}</b></td><td style="width:90px">${x.bilet} bilet</td><td>${money(x.ciro)}</td><td style="width:40%">${bar(x.bilet, mxT)}</td></tr>`).join("") || `<tr><td class="small">Satış yok</td></tr>`}</table>`
-      : `<div class="dbars">${days.map(d => { const x = m.byDay[d] || { ciro: 0, bilet: 0 }; return `<div class="${x.ciro ? "" : "z"}" title="${dd(d)} · ${x.ciro ? money(x.ciro) + " · " + x.bilet + " bilet" : "satış yok"}"><i style="height:${Math.max(2, x.ciro / mxD * 100)}%"></i><span>${PP === "week" ? DSH[dow(d)] : +d.slice(8)}</span></div>`; }).join("")}</div>`}</div>
+      : dayBars(days, m, mxD)}</div>
     <div class="card"><h3>Bilet türleri</h3><table>${typeIds.filter(k => m.counts[k]).map(k => `<tr><td><b>${esc(typeName(k))}</b></td><td>${m.counts[k]} bilet</td><td>${money(m.amounts[k] || 0)}</td><td style="width:35%">${bar(m.counts[k], m.bilet)}</td></tr>`).join("")}${m.dav ? `<tr><td><b>Davetiye</b></td><td>${m.dav} bilet</td><td>${money(0)}</td><td>${bar(m.dav, m.bilet)}</td></tr>` : ""}${Object.entries(m.extraN).map(([k, e]) => `<tr><td><b>${esc(k)} farkı</b></td><td>${e.n} koltuk</td><td>${money(e.sum)}</td><td></td></tr>`).join("")}${!m.bilet ? `<tr><td class="small">Satış yok</td></tr>` : ""}</table></div>
     <div class="card"><h3>En çok satan filmler</h3><table><thead><tr><th>Film</th><th>Bilet</th><th>Seans</th><th>Doluluk</th><th>Ciro</th><th></th></tr></thead><tbody>${films.map(([f, x]) => `<tr><td><b>${esc(f)}</b></td><td>${x.bilet}</td><td>${x.seans}</td><td>${pct(x.doluluk)}</td><td>${money(x.ciro)}</td><td style="width:22%">${bar(x.bilet, mxF)}</td></tr>`).join("") || `<tr><td colspan="6" class="small">Satış yok</td></tr>`}</tbody></table></div>
     <div class="card"><h3>En çok satan seans saatleri</h3><table><thead><tr><th>Saat</th><th>Bilet</th><th>Ciro</th><th>Ort. bilet</th><th></th></tr></thead><tbody>${times.sort((x, y) => y[1].bilet - x[1].bilet).map(([t, x]) => `<tr><td><b>${t}</b></td><td>${x.bilet}</td><td>${money(x.ciro)}</td><td>${x.bilet ? money(x.ciro / x.bilet) : "—"}</td><td style="width:32%">${bar(x.bilet, mxT)}</td></tr>`).join("") || `<tr><td colspan="5" class="small">Satış yok</td></tr>`}</tbody></table></div>
@@ -158,7 +170,7 @@ function repDaily(d) {
     + kbox([["Ciro", money(m.ciro)], ["Bilet", m.bilet], ["Fiş", m.fis], ["Ortalama doluluk", pct(m.doluluk)], ["İade", `${m.refunds.length} · ${money(m.refundSum)}`], ["Davetiyeyle giren", `${m.inv.usedP} kişi`], ["Verilen davetiye", `${m.inv.made.length} (${m.inv.madeP} kişi)`], ["Seans", m.seansN]])
     + `<div class="two"><div><h2>Bilet türleri</h2>${tbl(["Tür", "Adet", "Tutar"], typeRows(m), [1, 2])}</div><div><h2>Tarifeler</h2>${tbl(["Tarife", "Fiş", "Bilet", "Tutar"], Object.entries(m.tariffs).map(([k, x]) => [k, x.fis, x.bilet, money(x.ciro)]), [1, 2, 3])}</div></div>`
     + `<h2>Salonlar</h2>${tbl(["Salon", "Seans", "Bilet", "Dolu/kapasite", "Doluluk", "Ciro"], hallRowsR(m), [1, 2, 4, 5])}`
-    + `<h2>Seanslar</h2>${tbl(["Salon", "Saat", "Film", "Bilet", "Dolu/kapasite", "Doluluk", "Tutar"], sn.map(x => [x.hall, x.time, x.film || "", x.bilet, `${x.taken}/${x.cap}`, pct(x.taken / x.cap), money(x.ciro)]), [3, 5, 6])}`
+    + `<h2>Seanslar</h2>${tbl(["Salon", "Saat", "Film", "Bilet", "Dolu/kapasite", "Doluluk", "Tutar"], sn.map(x => [x.hall, x.time, x.film || "", x.bilet, `${x.taken}/${x.cap}${x.harici ? ` (${splitText(x)})` : ""}`, pct(x.taken / x.cap), money(x.ciro)]), [3, 5, 6])}`
     + (closeSum(d).pays.length && payVisible(closeSum(d).pays) && !rfLab() ? `<h2>Ödeme tipleri (kasa)</h2>${tbl(["Ödeme", "Satış", "İade", "Net"], closeSum(d).pays.map(p => [p.name, money(p.sold), money(p.ref), money(p.net)]), [1, 2, 3])}` : "")
     + (m.refunds.length ? `<h2>İadeler</h2>${tbl(["Saat", "Salon", "Seans", "Koltuklar", "Tutar", "Neden"], m.refunds.map(s => [new Date(s.refundedAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.seats.join(" "), money(s.total), s.refundReason || ""]), [4])}` : "")
     + `<div class="two"><div><h2>Verilen davetiyeler</h2>${tbl(["No", "Kim adına", "Kişi", "Neden"], m.inv.made.map(t => [t.no, t.name, t.persons, t.reason || ""]), [2])}</div><div><h2>Kullanılan davetiyeler</h2>${tbl(["Kod", "Kişi", "Salon / seans"], m.inv.uses.map(u => [u.t.code, u.n, [u.hall, u.time].filter(Boolean).join(" ") || "fişsiz"]), [1])}</div></div>`

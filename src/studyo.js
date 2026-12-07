@@ -57,9 +57,11 @@ function register(ctx) {
   /* ---------- çıktı kaydetme ---------- */
   ipcMain.handle("outDir", async () => { const r = await dialog.showOpenDialog(getWin(), { title: "Çıktıların kaydedileceği klasörü seçin (ör. USB bellek)", properties: ["openDirectory", "createDirectory"] }); return r.canceled ? null : r.filePaths[0]; });
   /** dir verilmezse Masaüstü; aynı ad varsa (2), (3)… eklenir */
-  ipcMain.handle("outWrite", (_e, dir, name, data, reveal) => {
+  ipcMain.handle("outWrite", (_e, dir, name, data, reveal, sub) => {
     try {
-      let d = desk(); if (dir) { try { fs.mkdirSync(dir, { recursive: true }); d = dir; } catch (e) {} } let f = path.join(d, safeName(name));
+      let d = desk(); if (dir) { try { fs.mkdirSync(dir, { recursive: true }); d = dir; } catch (e) {} }
+      if (sub) { d = path.join(d, safeName(sub)); fs.mkdirSync(d, { recursive: true }); }          // v5.7: toplu üretim alt klasörü
+      let f = path.join(d, safeName(name));
       const ext = path.extname(f), stem = f.slice(0, f.length - ext.length); for (let i = 2; fs.existsSync(f); i++) f = `${stem} (${i})${ext}`;
       fs.writeFileSync(f, Buffer.from(data)); if (reveal) if (!process.env.MSB_TEST) shell.showItemInFolder(f); return { ok: true, file: f };
     } catch (e) { logErr("çıktı", e && e.stack); return { ok: false, err: String(e.message || e).slice(0, 200) }; }

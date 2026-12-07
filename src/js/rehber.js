@@ -1,6 +1,6 @@
 /* ===== v5.4: KURULUM REHBERİ — yeni işletme için 9 adım =====
    Ekranın altında bir çubuk olarak durur; her adım ilgili ayar ekranını açar (ayarlar orada, gerçek ekranında yapılır).
-   İleri / Geri / Sonra yap. Sonraya bırakılan adımlar Bugün → Yapılacaklar'da görünür. Ayarlar → Genel'den yeniden açılır.
+   İleri / Geri / Sonra yap. Sonraya bırakılan adımlar Bugün → Yapılacaklar'da görünür. Ayarlar → Görünüm ve modüller'den yeniden açılır.
    Durum: ST().guide = { on, step, done: [id], skip: [id], finished } — yalnızca rehberi açanlarda vardır (eski kurulumlar etkilenmez). */
 const GUIDE = [
   { id: "isletme", t: "İşletme bilgileri", at: "genel", box: "Marka ve metinler",
@@ -17,7 +17,7 @@ const GUIDE = [
     d: "Bilet türleri (Tam, Öğrenci…), tarifeler ve hangi günün hangi tarifeyle satılacağı. Şablondaki fiyatlar örnektir; kendi fiyatlarınızı girin." },
   { id: "yazdir", t: "Yazdırma", at: "yazdir",
     d: "Yazdırma yolu, yazıcı ve kâğıt genişliği. Test fişi yalnızca siz \"Test fişi\" düğmesine basınca basılır." },
-  { id: "modul", t: "Modüller", at: "genel", box: "Modüller", opt: true,
+  { id: "modul", t: "Modüller", at: "gorunum", box: "Modüller", opt: true,
     d: "Kullanmayacağınız bölümleri kapatın (davetiye, görevler, anons…). Kapatılan bölümün kayıtları silinmez; sonra yeniden açılabilir." },
   { id: "yedek", t: "Yedek", at: "yedek",
     d: "İkinci yedek konumu (ör. başka bir bellek) ve Belgeler'deki saatlik bilgisayar yedeği. Kayıtlar her değişiklikte program klasörüne de yedeklenir." },
@@ -33,7 +33,7 @@ function guideStart() {
   s.guide = { on: true, step: 0, done: [], skip: [], finished: "" }; saveST();
   logAct("ayar", "Kurulum rehberi başlatıldı"); refreshBrand(); guideShow(0);
 }
-/** Ayarlar → Genel'den ya da Yapılacaklar'dan aç (kayıtlara dokunmaz) */
+/** Ayarlar → Görünüm ve modüller'den ya da Yapılacaklar'dan aç (kayıtlara dokunmaz) */
 function guideOpen(i) {
   if (!GD()) ST().guide = { on: true, step: 0, done: [], skip: [], finished: "" };
   const G = GD(); if (i == null) { i = GUIDE.findIndex(x => !G.done.includes(x.id)); if (i < 0) i = 0; }
@@ -45,7 +45,7 @@ function guideShow(i) {
   if (x.tab === "vizyon") { VZT = "program"; go("vizyon"); }
   else { go("ayar"); ATAB = x.at; drawSet(); }
   drawGuideBar();
-  if (x.box) setTimeout(() => { const h = [...document.querySelectorAll("#abody .sbox > h3")].find(e => e.textContent.trim().startsWith(x.box)); if (h) { h.parentElement.scrollIntoView({ block: "start", behavior: "smooth" }); h.parentElement.classList.add("gfocus"); setTimeout(() => h.parentElement.classList.remove("gfocus"), 2400); } }, 60);
+  if (x.box) setTimeout(() => { const h = [...document.querySelectorAll("#abody .sbox > h3")].find(e => e.textContent.replace(/^\d+/, "").trim().startsWith(x.box)); if (h) { h.parentElement.scrollIntoView({ block: "start", behavior: "smooth" }); h.parentElement.classList.add("gfocus"); setTimeout(() => h.parentElement.classList.remove("gfocus"), 2400); } }, 60);
 }
 function drawGuideBar() {
   let el = $("#guidebar"); const G = GD();
@@ -81,7 +81,7 @@ function guideFinish() {
   saveST(); drawGuideBar(); logAct("ayar", `Kurulum rehberi kapatıldı (${G.done.length}/${GUIDE.length} adım tamam)`);
   const left = guideTodos();
   modal(`<div class="mh"><b>${left.length ? "Kurulum rehberi kapatıldı" : "Kurulum tamamlandı"}</b></div>
-    ${left.length ? `<div class="small">Sonraya bırakılan adımlar <b>Bugün → Yapılacaklar</b>'da duruyor; oradan ya da Ayarlar → Genel'den rehberi yeniden açabilirsiniz.</div>
+    ${left.length ? `<div class="small">Sonraya bırakılan adımlar <b>Bugün → Yapılacaklar</b>'da duruyor; oradan ya da Ayarlar → Görünüm ve modüller'den rehberi yeniden açabilirsiniz.</div>
       <ul class="alerts" style="margin-top:10px">${left.map(t => `<li>${ic("info")}<span>${GUIDE.indexOf(t) + 1}. ${esc(t.t)}</span></li>`).join("")}</ul>`
       : `<div class="banner okb">${ic("check")} Bütün adımlar tamam. İyi satışlar!</div>`}
     <div class="row2" style="margin-top:14px"><button class="btn dark big1" id="gf_s">${ic("ticket")}Satışa git</button><button class="btn big1" id="gf_b">${ic("home")}Bugün</button></div>`, 620);

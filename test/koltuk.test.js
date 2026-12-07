@@ -34,7 +34,7 @@ test("fişteki koltuk tipi satırı", () => {
 });
 
 test("salon düzenleyici: çift koltuk aracı ve bütün sırayı çift yapma", () => {
-  const ev = cekirdek(["js/ayarlar.js"]);
+  const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js"]);
   ev(`var X = { id: "x", width: 5, dir: "LTR", gaps: [], rows: [{ r: "A", cells: "11011" }], blocked: [], vip: [], dis: [], pairs: [] }; var RX = hallRows(X);`);
   assert.equal(ev(`togglePair(X, RX, 0, 0)`), true);
   assert.deepEqual(JSON.parse(ev(`JSON.stringify(X.pairs)`)), [["A1", "A2"]]);
@@ -48,7 +48,7 @@ test("salon düzenleyici: çift koltuk aracı ve bütün sırayı çift yapma", 
 });
 
 test("sıra adı değişince yataklı ve çift koltuklar taşınır; geçersiz çift temizlenir", () => {
-  const ev = cekirdek(["js/ayarlar.js"]);
+  const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js"]);
   const h = JSON.parse(ev(`(() => { const h = ${salon}; renameRowIds(h, { B: "C" }); h.rows[0].r = "C"; h.rows[0].cells = "110011"; hallClean(h); return JSON.stringify(h); })()`));
   assert.deepEqual(h.pairs, [["C1", "C2"]], "C4-C5 artık koltuk/çift değil → çift kaldırılır");
   assert.deepEqual(h.bed, ["A1", "A2"]);

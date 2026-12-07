@@ -75,7 +75,7 @@ test("veri kontrolü: silmeden düzeltir", () => {
 });
 
 /* arayüz akışı (vm): satış, ileri tarih, değişim, kapanış */
-const ui = () => { const ev = cekirdek(["js/fis.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/rapor.js"]); ev(`D.meta = { host: "GISE-1" }; ST().setupDone = true; window.drawAll = () => {}; drawAll = () => {}; randomReplik = () => null;`); return ev; };
+const ui = () => { const ev = cekirdek(["js/fis.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js", "js/rapor.js"]); ev(`D.meta = { host: "GISE-1" }; ST().setupDone = true; window.drawAll = () => {}; drawAll = () => {}; randomReplik = () => null;`); return ev; };
 
 test("eski (4.2) ayarlar: yeni varsayılanlar eklenir, mevcutlar korunur", () => {
   const ev = ui();

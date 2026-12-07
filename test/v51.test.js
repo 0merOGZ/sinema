@@ -49,7 +49,7 @@ test("yedek: klasör adı dosya sistemine uygun ve kuruluma özel", () => {
 });
 
 const { cekirdek } = require("./yardimci");
-const kapanis = () => { const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/gorev.js", "js/rapor.js", "js/geri.js", "js/kapanis.js", "js/envanter.js"]);
+const kapanis = () => { const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js", "js/kayit.js", "js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js", "js/gorev.js", "js/rapor.js", "js/geri.js", "js/kapanis.js", "js/envanter.js"]);
   ev(`D.meta = { host: "GISE-1" }; ST().setupDone = true; window.ic = n => "<i>" + n + "</i>"; 0`); return ev; };
 
 test("kapanış: kasa sayımı tutarı Türkçe biçimde okunur", () => {

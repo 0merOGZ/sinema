@@ -20,7 +20,7 @@ test("sıra adı değişince yalnızca o sıranın işaretleri taşınır (A →
 });
 
 test("sıra adı harften rakama geçince tireli kimlik üretilir ve hallClean silmez", () => {
-  const ev = cekirdek(["js/ayarlar.js"]);
+  const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js"]);
   const h = ev(`(() => { const h = { width: 3, dir: "LTR", rows: [{ r: "B", cells: "111" }, { r: "A", cells: "111" }], blocked: ["A2"], vip: ["B1"], dis: [], gaps: [] };
     h.rows[1].r = "1"; renameRowIds(h, { A: "1" }); hallClean(h); return h; })()`);
   assert.deepEqual([...h.blocked], ["1-2"]);
@@ -28,7 +28,7 @@ test("sıra adı harften rakama geçince tireli kimlik üretilir ve hallClean si
 });
 
 test("sıraları yeniden adlandırma işaretleri korur (eskiden hepsini siliyordu)", () => {
-  const ev = cekirdek(["js/ayarlar.js"]);
+  const ev = cekirdek(["js/ayarlar.js", "js/ayarlar-salon.js", "js/ayarlar-yazici.js", "js/ayarlar-veri.js"]);
   const h = ev(`(() => { const h = { width: 2, dir: "LTR", rows: [{ r: "C", cells: "11" }, { r: "B", cells: "11" }, { r: "A", cells: "11" }], blocked: ["A1"], vip: ["C2"], dis: [], gaps: ["B"] };
     renameRows(h, "num"); hallClean(h); return h; })()`);
   assert.deepEqual([...h.rows].map(r => r.r), ["3", "2", "1"]);

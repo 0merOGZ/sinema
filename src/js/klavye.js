@@ -59,6 +59,20 @@ document.addEventListener("keydown", e => {
   else if (e.key === "0") { e.preventDefault(); setTextScale(100); }
 });
 
+/* ---------- v5.7: kısayol kartı — üst çubuktaki "Kısayollar" ya da F12 ---------- */
+const KEYS = [
+  ["Satış ekranı", [["F1", "Fiş yazdır"], ["F2", "Yeni satış"], ["F3", "Seçimi temizle"], ["F4", "Fiş önizleme"], ["F5", "Son fişi tekrar yazdır"], ["F6 / Shift+F6", "Bölgeler arası geç (salon, seans, koltuk, bilet, ödeme, yazdır)"]]],
+  ["Koltuk haritası", [["Yön tuşları", "Koltuklar arasında gez"], ["Enter / Boşluk", "Koltuğu seç ya da bırak"], ["Fareyle sürükle", "Birden çok koltuğu seç; Dolu işaretle modunda dolu / boş yap"]]],
+  ["Düğme grupları ve sayaçlar", [["Yön tuşları", "Salon, seans, gün, tarife, ödeme ve sekmelerde gez"], ["Home / End", "Grubun ilk / son düğmesi"], ["+ / −", "Odaktaki bilet sayacını artır / azalt"]]],
+  ["Genel", [["Ctrl+1 … Ctrl+9", "Üst menüdeki sekmeler sırayla"], ["Ctrl + / Ctrl − / Ctrl 0", "Yazı boyutu büyüt / küçült / %100"], ["Enter", "Yazı kutusunun yanındaki işlemi yap (Ekle, Kaydet…)"], ["Esc", "Pencereyi ya da menüyü kapat"], ["F11", "Tam ekran"], ["F12", "Bu kısayol kartı"]]]];
+function showKeys() {
+  closeMore();
+  modal(`<div class="mh"><b>${ic("key")} Klavye kısayolları</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
+    <div class="keysg">${KEYS.map(([h, L]) => `<div><h3>${esc(h)}</h3><table class="keyst">${L.map(([k, d]) => `<tr><td>${k.split(" / ").map(x => x.split(" … ").map(y => `<kbd>${esc(y)}</kbd>`).join(" … ")).join(" / ")}</td><td>${esc(d)}</td></tr>`).join("")}</table></div>`).join("")}</div>`, 860);
+}
+if ($("#keysBtn")) $("#keysBtn").onclick = showKeys;
+document.addEventListener("keydown", e => { if (e.key !== "F12" || e.ctrlKey || e.altKey || e.shiftKey) return; e.preventDefault(); if ($("#mg.on") && $(".keysg")) return closeModal(); showKeys(); });
+
 /* ---------- v5.4: yazı kutusunda Enter = yanındaki işlem (Ekle / Kaydet / Oluştur) ----------
    Kutunun kendi Enter davranışı varsa ona dokunulmaz. Satış ekranında, çok satırlı kutularda ve "Sil" gibi tehlikeli düğmelerde çalışmaz.
    Yerinde düzenlenen kutuda Enter değişikliği kaydeder. Diğerlerinde önce aynı satırdaki (inl / row2) kutudan sonra gelen ilk düğme; yoksa pencerede tek bir ana düğme (koyu / yeşil) varsa o. */

@@ -22,7 +22,7 @@ const HELP = [
     "Yazdırma kutusunda \"Görsel bilet / Metin bilet\" seçilir; seçim değiştirilene kadar kalır.",
     "Kısayollar: F1 fiş yazdır · F2 yeni · F3 seçimi temizle · F4 önizle · F5 son fişi tekrar yazdır.",
     "Yaş sınıfı rozeti her zaman görünür. Genel, 6A, 6+, 10A, 10+, 13A, 13+, 16+, 18+: \"A\" sınıflarında yaş altı izleyiciler aile eşliğinde girebilir. Yaş sorusu aynı film için ayarlanan aralıkta bir kez sorulur (varsayılan 6 saat).",
-    "Satış kapanış süresi, yaş uyarısı ve ödeme tipi seçimi Ayarlar → Genel → Satış kuralları'ndan ayarlanır.",
+    "Satış kapanış süresi, yaş uyarısı ve ödeme tipi seçimi Ayarlar → İşletme ve satış → Satış kuralları'ndan ayarlanır.",
     "Ayarlarda ve pencerelerdeki yazı kutularında Enter yanındaki işlemi yapar (Ekle, Kaydet); satış ekranında Enter koltuk ve düğme seçer."]],
   ["skayit", "Satış Kayıt", "list", [
     "Dönem seçin, arama kutusuna fiş no (#12), koltuk (E9), tutar, film ya da kod yazın.",
@@ -74,7 +74,7 @@ const HELP = [
     "Tema: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal ya da Klasik. Vizyon programında düzen (liste / satır kartı), saat kutusu (yalın / çerçeveli / dolu) ve alt not (gece notu, telefon, adres, kendi metniniz).",
     "Yaş ve içerik işaretleri Bakanlık biçimindedir (şiddet veya korku, cinsellik veya çıplaklık, olumsuz örnek; en çok 3). Filmde işaretlenir: Vizyon → Ayrıntılar ya da Ayarlar → Film. Resmî dosyalar Sinema kimliği → Yaş ve içerik simgeleri'nden seçilebilir.",
     "Sosyal medya: 8 şablon (haftalık program, bugünün seansları, haftanın filmi, yakında, film konusu, tiyatro / etkinlik, bayram, hatırlatma), 4 boyut (kare, dikey 4:5, hikâye, yatay). \"Görsel üret\" görseli ve paylaşım metnini (.txt) kaydeder; \"Dört boyutta üret\" hepsini. Paylaşım metni Kopyala ile alınır; otomatik paylaşım yapılmaz.",
-    "Sistem testi bilgisayarın hızını ölçer. Zayıf gişe bilgisayarında bu sekme Ayarlar → Genel → Modüller'den kapatılabilir."]],
+    "Sistem testi bilgisayarın hızını ölçer. Zayıf gişe bilgisayarında bu sekme Ayarlar → Görünüm ve modüller'den kapatılabilir."]],
   ["ayar", "Ayarlar", "settings", [
     "Genel: tema (Sade, Klasik, Gece, Kurumsal + vurgu rengi), yazı boyutu, marka, logo, satış kuralları, modüller, dokunmatik mod.",
     "Fiyat & Tarife, Salonlar (yerleşim editörü). Film kataloğu ve sabit seans programı Vizyon sekmesinde.",
@@ -90,7 +90,8 @@ const HELP = [
     "F6 / Shift+F6: satış ekranında Salon → Seans → Koltuk haritası → Bilet → Ödeme → Fiş yazdır arasında geçer.",
     "F1 fiş yazdır · F2 yeni satış · F3 seçimi temizle · F4 önizle · F5 son fiş.",
     "Ctrl+1…9: üst menüdeki sekmeler sırayla. Esc: pencereyi kapatır.",
-    "Ctrl + / Ctrl − / Ctrl 0: yazı boyutu (%90–130); Ayarlar → Genel'den de seçilir.",
+    "F12 ya da üst çubuktaki Kısayollar: bütün klavye kısayolları tek kartta. Koltuk haritasında fareyle sürükleyerek birden çok koltuk seçilir.",
+    "Ctrl + / Ctrl − / Ctrl 0: yazı boyutu (%90–130); Ayarlar → Görünüm ve modüller'den de seçilir.",
     "Ekran okuyucu: salon / seans seçimi, sayaç değişimi ve kaydedilen fiş sesli bildirilir; uyarılar ve kontrol listesi durum alanıdır."]],
   ["hata", "Hata mesajları", "warn", (typeof MANTIK !== "undefined" && MANTIK.hata ? MANTIK.hata.CAT.filter(c => c.re.source !== ".*").map(c => `${c.id} · ${c.t}: ${c.d}`) : [])
     .concat(["H99 · Beklenmeyen hata: tekrar deneyin; sürerse Ayarlar → Yedek & Veri → Destek paketi oluşturup geliştiriciye gönderin.",

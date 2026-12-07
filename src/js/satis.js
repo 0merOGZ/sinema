@@ -88,7 +88,7 @@ function drawMap() {
   const h = H(); if (!h || !S.time) { $("#mapbox").innerHTML = `<div class="small" style="padding:40px">Salon ve seans seçin.</div>`; $("#sinfo").textContent = ""; drawMapTitle(); return; }
   const occ = occSet(S.hall, S.time), blk = new Set(h.blocked || []), vip = new Set(h.vip || []), dis = new Set(h.dis || []), rows = hallRows(h);
   drawMapTitle();
-  const tot = hallSeatCount(h); $("#sinfo").textContent = `${tot} koltuk · ${occ.size} dolu (%${tot ? Math.round(occ.size / tot * 100) : 0}) · ${tot - occ.size - S.sel.size} boş`;
+  const tot = hallSeatCount(h), sp = occSplitter()(okey()), spt = S.exch ? "" : splitText(sp); $("#sinfo").innerHTML = `${tot} koltuk · ${occ.size} dolu (%${tot ? Math.round(occ.size / tot * 100) : 0}) · ${tot - occ.size - S.sel.size} boş${spt ? `<small>${spt}</small>` : ""}`;
   const W = h.width + 2, R = rows.length + rows.filter(r => r.gapAfter).length * 0.4, box = $("#mapscroll").getBoundingClientRect();
   const fit = Math.min(58, Math.floor((box.width - 20) / W) - 4, Math.floor((box.height - 90) / R) - 4);
   const minC = ST().ui.bigSeats ? 34 : 13;                // dokunmatik: büyük koltuk modu (en küçük dokunma alanı)
@@ -114,7 +114,7 @@ function drawMap() {
   html += `</div><div class="perde" style="width:${w}px;margin-left:auto;margin-right:auto">PERDE</div><div class="mside" style="width:${w}px;margin:6px auto 0;text-align:${h.stairs === "R" ? "right" : h.stairs === "B" ? "center" : "left"}">${stairsText(h)}</div>`;
   $("#mapbox").innerHTML = html;
   drawLegend(h, meta, T);
-  $$("#mapbox .seat").forEach(e => e.onclick = () => tapSeat(e.dataset.id));
+  $$("#mapbox .seat").forEach(e => e.onclick = ev => { if (ev.pointerType === "mouse") return; tapSeat(e.dataset.id); });
   // klavye: haritaya Tab ile tek durak; içinde yön tuşları, Enter/Boşluk seçer
   const seats = [...$$("#mapbox .seat")], start = seats.find(e => e.dataset.id === focusId) || seats.find(e => !e.classList.contains("blk")) || seats[0];
   if (start) { start.tabIndex = 0; if (focusId) start.focus(); }
@@ -130,23 +130,44 @@ $("#mapbox").addEventListener("keydown", e => {
     const d = dr ? Math.abs(sr - r) * 100 + Math.abs(sc - c) : Math.abs(sc - c); if (d < bd) { bd = d; best = s; } }
   if (best) { cur.tabIndex = -1; best.tabIndex = 0; best.focus(); }
 });
-function tapSeat(id) {
+/* v5.7: sürükleyerek seçim — fare basılıyken üstünden geçilen koltuklar da seçilir (ya da bırakılır); "Dolu işaretle" modunda dolu / boş yapılır.
+   İlk koltuktaki işlem (seç / bırak, dolu / boş) sürükleme boyunca aynı kalır; dolu işaretleri tek kayıtla İşlem geçmişine yazılır. */
+let DRAG = null;
+const seatOn = id => S.mode === "occ" ? occSet(S.hall, S.time).has(id) : S.sel.has(id);
+$("#mapbox").addEventListener("pointerdown", e => {
+  const el = e.target.closest && e.target.closest(".seat"); if (!el || e.pointerType !== "mouse" || e.button !== 0) return;
+  e.preventDefault();
+  const id = el.dataset.id; DRAG = { want: !seatOn(id), seen: new Set([id]), ids: [] };
+  tapSeat(id, DRAG);
+});
+$("#mapbox").addEventListener("pointerover", e => {
+  if (!DRAG || !(e.buttons & 1)) return; const el = e.target.closest && e.target.closest(".seat"); if (!el) return;
+  const id = el.dataset.id; if (DRAG.seen.has(id)) return; DRAG.seen.add(id);
+  const h = H(); if (!h || (h.blocked || []).includes(id) || seatOn(id) === DRAG.want) return;
+  if (S.mode !== "occ" && DRAG.want && occSet(S.hall, S.time).has(id)) return;          // dolu koltuk sürüklerken sessizce atlanır
+  seatGroup(h, id).forEach(x => DRAG.seen.add(x)); tapSeat(id, DRAG);
+});
+document.addEventListener("pointerup", () => { if (!DRAG) return; const d = DRAG; DRAG = null;
+  if (d.ids.length) { const h = H(); logAct("dolu işaretle", `${h.name} ${S.time}${isToday() ? "" : " (" + dd(sday()) + ")"} · ${d.ids.join(" ")} → ${d.want ? "dolu" : "boş"}`); }
+  if (d.seen.size > 1 && S.mode !== "occ" && S.sel.size) announce(`${S.sel.size} koltuk seçili`); });
+function tapSeat(id, drag) {
   const h = H(); if ((h.blocked || []).includes(id)) return toast(`${id} kapalı koltuk (Ayarlar → Salonlar)`);
   const k = okey(), occ = occSet(S.hall, S.time);
   const grp = seatGroup(h, id), blkd = grp.filter(x => (h.blocked || []).includes(x));   // çift koltuk: iki yarısı birlikte
   if (S.mode === "occ" && S.exch) return toast("Bilet değiştirirken dolu işaretleme yapılamaz");
   if (S.mode === "occ") { const on = !occ.has(id); grp.forEach(x => { if (blkd.includes(x)) return; if (on) { occ.add(x); S.sel.delete(x); } else occ.delete(x); });
     if (occ.size) OCC()[k] = [...occ]; else dropOcc(k); save("sales", true);
+    if (drag) { drag.ids.push(...grp.filter(x => !blkd.includes(x))); drawAll(); return; }
     logAct("dolu işaretle", `${h.name} ${S.time}${isToday() ? "" : " (" + dd(sday()) + ")"} · ${grp.filter(x => !blkd.includes(x)).join(" ")} → ${on ? "dolu" : "boş"}`); drawAll(); return; }
   if (occ.has(id)) return toast(`${id} dolu. Boşaltmak için "Dolu işaretle" modunu kullanın.`);
   if (S.sel.has(id)) grp.forEach(x => S.sel.delete(x));
   else { const busy = grp.filter(x => x !== id && (occ.has(x) || blkd.includes(x)));
     if (busy.length) toast(`Çift koltuğun diğer yarısı (${busy.join(" ")}) dolu ya da kapalı; yalnızca ${id} seçildi`);
     grp.filter(x => !busy.includes(x)).forEach(x => S.sel.add(x));
-    if (grp.length > 1 && !busy.length) toast(`${seatTypes().pair.name}: ${grp.join(" + ")} birlikte seçildi`, 1800); }
+    if (grp.length > 1 && !busy.length && !(drag && drag.seen.size > 1)) toast(`${seatTypes().pair.name}: ${grp.join(" + ")} birlikte seçildi`, 1800); }
   fixCounts(); drawMap(); drawRight();
 }
-$$(".modes [data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; $$(".modes [data-m]").forEach(x => x.classList.toggle("on", x === b)); if (S.mode === "occ") toast("Dolu işaretle: koltuğa dokununca dolu/boş olur"); });
+$$(".modes [data-m]").forEach(b => b.onclick = () => { S.mode = b.dataset.m; $$(".modes [data-m]").forEach(x => x.classList.toggle("on", x === b)); if (S.mode === "occ") toast("Dolu işaretle: koltuğa dokununca dolu/boş olur; fareyle sürükleyerek birden çok koltuk"); });
 $("#zoomIn").onclick = () => { S.zoom = Math.min(2.2, S.zoom + 0.15); drawMap(); };
 $("#zoomOut").onclick = () => { S.zoom = Math.max(0.5, S.zoom - 0.15); drawMap(); };
 $("#clearSel").onclick = () => { S.sel.clear(); S.blockN = 0; resetCounts(true); drawMap(); drawRight(); };
@@ -277,7 +298,7 @@ $("#print").onclick = async () => {
   else if (ST().print.confirmOcc) warn.push(`${S.sel.size} koltuk dolu işaretlenecek: ${seatSort(h, S.sel).join(" ")}.`);
   // satış kapanışı: seans başlayalı süre dolduysa
   if (saleClosed(S.time)) { const l = lateBy(S.time);
-    if (ST().sale.allowLate === false) return toast(`Satış kapandı: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Ayarlar → Genel → Satış kuralları.`, 6000);
+    if (ST().sale.allowLate === false) return toast(`Satış kapandı: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Ayarlar → İşletme ve satış → Satış kuralları.`, 6000);
     warn.push(`SATIŞ KAPANDI: ${S.time} seansı ${l} dakika önce başladı (sınır ${ST().sale.closeAfter} dk). Yine de satılsın mı?`); }
   const f = curFilm(), a = ageNum(f);
   const askAge = a && ST().sale.ageConfirm !== false && a >= (+ST().sale.ageMin || 13) && ageDue(f); if (askAge) warn.push(ageWarnText(f));
