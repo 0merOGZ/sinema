@@ -399,7 +399,7 @@ function salesSheets(rows) {
   const types = ST().ticketTypes;
   const head = ["Fiş no", "İş günü", "Tarih", "Saat", "Salon", "Seans", "Film", "Koltuklar", ...types.map(t => t.name), "Davetiye", "Davetiye kodu", "Tarife", "Ödeme", "Koltuk farkı", "Tutar", "Durum"];
   const sr = rows.map(s => { const d = new Date(s.at); return [s.no || "", dd(s.bday), d.toLocaleDateString("tr-TR"), d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }), s.hallName, s.time, s.film || "", s.seats.join(" "),
-    ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, (MS.PAY[s.pay] || ""), s.refundedAt ? 0 : s.extra || 0, s.refundedAt ? 0 : s.total,
+    ...types.map(t => (s.counts || {})[t.id] || 0), s.dav || 0, s.davCode || "", s.tariff, (typeof payName === "function" ? payName(s) : MS.PAY[s.pay] || ""), s.refundedAt ? 0 : s.extra || 0, s.refundedAt ? 0 : s.total,
     s.refundedAt ? `${s.exchangedTo ? "Değişim" : s.partOf ? "Kısmi iade" : "İade"} ${dt(s.refundedAt)}${s.refundReason ? " — " + s.refundReason : ""}` : s.exchangeOf ? "Değişimle" : ""]; });
   const g = {}; rows.filter(s => !s.refundedAt).forEach(s => { const k = s.bday; (g[k] = g[k] || { n: 0, t: 0, m: 0, c: {}, d: 0 }); g[k].n++; g[k].t += nTickets(s); g[k].m += s.total; g[k].d += s.dav || 0;
     for (const [tk, v] of Object.entries(s.counts || {})) g[k].c[tk] = (g[k].c[tk] || 0) + v; });

@@ -1,12 +1,13 @@
 {
  "name": "sinema-bilet",
  "productName": "Sinema Bilet",
- "version": "5.5.1",
+ "version": "5.5.2",
  "main": "main.js",
  "description": "Sinema Bilet — taşınabilir sinema bilet & davetiye sistemi",
  "author": "Ömer Yasir Oğuz (https://omeryasiroguz.com/)",
  "license": "PolyForm-Noncommercial-1.0.0",
  "surumNotlari": [
+  "Ödeme tipi seçimi kapalıyken ödeme şekli hiçbir yerde görünmez: kayıt listesi ve araması, özet, Bugün, kapanış, raporlar ve Excel. Eski satışların ödeme bilgisi silinmez; yeniden açılınca görünür. Kapalıyken Varsayılan ödeme kutusu gizlenir",
   "Düzeltme: ödeme tipi seçimi kapalıyken (ya da Fişte görünecekler'de \"Ödeme tipi\" işaretli değilken) bilette İşlem No'nun yanında ödeme şekli artık yazılmıyor; metin ve görsel bilet aynı kurala uyar",
   "Afiş temaları: Mor Yıldız, Mordan Siyaha, Altın-Siyah, Perde, Koyu Kırmızı, Açık Kurumsal (ya da Klasik: görünüm ve marka rengi); bütün Ekran şablonlarında",
   "Vizyon programı afişinde satır kartı düzeni, saat kutusu (yalın / çerçeveli / dolu) ve otomatik alt not (gece seansı notu, telefon, adres, kendi metniniz)",

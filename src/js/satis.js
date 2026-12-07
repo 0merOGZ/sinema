@@ -211,8 +211,10 @@ function drawRight() {
 }
 /** ödeme tipi: nakit / kart / havale (kapanış fişinde ayrılır) */
 const payOn = () => mod("pay") && ST().sale.pay !== false;
-/** ödeme dökümü gösterilsin mi: ödeme tipi açıksa ya da dönemde ödeme tipi seçilmiş satış varsa */
-const payVisible = pays => payOn() || (pays || []).some(p => p.pay !== "-");
+/** ödeme dökümü gösterilsin mi: yalnızca ödeme tipi seçimi açıksa (kapalıyken eski satışların ödeme bilgisi dosyada kalır ama hiçbir yerde gösterilmez) */
+const payVisible = () => payOn();
+/** bir satışın ödeme adı; ödeme tipi kapalıysa boş */
+const payName = s => s && s.pay && payOn() ? MS.PAY[s.pay] || "" : "";
 function drawPay() {
   const el = $("#paycard"); if (!el) return; el.style.display = payOn() ? "" : "none"; if (!payOn()) return;
   if (!S.pay) S.pay = ST().sale.defaultPay || "nakit";

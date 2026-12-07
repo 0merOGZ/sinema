@@ -1,5 +1,7 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.5.2", t: "Ödeme tipi kapalıyken", items: [
+    "Ödeme tipi seçimi kapalıyken ödeme şekli hiçbir yerde görünmez: kayıt listesi ve araması, özet, Bugün, kapanış, raporlar ve Excel. Eski satışların ödeme bilgisi silinmez; yeniden açılınca görünür. Kapalıyken Varsayılan ödeme kutusu gizlenir"] },
   { v: "v5.5.1", t: "Bilette ödeme şekli", items: [
     "Düzeltme: ödeme tipi seçimi kapalıyken (ya da Fişte görünecekler'de \"Ödeme tipi\" işaretli değilken) bilette İşlem No'nun yanında ödeme şekli artık yazılmıyor; metin ve görsel bilet aynı kurala uyar"] },
   { v: "v5.5", t: "İçerik stüdyosu", items: [

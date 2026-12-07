@@ -10,7 +10,7 @@ function saleMatch(s, q) {
   if (/^#?\d+$/.test(q) && String(s.no) === n) return true;
   const amt = q.replace(/[₺\s.]/g, "").replace(",", ".");
   if (/^\d+(\.\d+)?$/.test(amt) && Math.abs((+s.total || 0) - +amt) < 0.005) return true;
-  const hay = trLow([s.no ? "#" + s.no : "", s.film, s.hallName, s.time, s.seats.join(" "), countsText(s.counts || {}, s.dav, s.davCode, s.extras), s.davCode, s.tariff, MS.PAY[s.pay] || "",
+  const hay = trLow([s.no ? "#" + s.no : "", s.film, s.hallName, s.time, s.seats.join(" "), countsText(s.counts || {}, s.dav, s.davCode, s.extras), s.davCode, s.tariff, payName(s),
     s.refundReason || "", s.refundedAt ? "iade" : "", s.exchangeOf || s.exchangedTo ? "değişim" : "", s.bday > ymd(new Date(s.at)) ? "ileri" : ""].join(" "));
   return trLow(q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
 }
@@ -25,7 +25,7 @@ function drawRec() {
   const rows = recRows(), live = rows.filter(s => !s.refundedAt), lab = kRange()[2];
   const sum = live.reduce((a, s) => a + s.total, 0), tk = live.reduce((a, s) => a + nTickets(s), 0), ref = rows.filter(s => s.refundedAt && !s.exchangedTo).length, exn = rows.filter(s => s.exchangedTo).length;
   const T = types(), cnt = list => { const c = { dav: 0 }; list.forEach(s => { for (const [k, v] of Object.entries(s.counts || {})) c[k] = (c[k] || 0) + v; c.dav += s.dav || 0; }); return c; }, C = cnt(live);
-  const pays = {}; live.forEach(s => { if (s.pay) pays[s.pay] = (pays[s.pay] || 0) + s.total; });
+  const pays = {}; live.forEach(s => { if (payName(s)) pays[s.pay] = (pays[s.pay] || 0) + s.total; });
   $("#kstat").innerHTML = `<div><b>${live.length}</b><span>${esc(lab)} · fiş${KQ.trim() ? " (arama)" : ""}</span></div><div><b>${tk}</b><span>Bilet</span></div>`
     + T.map(t => `<div class="tcnt"><b>${C[t.id] || 0}</b><span>${esc(t.name)}</span></div>`).join("") + `<div class="tcnt dv"><b>${C.dav}</b><span>Davetiye</span></div>`
     + `<div><b>${money(sum)}</b><span>Toplam tutar</span></div>${Object.keys(pays).length ? `<div><b style="font-size:16px">${Object.entries(pays).map(([k, v]) => `${MS.PAY[k] || k} ${money(v)}`).join("<br>")}</b><span>Ödeme</span></div>` : ""}`
@@ -38,7 +38,7 @@ function drawRec() {
   const pageRows = rows.slice(KPG * PAGE, KPG * PAGE + PAGE), td = today();
   $("#ktb").innerHTML = pageRows.map(s => { const adv = s.bday > bdayOf(new Date(s.at));
     return `<tr class="${s.refundedAt ? "ref" : ""}"><td>${s.no ? `<b>#${s.no}</b>` : ""}</td><td>${dd(s.bday)}${adv ? ` <span class="pill p-adv" title="İleri tarihli satış: ${dt(s.at)} tarihinde kesildi">İLERİ</span>` : ""}</td><td>${new Date(s.at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}</td><td>${esc(s.hallName)}</td><td>${s.time}</td><td>${esc(s.film || "")}${s.age ? ` <b>${esc(s.age)}</b>` : ""}</td><td>${s.seats.join(" ")}</td>
-   <td>${esc(countsText(s.counts, s.dav, s.davCode, s.extras))}</td><td>${esc(s.tariff)}${s.pay ? `<div class="small">${MS.PAY[s.pay] || ""}</div>` : ""}</td><td><b>${money(s.total)}</b>${s.refundedAt ? `<div class="small"><span class="pill p-iade">${s.exchangedTo ? "DEĞİŞİM" : s.partOf ? "KISMİ İADE" : "İADE"}</span> ${dt(s.refundedAt)}${s.refundReason ? ` · ${esc(s.refundReason)}` : ""}</div>` : ""}${s.exchangeOf ? `<div class="small"><span class="pill p-adv">DEĞİŞİMLE</span> fark ${money(s.total - (s.exchangeFrom || 0))}</div>` : ""}</td>
+   <td>${esc(countsText(s.counts, s.dav, s.davCode, s.extras))}</td><td>${esc(s.tariff)}${payName(s) ? `<div class="small">${payName(s)}</div>` : ""}</td><td><b>${money(s.total)}</b>${s.refundedAt ? `<div class="small"><span class="pill p-iade">${s.exchangedTo ? "DEĞİŞİM" : s.partOf ? "KISMİ İADE" : "İADE"}</span> ${dt(s.refundedAt)}${s.refundReason ? ` · ${esc(s.refundReason)}` : ""}</div>` : ""}${s.exchangeOf ? `<div class="small"><span class="pill p-adv">DEĞİŞİMLE</span> fark ${money(s.total - (s.exchangeFrom || 0))}</div>` : ""}</td>
    <td style="white-space:nowrap">${s.refundedAt ? "" : `<a class="lnk" data-rp="${s.id}">Yazdır</a>${mod("exchange") && s.bday >= td ? `<a class="lnk" data-ex="${s.id}">Değiştir</a>` : ""}<a class="lnk" data-rf="${s.id}" style="color:#c8102e">İade</a>`}</td></tr>`; }).join("")
     || `<tr><td colspan="11" class="small" style="padding:20px;text-align:center">${KQ.trim() ? "Aramayla eşleşen kayıt yok" : "Kayıt yok"}</td></tr>`;
   $("#kpg").innerHTML = pages > 1 ? `<button class="btn sm" id="kpg_p" ${KPG ? "" : "disabled"}>◀ Önceki</button><span class="small">Sayfa ${KPG + 1} / ${pages} · ${rows.length} kayıt</span><button class="btn sm" id="kpg_n" ${KPG < pages - 1 ? "" : "disabled"}>Sonraki ▶</button>` : rows.length ? `<span class="small">${rows.length} kayıt</span>` : "";
@@ -62,7 +62,7 @@ function refundDialog(s) {
   let why = ""; const h = hallById(s.hallId), types0 = Object.keys(s.counts || {}).filter(k => s.counts[k]);
   const multi = s.seats.length > 1;
   modal(`<div class="mh"><b>İade · ${s.no ? "#" + s.no + " · " : ""}${esc(s.hallName)} ${s.time}${s.bday !== today() ? " · " + dd(s.bday) : ""}</b><button class="btn sm" onclick="closeModal()">Vazgeç</button></div>
-    <div>${esc(s.seats.join(" "))} · ${esc(countsText(s.counts, s.dav, s.davCode, s.extras))} · <b>${money(s.total)}</b>${s.pay ? " · " + (MS.PAY[s.pay] || "") : ""}</div>
+    <div>${esc(s.seats.join(" "))} · ${esc(countsText(s.counts, s.dav, s.davCode, s.extras))} · <b>${money(s.total)}</b>${payName(s) ? " · " + payName(s) : ""}</div>
     ${multi ? `<label class="k2">İADE EDİLECEK KOLTUKLAR <span class="small">(hepsi seçiliyse tüm fiş iade edilir)</span></label><div class="chips tog" id="rf_s">${s.seats.map(x => `<button data-s="${esc(x)}" class="on">${esc(x)}</button>`).join("")}</div>
       <div id="rf_part" style="display:none"><label class="k2">İADE EDİLEN BİLETLER</label><div class="inl" id="rf_cn">${[...types0.map(k => [k, typeName(k), s.counts[k]]), ...(s.dav ? [["dav", "Davetiye", s.dav]] : [])].map(([k, n, mx]) => `<span class="rfc"><span>${esc(n)}</span><button data-k="${k}" data-d="-1" aria-label="${esc(n)} azalt">−</button><b id="rfv_${k}">0</b><button data-k="${k}" data-d="1" aria-label="${esc(n)} artır">+</button><small>/ ${mx}</small></span>`).join("")}</div>
       <div class="inl" style="margin-top:8px"><span>İade tutarı</span><input id="rf_amt" type="number" min="0" step="0.01" style="width:140px;flex:none"><span class="small" id="rf_amt_h"></span></div></div>` : ""}
@@ -121,7 +121,7 @@ function seansRefundDialog() {
   const fillT = () => { const d = $("#sr_d").value, hid = $("#sr_h").value; const ts = [...new Set([...seansList(hid, d).map(x => x.t), ...SALES().filter(s => s.bday === d && s.hallId === hid).map(s => s.time)])];
     $("#sr_t").innerHTML = sortTimes(ts).map(t => `<option>${t}</option>`).join(""); info(); };
   const info = () => { const L = list(), n = L.reduce((a, s) => a + nTickets(s), 0), sum = L.reduce((a, s) => a + s.total, 0), dv = L.reduce((a, s) => a + (s.dav || 0), 0);
-    $("#sr_info").innerHTML = L.length ? `<div class="banner">${L.length} fiş · ${n} bilet · <b>${money(sum)}</b>${dv ? ` · ${dv} davetiyeli` : ""}${L.some(s => s.pay) ? " · " + Object.entries(L.reduce((a, s) => { a[s.pay || "-"] = (a[s.pay || "-"] || 0) + s.total; return a; }, {})).map(([k, v]) => `${MS.PAY[k] || "Belirtilmemiş"} ${money(v)}`).join(", ") : ""}</div>` : `<div class="small">Bu seansa kesilmiş (iade edilmemiş) bilet yok.</div>`;
+    $("#sr_info").innerHTML = L.length ? `<div class="banner">${L.length} fiş · ${n} bilet · <b>${money(sum)}</b>${dv ? ` · ${dv} davetiyeli` : ""}${payVisible() && L.some(s => s.pay) ? " · " + Object.entries(L.reduce((a, s) => { a[s.pay || "-"] = (a[s.pay || "-"] || 0) + s.total; return a; }, {})).map(([k, v]) => `${MS.PAY[k] || "Belirtilmemiş"} ${money(v)}`).join(", ") : ""}</div>` : `<div class="small">Bu seansa kesilmiş (iade edilmemiş) bilet yok.</div>`;
     $("#sr_ok").disabled = !L.length || !$("#sr_w").value.trim(); };
   $("#sr_d").onchange = fillT; $("#sr_h").onchange = fillT; $("#sr_t").onchange = info; $("#sr_w").oninput = info; fillT();
   $("#sr_ok").onclick = () => { const L = list(), why = $("#sr_w").value.trim(), back = $("#sr_dv").checked; if (!L.length || !why) return;

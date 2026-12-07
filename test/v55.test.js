@@ -84,3 +84,13 @@ test("bilet: ödeme şekli yalnızca ödeme tipi açık ve fişte işaretliyse y
   set(true, false); assert.ok(!islem().includes(kart), "fişte işaretli değil: yok");
   set(true, true); assert.ok(islem().includes(kart), "ikisi de açık: yazılır");
 });
+
+test("v5.5.2: ödeme tipi kapalıyken eski satışların ödemesi de hiçbir yerde gösterilmez", () => {
+  const ev = cekirdek(["js/fis.js", "js/biletmetin.js", "js/satis.js"]);
+  const s = `({ pay: "kart", total: 100 })`, kart = ev(`MS.PAY.kart`);
+  ev(`ST().modules = { ...(ST().modules || {}), pay: true }; 0`);
+  assert.equal(ev(`payName(${s})`), kart); assert.equal(ev(`payVisible([{ pay: "kart" }])`), true);
+  ev(`ST().modules.pay = false; 0`);
+  assert.equal(ev(`payName(${s})`), "", "kapalı: ödeme adı yok");
+  assert.equal(ev(`payVisible([{ pay: "kart" }])`), false, "kapalı: eski satışlarda ödeme olsa da döküm yok");
+});
