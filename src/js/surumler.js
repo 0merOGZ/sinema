@@ -1,5 +1,17 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.6", t: "Görsel kalite, yerleşimler ve paylaşım programı", items: [
+    "Ekran stüdyosu adım adım: İçerik, Ölçü, Yerleşim, Ton ve yazı, Çıktı; önizleme sağda sabit, ayrıntılar Gelişmiş'te",
+    "Yeni yerleşimler: TV ve monitörde Sinematik tam boy, Yüzen kart, Afiş + sahne, Bölünmüş, Dinamik (afiş → fragman → seans); sosyal medyada her türün kendi yerleşimleri, küçük önizlemeli kartlarla seçilir",
+    "Daha kaliteli çizim: bulanık afiş zemini ve gölgeli yüzen afiş, temaya eriyen geçişler, ince ışık, kenar gölgesi ve doku; saat kutuları daha ferah",
+    "13 ton (7 yeni) ve Afişten: afişin renklerinden okunur ton; 4 yazı karakteri (Klasik, Sinema, Modern, Prestij); kayıtlı tasarımlar",
+    "Kadraj: afişte yakınlaştırma, yatay ve dikey odak, Sıfırla; sürüklerken 3 × 3 kılavuz; yatay afişte Afiş + sahne önerisi",
+    "Canlı ekranda geçmiş saatler soluk, sıradaki seans vurgulu ve \"x dk sonra\"",
+    "Sosyal medya: rozetler (SON HAFTA, ÖN SATIŞ, HALK GÜNÜ, YENİ; 3D / IMAX / altyazılı / dublaj filmden), hikâye güvenli alanı, MP4 hareketli hikâye (12 sn), haftalık programda kaydırmalı set, afişli liste",
+    "Paylaşım programı (Vizyon): 12 tarz, Sade / Dengeli / Yoğun; haftalık liste film programından çıkar; Bugün ekranında Bugün paylaş kartı (Üret, Paylaştım, Atla)",
+    "Etkinlik arşivi ve Yakında için Vizyondan öner (gelecek haftalara girilmiş filmler)",
+    "Tabela: şablona göre görünüm (yön: renkli zemin, uyarı: ikaz şeridi, yasak: renkli çerçeve…), okunur İngilizce satır, 8 yön ok, tarifeden fiyat tabelası, salon kapısı tabelası; Word'de emoji ikon; piktogram kırmızısı seçilen rengi izler",
+    "Yaş ve içerik işaretleri satış ekranında ve seans panosunda da Bakanlık biçiminde"] },
   { v: "v5.5.2", t: "Ödeme tipi kapalıyken", items: [
     "Ödeme tipi seçimi kapalıyken ödeme şekli hiçbir yerde görünmez: kayıt listesi ve araması, özet, Bugün, kapanış, raporlar ve Excel. Eski satışların ödeme bilgisi silinmez; yeniden açılınca görünür. Kapalıyken Varsayılan ödeme kutusu gizlenir"] },
   { v: "v5.5.1", t: "Bilette ödeme şekli", items: [

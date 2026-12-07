@@ -4,8 +4,9 @@ const assert = require("node:assert/strict");
 const SO = require("../src/mantik/sosyal.js");
 const { cekirdek } = require("./yardimci");
 
-test("temalar: 6 tema; açık kurumsal marka rengini kullanır", () => {
-  assert.deepEqual(Object.values(SO.THEMES).map(t => t.n), ["Mor Yıldız", "Mordan Siyaha", "Altın-Siyah", "Perde", "Koyu Kırmızı", "Açık Kurumsal"]);
+test("temalar: ilk 6 tema yerinde (v5.6'da 7 tema eklendi); açık kurumsal marka rengini kullanır", () => {
+  assert.deepEqual(Object.values(SO.THEMES).map(t => t.n).slice(0, 6), ["Mor Yıldız", "Mordan Siyaha", "Altın-Siyah", "Perde", "Koyu Kırmızı", "Açık Kurumsal"]);
+  assert.equal(Object.keys(SO.THEMES).length, 13);
   assert.equal(SO.THEMES.acik_kurumsal.acc, null);
   for (const t of Object.values(SO.THEMES)) assert.ok(t.bg.c.length >= 2 && t.fg && t.mute && t.band, t.n);
 });

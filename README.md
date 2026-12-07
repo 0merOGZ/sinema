@@ -121,8 +121,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.5.2
-git push origin v5.5.2
+git tag v5.6.0
+git push origin v5.6.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -134,6 +134,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.6.0:** Ekran stüdyosu adım adım; yeni yerleşimler, 13 ton ve Afişten, yazı karakterleri, kadraj; hareketli hikâye ve kaydırmalı set; paylaşım programı ve Bugün paylaş; tabelada şablon görünümleri, fiyat ve salon kapısı tabelası.
 - **v5.5.2:** Ödeme tipi kapalıyken kayıt, Bugün, kapanış, rapor ve Excel'de ödeme şekli görünmüyor.
 - **v5.5.1:** Ödeme tipi kapalıyken bilette İşlem No'nun yanında ödeme şekli yazılmıyor.
 - **v5.5.0:** İçerik stüdyosu: 6 afiş teması, satır kartı, saat kutusu ve otomatik alt not; Bakanlık biçiminde yaş ve içerik işaretleri; sosyal medya için 8 şablon, 4 boyut, paylaşım metni ve etiketler.

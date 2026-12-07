@@ -80,6 +80,7 @@ function drawBugun() {
       ${kpi("İleri tarihli", adv.length, adv.length ? `${money(adv.reduce((a, s) => a + s.total, 0))} · sonraki günler` : "")}</div>
     <div class="rgrid bgrid" style="margin-top:14px">
       <div class="bgcol">
+        ${typeof bugunShare === "function" ? bugunShare() : ""}
         <div class="card"><h3>Yapılacaklar ${TD.length ? `<span class="nbadge on">${TD.length}</span>` : ""}</h3>${TD.length ? `<ul class="alerts todo">${TD.map((a, i) => li(a, i, "todo")).join("")}</ul>` : `<div class="small">Bekleyen iş yok.</div>`}</div>
         <div class="card"><h3>Uyarılar ${A.length ? `<span class="nbadge on">${A.length}</span>` : ""}</h3>${A.length ? `<ul class="alerts">${A.map((a, i) => li(a, i, "warn")).join("")}</ul>` : `<div class="banner okb">${ic("check")} Her şey yolunda: kayıtlar yazılıyor, yedek güncel.</div>`}
           <div class="small" style="margin-top:8px">Son yedek: <b>${HEALTH.lastOk ? dt(HEALTH.lastOk) : "—"}</b>${HEALTH.free != null ? ` · boş yer ${Math.round(HEALTH.free / 1048576).toLocaleString("tr-TR")} MB` : ""}</div></div>
@@ -91,6 +92,7 @@ function drawBugun() {
   bind("[data-ag]", "onclick", e => { const g = e.dataset.ag; if (g === "kapanis") return closeDialog(); if (g === "geri" || g === "gorev") return go(g); if (g === "film") { VZT = "program"; return go("vizyon"); } go("ayar"); ATAB = g; drawSet(); });
   bind("[data-gd]", "onclick", e => guideOpen(GUIDE.findIndex(x => x.id === e.dataset.gd)));
   bind("[data-gx]", "onclick", e => { guideTodoDone(e.dataset.gx); drawBugun(); drawHealth(); });
+  if (typeof bugunShareBind === "function") bugunShareBind();
 }
 
 /* ---------- seans panosu: lobideki ikinci ekranda bugünün filmleri ve seansları ---------- */
@@ -102,7 +104,7 @@ function boardBody(n = nowOrder()) {
   const films = Object.values(G).sort((a, b) => Math.min(...a.list.map(x => x.o)) - Math.min(...b.list.map(x => x.o)));
   return `<header>${LOGO ? `<img src="${LOGO}">` : ""}<div><b>${esc(B.cinema || B.appName)}</b><span>${esc(longDate(t))}</span></div><time id="ck"></time></header>
    <main>${films.map(g => { g.list.sort((a, b) => a.o - b.o); const f = g.f;
-     return `<section><h2>${f ? esc(f.name) : "Film"}${f && f.age ? `<em>${esc(f.age)}</em>` : ""}</h2><p>${[f && f.dur ? f.dur + " dk" : "", [...new Set(g.list.map(x => x.lang).filter(Boolean))].join(" · ")].filter(Boolean).join(" · ")}</p>
+     return `<section><h2>${f ? esc(f.name) : "Film"}${marksHTML(f, 38, true)}</h2><p>${[f && f.dur ? f.dur + " dk" : "", [...new Set(g.list.map(x => x.lang).filter(Boolean))].join(" · ")].filter(Boolean).join(" · ")}</p>
        <div class="ts">${g.list.map((x, i) => `<span class="${i === 0 && x.o <= n + 60 ? "nx" : ""} ${x.full ? "full" : ""}"><b>${x.t}</b><small>${esc(x.h.name)}${x.full ? " · DOLU" : x.few ? " · son koltuklar" : ""}</small></span>`).join("")}</div></section>`; }).join("")
      || `<section class="empty"><h2>Bugün başka seans yok</h2></section>`}</main>`;
 }
@@ -114,7 +116,7 @@ header b{font-size:30px;letter-spacing:1px}header span{color:#aaa;font-size:18px
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:18px;padding:22px 34px}
 section{background:#1a1a1a;border-radius:16px;padding:16px 20px;border-left:6px solid #c8102e}h2{margin:0;font-size:30px;display:flex;gap:12px;align-items:center}
 h2 em{font-style:normal;font-size:20px;border:2px solid #f2f2f2;border-radius:8px;padding:0 8px}p{margin:4px 0 10px;color:#aaa;font-size:17px;min-height:4px}
-.ts{display:flex;flex-wrap:wrap;gap:10px}.ts span{display:flex;flex-direction:column;align-items:center;background:#262626;border-radius:10px;padding:6px 14px;min-width:104px}
+.mkrow{display:inline-flex;gap:6px;align-items:center}.ts{display:flex;flex-wrap:wrap;gap:10px}.ts span{display:flex;flex-direction:column;align-items:center;background:#262626;border-radius:10px;padding:6px 14px;min-width:104px}
 .ts b{font-size:30px;font-variant-numeric:tabular-nums}.ts small{font-size:14px;color:#bbb}.ts .nx{background:#c8102e}.ts .nx small{color:#fff}.ts .full{opacity:.45}.empty{border-left-color:#444}
 </style></head><body><div id="b">${boardBody(n)}</div><script>setInterval(()=>{const d=new Date(),e=document.getElementById("ck");if(e)e.textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")},1000)</script></body></html>`;
 }

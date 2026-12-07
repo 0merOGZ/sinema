@@ -52,6 +52,7 @@ function vzPrevWeek(p, fid) { const prev = vzProgs().find(x => x.id !== p.id && 
 function drawVz() {
   $$("#vnav button").forEach(b => b.classList.toggle("on", b.dataset.v === VZT));
   if (VZT === "sabit") { $("#abody").innerHTML = ""; ABODY = "#vbody"; AT.film(); return; }
+  if (VZT === "paylasim") return drawShare();
   const p = vzCur(), body = $("#vbody"), L = vzProgs(), t = today();
   const chips = L.slice(0, 10).map(x => `<button data-vzp="${x.id}" class="${p && x.id === p.id ? "on" : ""}">${esc(vzShort(x))}<small>${x.active ? "satışta" : "taslak"}${MV.covers(x, t) ? " · bugün" : ""}</small></button>`).join("");
   const older = L.slice(10);

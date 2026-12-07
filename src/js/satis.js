@@ -74,7 +74,7 @@ $("#note").oninput = () => { notePend = { k: noteKey(), v: $("#note").value }; c
 
 /* ---------- koltuk haritası ---------- */
 function drawMapTitle() { const f = curFilm(), h = H(), a = ageNum(f);
-  $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${!isToday() ? ` <span class="advb">İLERİ TARİH · ${esc(longDate(sday()))}</span>` : ""}${saleClosed(S.time) ? ` <span class="advb red">SATIŞ KAPANDI</span>` : ""}${a ? ` <span class="advb age">${esc(ageInfo(f.age).txt)}</span>` : ""}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
+  $("#stitle").innerHTML = h ? `${esc(h.name.toLocaleUpperCase("tr-TR"))} · ${S.time || "--:--"}${!isToday() ? ` <span class="advb">İLERİ TARİH · ${esc(longDate(sday()))}</span>` : ""}${saleClosed(S.time) ? ` <span class="advb red">SATIŞ KAPANDI</span>` : ""}${f && (f.age || (f.cw || []).length) ? ` ${marksHTML(f, 26)}` : ""}${f ? `<small>${esc(filmLabel(f))}</small>` : ""}` : ""; }
 /** koltuk göstergesi: yalnızca bu salonda bulunan koltuk türleri (kapalı, VIP, yataklı, çift, engelli) */
 function drawLegend(h, meta = seatMeta(h), T = seatTypes()) {
   const el = $("#lgx"); if (!el) return; const tags = new Set(Object.values(meta.tag)), L = [];

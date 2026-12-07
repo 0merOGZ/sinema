@@ -11,6 +11,8 @@ const PICTO = {
   ok_asagi: ["Ok aşağı", `<path d="M50 12v66M26 56l24 24 24-24" ${P_S} stroke-width="11"/>`],
   ok_sagyukari: ["Ok sağ yukarı", `<path d="M20 80 76 24M38 22h40v40" ${P_S} stroke-width="11"/>`],
   ok_solyukari: ["Ok sol yukarı", `<path d="M80 80 24 24M62 22H22v40" ${P_S} stroke-width="11"/>`],
+  ok_sagasagi: ["Ok sağ aşağı", `<path d="M20 20 76 76M38 78h40V38" ${P_S} stroke-width="11"/>`],
+  ok_solasagi: ["Ok sol aşağı", `<path d="M80 20 24 76M62 78H22V38" ${P_S} stroke-width="11"/>`],
   cift_sag: ["Çift ok sağ", `<path d="M22 18l32 32-32 32h18l32-32-32-32z" ${P_F}/><path d="M50 18l32 32-32 32h12l32-32-32-32z" ${P_F} opacity=".45"/>`],
   cift_sol: ["Çift ok sol", `<path d="M78 18 46 50l32 32H60L28 50l32-32z" ${P_F}/><path d="M50 18 18 50l32 32H38L6 50l32-32z" ${P_F} opacity=".45"/>`],
   wc: ["WC", `<rect x="6" y="22" width="88" height="56" rx="10" ${P_S} stroke-width="7"/><text x="50" y="63" text-anchor="middle" font-family="Segoe UI,Arial" font-weight="800" font-size="34" fill="currentColor">WC</text>`],
@@ -55,26 +57,48 @@ const PICTO = {
   soru: ["Soru", `<circle cx="50" cy="50" r="42" ${P_S}/><path d="M38 38a12 12 0 1 1 17 11c-3 2-5 4-5 8v3" ${P_S} stroke-width="8"/><circle cx="50" cy="74" r="5.5" ${P_F}/>`],
   tik: ["Onay", `<circle cx="50" cy="50" r="42" fill="#1b8a3d"/><path d="m30 51 14 14 27-28" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`],
 };
+/* v5.6: piktogramdaki kırmızı tabelanın ana rengini izler (--pc; tabela dışında kırmızı kalır) */
+const PRED = "var(--pc,#c8102e)";
+for (const v of Object.values(PICTO)) v[1] = v[1].replace(/fill="#c8102e" stroke="#c8102e"/g, `style="fill:${PRED};stroke:${PRED}"`).replace(/fill="#c8102e"/g, `style="fill:${PRED}"`).replace(/stroke="#c8102e"/g, `style="stroke:${PRED}"`);
+/** tabela rengi koyu (siyaha yakın) ise yasak / uyarı kırmızısı korunur */
+const pictoRed = c => { const n = parseInt(String(c || "").slice(1), 16); return isNaN(n) || ((n >> 16 & 255) + (n >> 8 & 255) + (n & 255)) < 150 ? "#c8102e" : c; };
 /** tabela ve önizleme için SVG (renk: currentColor) */
 const pictoSVG = (k, size = "100%") => PICTO[k] ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">${PICTO[k][1]}</svg>` : "";
 /** Windows'ta her bilgisayarda bulunan renkli emojiler (Segoe UI Emoji) */
 const SIGN_EMOJI = "🚻 🚹 🚺 ♿ 🚼 🚭 🚫 ⛔ 📵 🔇 🎦 🍿 🥤 ☕ 🎬 🎟️ ⚠️ ℹ️ ❗ ❓ ✅ ❌ ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↖️ ↘️ ↙️ 🔥 🧯 🚪 🛗 🅿️ 🕐 📶 🌳 ☀️ 🌙 🧹 💳 💵 📞 🔒 👶 🎂 🎉 ❤️ ⭐".split(" ");
 /** piktogramı PNG'ye çevirir (Word için): SVG resmi tuvale çizilir */
-function pictoPNG(k, color, px = 300) {
+function pictoPNG(k, color, px = 300, red = "#c8102e") {
   return new Promise(res => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${px}" height="${px}" style="color:${color}" color="${color}">${PICTO[k][1].replace(/currentColor/g, color)}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${px}" height="${px}" style="color:${color}" color="${color}">${PICTO[k][1].replace(/currentColor/g, color).split(PRED).join(red)}</svg>`;
     const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = c.height = px; c.getContext("2d").drawImage(im, 0, 0, px, px); c.toBlob(b => b.arrayBuffer().then(a => res(new Uint8Array(a))), "image/png"); };
     im.onerror = () => res(null); im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
 }
 
+/** v5.6: emoji → PNG (Word çıktısı için; Segoe UI Emoji renkli çizilir) */
+function emojiPNG(e, px = 300) {
+  return new Promise(res => { const c = document.createElement("canvas"); c.width = c.height = px; const g = c.getContext("2d"); g.font = `${Math.round(px * .8)}px "Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, px / 2, px * .54);
+    c.toBlob(b => b ? b.arrayBuffer().then(a => res(new Uint8Array(a))) : res(null), "image/png"); });
+}
+
 /* v5.5: içerik simgeleri (şiddet / korku, cinsellik / çıplaklık, olumsuz örnek) — afiş çizimindeki ile aynı vektör */
-function cwSVG(k, size = 22) {
+function cwSVG(k, size = 22, vec = false) {
   const I = MANTIK.sosyal.CW[k]; if (!I) return ""; const u = ST().studio && (ST().studio.icons || {})[k];
-  if (u && u.name) return `<img src="medya://f/${encodeURIComponent(u.name)}?v=${u.size || 0}" width="${size}" height="${size}" alt="" style="flex:none;object-fit:contain">`;
+  if (!vec && u && u.name) return `<img src="medya://f/${encodeURIComponent(u.name)}?v=${u.size || 0}" width="${size}" height="${size}" alt="" style="flex:none;object-fit:contain">`;
   const part = ([d, m, w]) => m === "ws" ? `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w || 7}"/>` : `<path d="${d}" fill="${m === "w" ? "#fff" : "#141414"}"${m === "kw" ? ` stroke="#fff" stroke-width="${w || 3}"` : ""}/>`;
   return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true" style="flex:none"><circle cx="50" cy="50" r="50" fill="#fff"/><circle cx="50" cy="50" r="46.5" fill="#141414"/><g stroke-linecap="round" stroke-linejoin="round"${I.rot ? ` transform="rotate(${I.rot} 50 50)"` : ""}>${I.p.map(part).join("")}</g></svg>`;
 }
+/** v5.6: yaş işareti (Bakanlık biçimi: beyaz daire, siyah halka, sayı ve A / +); seçilmiş resmî görsel varsa o */
+function ageSVG(a, size = 24, vec = false) {
+  const s = String(a || "").trim(), u = !vec && ST().studio && (ST().studio.icons || {})["yas:" + s]; if (!s) return "";
+  if (u && u.name) return `<img src="medya://f/${encodeURIComponent(u.name)}?v=${u.size || 0}" width="${size}" height="${size}" alt="Yaş ${esc(s)}" style="flex:none;object-fit:contain">`;
+  const m = /^(\d+)\s*([A+]?)$/i.exec(s), gen = /genel/i.test(s); if (!m && !gen) return `<span class="agebd">${esc(s)}</span>`;
+  const F = 'font-family="Rockwell Extra Bold,Rockwell,Arial Black,Segoe UI Black,sans-serif" font-weight="900" fill="#141414" text-anchor="middle"';
+  const t = gen ? `<text x="50" y="59" ${F} font-size="25">GENEL</text>` : `<text x="50" y="${m[1].length > 1 ? 64 : 66}" ${F} font-size="${m[1].length > 1 ? 40 : 48}" textLength="${m[1].length > 1 ? (m[2] ? 62 : 50) : (m[2] ? 46 : 30)}" lengthAdjust="spacingAndGlyphs">${m[1]}<tspan font-size="${m[2] === "+" ? 30 : 24}">${m[2].toUpperCase()}</tspan></text>`;
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="Yaş ${esc(s)}" style="flex:none"><circle cx="50" cy="50" r="50" fill="#fff"/><circle cx="50" cy="50" r="44" fill="#fff" stroke="#141414" stroke-width="8"/>${t}</svg>`;
+}
+/** v5.6: yaş + içerik işaretleri yan yana (satış başlığı, seans panosu) */
+const marksHTML = (f, size = 24, vec = false) => !f || !(f.age || (f.cw || []).length) ? "" : `<span class="mkrow">${ageSVG(f.age, size, vec)}${(f.cw || []).map(k => cwSVG(k, size, vec)).join("")}</span>`;
 /** film için içerik simgesi seçimi; attr: data-… adı (sayfada benzersiz olmalı), names: yazılı etiket */
 const cwChecks = (f, attr, names) => `<span class="cwck">${MANTIK.sosyal.CW_KEYS.map(k => `<label title="${MANTIK.sosyal.CW[k].n}"><input type="checkbox" data-${attr}="${f.id}|${k}" ${(f.cw || []).includes(k) ? "checked" : ""} aria-label="${MANTIK.sosyal.CW[k].n}">${cwSVG(k, names ? 26 : 22)}${names ? `<span>${MANTIK.sosyal.CW[k].n}</span>` : ""}</label>`).join("")}</span>`;
 /** seçim kutusundan film.cw güncellenir */
