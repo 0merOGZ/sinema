@@ -195,5 +195,14 @@
     return out;
   }
   const weekText = n => +n > 0 ? `${+n}. HAFTA` : "";
-  return { parseVizyon, cleanName, filmKey, filmSim, matchFilm, dupGroups, langShort, FRI, LATE_DEF, fridayOf, covers, progFor, isLate, rowTimes, daySchedule, copyFrom, checks, posterRows, weekText };
+  /** v5.8.2: salon bilgisi gizlenince bir filmin saatleri dile göre birleşir (S1 + S2 → tek liste; gece yarısı sonrası sona). groups: [{hall, short, lang, times, late}] */
+  const tOrd = t => { const m = /^(\d{1,2})[:.](\d{2})/.exec(t || ""); if (!m) return 1e9; const v = +m[1] * 60 + +m[2]; return v < 300 ? v + 1440 : v; };
+  function mergeHalls(groups) {
+    const by = new Map();
+    for (const r of groups || []) { const k = langShort(r.lang || ""); if (!by.has(k)) by.set(k, { hall: "", short: "", lang: r.lang || "", times: [], late: [] });
+      const o = by.get(k); o.times.push(...(r.times || [])); o.late.push(...(r.late || [])); }
+    const srt = a => [...new Set(a)].sort((x, y) => tOrd(x) - tOrd(y));
+    return [...by.values()].map(o => ({ ...o, times: srt(o.times), late: srt(o.late).filter(t => !o.times.includes(t)) })).filter(o => o.times.length || o.late.length);
+  }
+  return { mergeHalls, parseVizyon, cleanName, filmKey, filmSim, matchFilm, dupGroups, langShort, FRI, LATE_DEF, fridayOf, covers, progFor, isLate, rowTimes, daySchedule, copyFrom, checks, posterRows, weekText };
 });

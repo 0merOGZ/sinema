@@ -73,7 +73,7 @@ function drawMenu() {
     ${step(5, "Çıktı", `<div class="seg" id="mn_k" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${Object.entries(K).map(([k, [a, b]]) => `<button data-v="${k}" class="${o.kind === k ? "on" : ""}">${a}<small>${b}</small></button>`).join("")}</div>
       <div class="ekopts" style="margin-top:10px"><span>Ölçü</span>${seg("mn_sz", sizes, o.size)}${selUI}
         <span>Biçim</span>${seg("mn_fm", fmts, o.fmt)}
-        ${o.fmt === "mp4" ? `<span>Süre</span>${seg("mn_du", [[30, "30 sn"], [60, "1 dk"], [120, "2 dk"], [180, "3 dk"]], o.dur)}<span class="small" style="grid-column:1/-1">Sabit görüntü, hafif canlılık: fiyat rozetleri nefes alır ve parlar, menüler sırayla vurgulanır, arkada mısır taneleri yavaşça süzülür. USB'den döngüde oynatılabilir.</span>` : ""}
+        ${o.fmt === "mp4" ? `<span>Süre</span>${seg("mn_du", [[30, "30 sn"], [60, "1 dk"], [120, "2 dk"], [180, "3 dk"]], o.dur)}<span title="İsteğe bağlı; televizyon sesi kapalıysa duyulmaz">Arka plan müziği</span><span class="inl" style="flex-wrap:wrap">${o.music ? `<b class="small">${esc(o.music.orig || o.music.name)}</b><button class="btn sm" id="mn_mu">Değiştir…</button><a class="lnk danger" id="mn_mux">Kaldır</a>` : `<button class="btn sm" id="mn_mu">MP3 seç…</button><span class="small">yok · sessiz video</span>`}</span><span class="small" style="grid-column:1/-1">Sabit görüntü, hafif canlılık: fiyat rozetleri nefes alır ve parlar, menüler sırayla vurgulanır, arkada mısır taneleri yavaşça süzülür. USB'den döngüde oynatılabilir.</span>` : ""}
         <span>Kayıt yeri</span><span class="inl" style="flex-wrap:wrap"><b class="small">${esc(o.dir || "Masaüstü")}</b><button class="btn sm" id="mn_dir">Klasör seç (USB)…</button>${o.dir ? `<button class="btn sm" id="mn_dirr">Masaüstü</button>` : ""}</span></div>`)}
   </div>
   <div class="ekp"><div class="card"><div class="lbl"><span>Önizleme</span><span class="small">${esc(MNM().SIZES[o.size][2])}</span></div><div class="mnpv"><canvas id="mn_cv"></canvas></div>
@@ -149,6 +149,8 @@ function mnBind() {
   pick("#mn_bd", v => { o.badge = v; });
   pick("#mn_k", v => { o.kind = v; if (!MNM().sizesFor(v).includes(o.size)) o.size = MNM().sizesFor(v)[0]; if (v === "liste" && o.fmt === "mp4") o.fmt = "pdf"; });
   pick("#mn_sz", v => { o.size = v; }); pick("#mn_fm", v => { o.fmt = v; }); pick("#mn_du", v => { o.dur = +v; });
+  if ($("#mn_mu")) $("#mn_mu").onclick = async () => { const r = await window.db.mediaChoose("muzik", "menu"); if (!r) return; if (!r.ok) return toast("Müzik alınamadı: " + errText(r.err, "disa"), 6000); sv(() => { o.music = { name: r.name, size: r.size, orig: r.orig }; }); };
+  if ($("#mn_mux")) $("#mn_mux").onclick = () => sv(() => { o.music = null; });
   bind("[data-mos]", "onchange", e => sv(() => { const id = e.dataset.mos, L = o.sel || []; o.sel = e.checked ? [...L.filter(x => x !== id), id].slice(-4) : L.filter(x => x !== id); }));
   const sel = (id, k) => { if ($(id)) $(id).onchange = e => sv(() => { o[k] = e.target.value; }); }; sel("#mn_big", "big"); sel("#mn_small", "small"); sel("#mn_one", "one");
   $("#mn_dir").onclick = async () => { const d = await window.db.outDir(); if (d) sv(() => { o.dir = d; }); }; if ($("#mn_dirr")) $("#mn_dirr").onclick = () => sv(() => { o.dir = ""; });
@@ -191,7 +193,8 @@ async function mnVideo(S, dur, prog, cancel) {
     S.draw(i / fps); const f = new VideoFrame(S.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: i % 60 === 0 }); f.close();
     while (enc.encodeQueueSize > 8) await sleep(2); if (i % 30 === 0) { prog(i / N * .95, `${Math.round(i / fps)} / ${dur} sn`); await sleep(0); } }
   await enc.flush(); enc.close(); prog(.97, "dosya yazılıyor");
-  return MANTIK.mp4.mux({ width: S.W, height: S.H, video: frames, avcC, audio: null });
+  let audio = null; const mu = MNU().out.music; if (mu) { prog(.97, "müzik ekleniyor"); try { audio = await eAudio(medyaURL(mu), dur, .8); } catch (e) { audio = null; } if (!audio) toast("Müzik eklenemedi; video sessiz kaydedildi", 5000); }
+  return MANTIK.mp4.mux({ width: S.W, height: S.H, video: frames, avcC, audio });
 }
 async function mnProduce(jobs, { sub = "", fmtOf } = {}) {
   if (MNBUSY) return; const m = MNU(), o = m.out; if (!m.combos.some(c => c.on && c.name.trim()) && !m.items.some(x => x.on && x.name.trim())) return toast("Önce ürün ya da menü ekleyin");

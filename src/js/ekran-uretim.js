@@ -10,7 +10,8 @@ async function pickCodec(W, H, old) {
   return null;
 }
 /** fragman sesini 48 kHz stereo AAC'ye çevirir (süreye göre döngü) */
-async function eAudio(url, dur) {
+let EAUD = null;
+async function eAudio(url, dur, fadeIn = 0) {
   const buf = await (await fetch(url)).arrayBuffer(), ab = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(buf);
   const cfg = { codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }; if (!(await AudioEncoder.isConfigSupported(cfg)).supported) return null;
   const out = []; let asc = null, err = null;
@@ -18,7 +19,7 @@ async function eAudio(url, dur) {
   enc.configure(cfg);
   const total = Math.round(dur * 48000), L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : L, n = ab.length, blk = 4800;
   for (let p = 0; p < total; p += blk) { const len = Math.min(blk, total - p), d = new Float32Array(len * 2);
-    for (let i = 0; i < len; i++) { const s = (p + i) % n, fade = Math.min(1, (total - p - i) / 24000); d[i] = L[s] * fade; d[len + i] = R[s] * fade; }
+    for (let i = 0; i < len; i++) { const s = (p + i) % n, fade = Math.min(1, (total - p - i) / (fadeIn ? 72000 : 24000), fadeIn ? (p + i) / (fadeIn * 48000) : 1); d[i] = L[s] * fade; d[len + i] = R[s] * fade; }
     const a = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round(p / 48 * 1000), data: d }); enc.encode(a); a.close(); }
   await enc.flush(); enc.close(); if (err || !asc) return null;
   return { sampleRate: 48000, channels: 2, asc, bitrate: 128000, samples: out };
@@ -41,7 +42,9 @@ async function eVideo(cfg, dur, prog, cancel) {
       if (i % 15 === 0) prog(i / N * .9, `${Math.round(i / fps)} / ${dur} sn`);
     }
     await enc.flush(); enc.close(); S.stop();
-    let audio = null; if (EST().audio && (cfg.tpl === "dikey" || cfg.tpl === "yatay") && cfg.films[0] && cfg.films[0].trailer) { prog(.93, "ses hazırlanıyor"); try { audio = await eAudio(cfg.films[0].trailer, dur); } catch (e) { audio = null; } }
+    let audio = null; const mus = cfg.tpl === "sosyal" && EST().soc.music;
+    if (mus) { prog(.93, "müzik ekleniyor"); try { audio = await eAudio(medyaURL(mus), dur, .8); } catch (e) { audio = null; } if (!audio) toast("Müzik eklenemedi; video sessiz kaydedildi", 5000); }
+    else if (EST().audio && (cfg.tpl === "dikey" || cfg.tpl === "yatay") && cfg.films[0] && cfg.films[0].trailer) { prog(.93, "ses hazırlanıyor"); try { audio = await eAudio(cfg.films[0].trailer, dur); } catch (e) { audio = null; } }
     prog(.97, "dosya yazılıyor");
     return { data: MANTIK.mp4.mux({ width: d.W, height: d.H, video: frames, avcC, audio }), slow: behind > N * .1, codec: vc.codec, hw: vc.hardwareAcceleration, d };
   } finally { S.stop(); }
@@ -50,7 +53,7 @@ async function eImage(cfg, fmt) {
   const S = await EM.scene(cfg, eHost()); try { await S.seek(.25); S.draw(3);
     const b = await new Promise(r => S.canvas.toBlob(r, fmt === "jpg" ? "image/jpeg" : "image/png", .92)); return { data: new Uint8Array(await b.arrayBuffer()), d: S.dims }; } finally { S.stop(); }
 }
-const eDur = cfg => cfg.tpl === "sosyal" ? 12 : cfg.tpl === "vitrin" ? Math.max(1, cfg.films.length) * (+cfg.slide || 8) : +EST().dur || 30;
+const eDur = cfg => cfg.tpl === "sosyal" ? +EST().soc.dur || 12 : cfg.tpl === "vitrin" ? Math.max(1, cfg.films.length) * (+cfg.slide || 8) : +EST().dur || 30;
 const eSocName = cfg => { const c = cfg.soc, k = c.kind, x = k === "film" || k === "konu" ? (cfg.films[0] || {}).name : k === "etkinlik" ? c.ev.title : k === "haftalik" || k === "bugun" ? (cfg.vz || {}).label : "", kn = k === "kapak" ? "Kapak" : (MANTIK.sosyal.KINDS[k] || [k])[0];
   return [cfg.seq != null ? "Set_" + String(cfg.seq).padStart(2, "0") : "Sosyal", kn, x].map(MANTIK.sosyal.slug).filter(Boolean).join("_"); };
 const eName = (cfg, ext) => cfg.tpl === "sosyal" ? `${eSocName(cfg)}_${EM.dims(cfg).W}x${EM.dims(cfg).H}.${ext}` : cfg.tpl === "program" ? `Vizyon_programi_${((cfg.vz || {}).label || "").replace(/[^\wğüşıöçĞÜŞİÖÇ]+/g, "_")}_${EM.dims(cfg).W}x${EM.dims(cfg).H}.${ext}` : `${ETPL[cfg.tpl][0].replace(/\s+/g, "_")}_${cfg.tpl === "izgara" || cfg.tpl === "vitrin" ? cfg.films.length + "_film" : (cfg.films[0] || {}).name || "film"}_${EM.dims(cfg).W}x${EM.dims(cfg).H}.${ext}`;
@@ -121,7 +124,11 @@ async function ePdf(r, label) {
 /** v5.5: sosyal medya seçeneklerinin olayları */
 function eSocBind(E, save1, pick) {
   const so = E.soc, M = E_MEDIA(), on = (sel, ev, fn) => { const el = $(sel); if (el) el[ev] = e => save1(() => fn(e.target)); };
-  pick("#ek_sk", v => { so.kind = v; }); pick("#ek_ssz", v => { so.size = v; }); pick("#ek_sfm", v => { so.fmt = v; });
+  pick("#ek_sk", v => { so.kind = v; }); pick("#ek_ssz", v => { so.size = v; }); pick("#ek_sfm", v => { so.fmt = v; }); pick("#ek_sdu", v => { so.dur = +v; });
+  // v5.8.2: arka plan müziği (isteğe bağlı)
+  if ($("#ek_smu")) $("#ek_smu").onclick = async () => { const r = await window.db.mediaChoose("muzik", "sosyal"); if (!r) return; if (!r.ok) return toast("Müzik alınamadı: " + errText(r.err, "disa"), 6000); save1(() => { so.music = { name: r.name, size: r.size, orig: r.orig }; }); };
+  if ($("#ek_smx")) $("#ek_smx").onclick = () => { if (EAUD) { EAUD.pause(); EAUD = null; } save1(() => { so.music = null; }); };
+  if ($("#ek_smp")) $("#ek_smp").onclick = () => { if (EAUD) { EAUD.pause(); EAUD = null; return; } EAUD = new Audio(medyaURL(so.music)); EAUD.play().catch(() => toast("Müzik çalınamadı")); setTimeout(() => { if (EAUD) { EAUD.pause(); EAUD = null; } }, 15000); };
   on("#ek_stt", "onchange", t => { so.title = t.value.trim().toLocaleUpperCase("tr-TR"); }); on("#ek_sbr", "onchange", t => { so.brand = t.checked; }); on("#ek_stg", "onchange", t => { so.tags = t.value.trim(); });
   on("#ek_vzp", "onchange", t => { E.vzProg = t.value; }); on("#ek_sfi", "onchange", t => { so.film = t.value; });
   on("#ek_sko", "onchange", t => { const k = $("#ek_sfi").value; if (k) (M[k] = M[k] || {}).konu = t.value.trim(); });

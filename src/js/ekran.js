@@ -76,10 +76,16 @@ function eCfg(over = {}) {
   eMigrate(); const E = EST(), all = eFilms(), sel = (E.films || []).map(k => all.find(f => f.key === k)).filter(Boolean);
   const pool = E.tpl === "program" ? [] : E.tpl === "izgara" || E.tpl === "vitrin" ? (sel.length ? sel : all.filter(f => f.m.trailer || f.m.poster)) : [all.find(f => f.key === E.one) || all.find(f => f.m.trailer || f.m.poster) || all[0]].filter(Boolean);
   const fmt = over.fmt || E.fmt, rotOK = eKind(E) === "dikey";
-  return { tpl: E.tpl, res: fmt === "mp4eski" ? "720" : E.res, rot: rotOK ? (E.rot === true ? "cw" : E.rot || "") : "", look: E.look, accent: E.accent, font: E.font || "Segoe UI", titleK: +E.titleK || 100,
+  const c = { tpl: E.tpl, res: fmt === "mp4eski" ? "720" : E.res, rot: rotOK ? (E.rot === true ? "cw" : E.rot || "") : "", look: E.look, accent: E.accent, font: E.font || "Segoe UI", titleK: +E.titleK || 100,
     ratio: E.ratio || "169", cw: +E.cw || 0, ch: +E.ch || 0, safe: +E.safe || 0, vdir: E.vdir || "yatay", grid: +E.grid || 6, cell: E.cell || "fragman", empty: E.empty || "ortala", slide: +E.slide || 8,
     posterFit: E.posterFit, trailerFit: E.trailerFit, lay: E.lay, brand: eBrand(), films: pool.map(eCfgFilm), lateNote: eLateNote(), vz: E.tpl === "program" ? eFootVz(E, vzPoster(E)) : null,
     theme: E.theme || "", pLay: E.pLay, tbox: E.tbox, icons: eIcons(), comp: E.tpl === "dikey" || E.tpl === "yatay" || E.tpl === "vitrin" ? E.comp || "blok" : "blok", type: E.type || "", dur: +E.dur || 30, ...(E.tpl === "sosyal" ? eSocCfg(E, all) : {}), ...over };
+  return E.noHall ? eHideHalls(c) : c;
+}
+/** v5.8.2: müşteri ekranı için salon bilgisi gizlenir; saatler dile göre birleşir ve büyür */
+function eHideHalls(c) {
+  const m = g => MV.mergeHalls(g);
+  return { ...c, films: (c.films || []).map(f => f && f.groups ? { ...f, groups: m(f.groups) } : f), vz: c.vz ? { ...c.vz, films: (c.vz.films || []).map(f => ({ ...f, groups: m(f.groups) })) } : c.vz };
 }
 /* ---------- v5.5: alt not ve sosyal medya ---------- */
 /** yaş ve içerik simgesi görselleri (ör. Bakanlık simgeleri) → { siddet: url, "yas:13A": url } */
@@ -221,10 +227,12 @@ function drawEkran() {
        ${E.tpl === "vitrin" ? `<span>Film başına</span>${seg("ek_sl", [[6, "6 sn"], [8, "8 sn"], [12, "12 sn"], [15, "15 sn"]], E.slide)}` : ""}
        ${E.tpl === "program" ? eVzOpts(E, seg) : ""}
        ${soc ? eSocOpts(E, seg, F) : ""}
+       ${!soc || ["haftalik", "bugun", "film", "hatirlatma"].includes(sk) ? `<span title="Müşteri ekranında salon numarası gerekmiyorsa: bütün salonların saatleri dile göre tek listede birleşir, yazı büyür">Salon bilgisi</span>${seg("ek_nh", [["", "Göster"], ["1", "Gizle · saatler büyür"]], E.noHall ? "1" : "")}` : ""}
        ${multi || E.tpl === "program" || soc ? "" : `<span class="small" style="grid-column:1/-1">Film, aşağıdaki Filmler · afiş ve fragman kartından seçilir.</span>`}</div>`)}
    ${step(2, "Ölçü", `<div class="ekopts">${soc ? `<span>Boyut</span>${seg("ek_ssz", Object.entries(MANTIK.sosyal.SIZES).map(([v, [w, hh, n, u]]) => [v, `${n} · ${u}`]), E.soc.size)}
        ${E.soc.size === "hikaye" ? `<label><input type="checkbox" id="ek_ssf" ${E.soc.safe !== false ? "checked" : ""}> Hikâye güvenli alanı: üst ve alt şeride yazı koyma (önizlemede kesik çizgi)</label>` : ""}`
      : `${E.tpl === "vitrin" || E.tpl === "program" ? `<span>Yön</span>${seg("ek_vd", [["yatay", "Yatay (TV)"], ["dikey", "Dikey (monitör)"]], E.vdir || "yatay")}` : ""}
+       <span title="Eski televizyonlar görüntünün kenarını keser (taşma); içerik içeri alınır, arka plan tam ekran kalır">TV kenar payı</span><span class="inl" style="flex-wrap:wrap">${seg("ek_safe", [[0, "Yok"], [3, "%3"], [5, "%5"], [8, "%8"]], +E.safe || 0)}<span class="small">Televizyon kenarı kesiyorsa %5 deneyin (önizlemede kesik çizgi)</span></span>
        <span title="Ekranın kendi oranı: kenarlarda boşluk kalmasın">Ekran oranı</span>${seg("ek_rat", [["169", "16:9"], ["1610", "16:10"], ["43", "4:3"], ["ozel", "Özel"]], E.ratio || "169")}
        ${E.ratio === "ozel" ? `<span>Boyut</span><span class="inl"><input type="number" id="ek_cw" value="${+E.cw || 1200}" min="320" max="3840" style="width:80px" aria-label="Genişlik"> × <input type="number" id="ek_ch" value="${+E.ch || 1920}" min="320" max="3840" style="width:80px" aria-label="Yükseklik"> px</span>` : ""}
        ${E.fmt !== "mp4eski" ? `<span>Çözünürlük</span>${seg("ek_res", [["1080", "1080p"], ["720", "720p"]], E.res)}` : ""}
@@ -240,7 +248,9 @@ function drawEkran() {
        <span>Kayıtlı tasarım</span><span class="inl" style="flex-wrap:wrap">${designs.length ? `<select id="ek_dsel" style="max-width:200px"><option value="">Seçin…</option>${designs.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join("")}</select><a class="lnk danger" id="ek_dx" hidden>Sil</a>` : ""}<button class="btn sm" id="ek_dsv">Bu tasarımı kaydet…</button></span></div>
      <div class="small" style="margin-top:6px">${esc((MANTIK.sosyal.TYPES[E.type || ""] || {}).s || "")}${E.type ? "" : " · yazı tipi Gelişmiş'ten"}. Kayıtlı tasarım tema, yazı karakteri, yerleşim, saat kutusu ve alt notu saklar.</div>`)}
    ${step(5, "Çıktı", `<div class="ekopts">${soc ? `<span>Biçim</span>${seg("ek_sfm", [["png", "PNG"], ["jpg", "JPG"], ["pdf", "PDF"], ["mp4", "MP4 · hareketli"]], E.soc.fmt)}
-       ${E.soc.fmt === "mp4" ? `<span class="small" style="grid-column:1/-1">12 saniyelik hikâye / Reels: afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir.</span>` : ""}
+       ${E.soc.fmt === "mp4" ? `<span>Süre</span>${seg("ek_sdu", [[12, "12 sn"], [15, "15 sn"], [30, "30 sn"]], E.soc.dur || 12)}
+       <span title="İsteğe bağlı: videonun arkasında çalar; süreye göre kesilir ya da başa döner, başta ve sonda yumuşak geçiş">Arka plan müziği</span><span class="inl" style="flex-wrap:wrap">${E.soc.music ? `<b class="small">${esc(E.soc.music.orig || E.soc.music.name)}</b><button class="btn sm" id="ek_smu">Değiştir…</button><button class="btn sm" id="ek_smp">${ic("play")}Dinle</button><a class="lnk danger" id="ek_smx">Kaldır</a>` : `<button class="btn sm" id="ek_smu">MP3 seç…</button><span class="small">yok · sessiz video</span>`}</span>
+       <span class="small" style="grid-column:1/-1">Hikâye / Reels: afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir. Müziğin kullanım hakkı sizde olmalı (telifli şarkı paylaşımda sessize alınabilir).</span>` : ""}
        <label><input type="checkbox" id="ek_sbr" ${E.soc.brand ? "checked" : ""}> Altta sinema kimliği bandı (logo ve sinema adı)</label>
        <span>Ek etiketler</span><input id="ek_stg" value="${esc(E.soc.tags || "")}" placeholder="ör. #istanbul #hafta sonu" maxlength="120" style="max-width:300px">`
      : `<span>Biçim</span>${seg("ek_fmt", Object.entries(EFMT).map(([k, [a]]) => [k, a]), E.fmt)}
@@ -250,8 +260,7 @@ function drawEkran() {
      <details class="ekadv" ${E.advOpen ? "open" : ""} id="ek_advd"><summary>Gelişmiş</summary><div class="ekopts">
        ${E.type ? "" : `<span>Yazı tipi</span><select id="ek_font" style="max-width:200px">${fonts.map(n => `<option value="${esc(n)}" ${(E.font || "Segoe UI") === n ? "selected" : ""} style="font-family:'${esc(n)}'">${esc(n)}</option>`).join("")}</select>`}
        <span>Film adı boyutu</span><span class="inl"><input type="range" id="ek_tk" min="60" max="140" step="5" value="${+E.titleK || 100}" style="max-width:140px" aria-label="Film adı boyutu"><b class="small" id="ek_tkv">%${+E.titleK || 100}</b></span>
-       ${soc ? "" : `<span title="Televizyon kenarları kesiyorsa içerik içeri alınır">Kenar payı</span>${seg("ek_safe", [[0, "Yok"], [3, "%3"], [5, "%5"]], +E.safe || 0)}
-       <span>Afiş</span>${seg("ek_pf", [["sigdir", "Sığdır"], ["doldur", "Doldur"]], E.posterFit)}<span>Fragman</span>${seg("ek_tf", [["doldur", "Doldur"], ["sigdir", "Sığdır"]], E.trailerFit)}
+       ${soc ? "" : `<span>Afiş</span>${seg("ek_pf", [["sigdir", "Sığdır"], ["doldur", "Doldur"]], E.posterFit)}<span>Fragman</span>${seg("ek_tf", [["doldur", "Doldur"], ["sigdir", "Sığdır"]], E.trailerFit)}
        <span class="small" style="grid-column:1/-1">Sığdır: görüntünün tamamı görünür, boş kenarlar bulanık dolar ve afiş gölgeli kart olur. Doldur: kutuyu doldurur, taşan kenar kesilir (afişte odak ve yakınlaştırmayla).</span>`}
        <span>Sistem</span><span class="inl"><button class="btn sm" id="ek_test">Sistem testi</button></span></div></details>`)}
    <div class="card"><div class="lbl"><span>Filmler · afiş ve fragman</span><span class="small" id="ek_msz"></span></div>${eFsrcHTML(E, P)}<div id="ek_miss"></div>
@@ -288,7 +297,7 @@ function drawEkran() {
   </div>
   <div class="ekp">
    <div class="card"><div class="lbl"><span>Önizleme</span><span class="small" id="ek_dim"></span></div><div class="ekpv" id="ek_pv"></div><div id="ek_warn"></div>
-     <div class="row2 wrap" style="margin-top:10px">${soc ? `<button class="btn dark" id="ek_go">${ic("download")}${E.soc.fmt === "mp4" ? "Video üret" : "Görsel üret"}</button><button class="btn" id="ek_s4">Dört boyutta üret</button>${sk === "haftalik" ? `<button class="btn" id="ek_car" title="Kapak + her film için ayrı görsel (Instagram kaydırmalı gönderi)">Kaydırmalı set</button>` : ""}`
+     <div class="row2 wrap" style="margin-top:10px">${soc ? `<button class="btn dark" id="ek_go">${ic("download")}${E.soc.fmt === "mp4" ? "Video üret" : "Görsel üret"}</button><button class="btn" id="ek_s4">Dört boyutta üret</button>${sk === "haftalik" ? `<button class="btn" id="ek_car" title="Aynı boyutta: (isteğe bağlı kapak) + bu program görseli + her film için afiş görseli; Instagram kaydırmalı gönderi">Program + afişler</button><label class="small" style="align-self:center"><input type="checkbox" id="ek_cov" ${E.soc.cover !== false ? "checked" : ""}> başta kapak</label>` : ""}`
        : `<button class="btn" id="ek_play">${ic("play")}Önizlemeyi oynat</button><button class="btn dark" id="ek_go">${ic("download")}${E.fmt.startsWith("mp4") ? "Video üret" : "Afiş üret"}</button>
        ${E.tpl === "dikey" || E.tpl === "yatay" ? `<button class="btn" id="ek_all">Tüm filmler için üret</button>` : ""}<button class="btn" id="ek_live">${ic("monitor")}Canlı ekranda oynat</button>`}</div>
      <div id="ek_prog"></div></div>
@@ -302,7 +311,7 @@ function drawEkran() {
   pick("#ek_tpl", v => { E.tpl = v; if (eKind(E) !== "dikey") E.rot = ""; }); pick("#ek_grid", v => { E.grid = +v; }); pick("#ek_sl", v => { E.slide = +v; }); pick("#ek_dur", v => { E.dur = +v; });
   pick("#ek_cell", v => { E.cell = v; }); pick("#ek_emp", v => { E.empty = v; }); pick("#ek_vd", v => { E.vdir = v; if (v !== "dikey") E.rot = ""; });
   pick("#ek_fmt", v => { E.fmt = v; }); pick("#ek_res", v => { E.res = v; }); pick("#ek_look", v => { E.look = v; }); pick("#ek_pf", v => { E.posterFit = v; }); pick("#ek_tf", v => { E.trailerFit = v; });
-  pick("#ek_rot", v => { E.rot = v; }); pick("#ek_rat", v => { E.ratio = v; if (v === "ozel" && !E.cw) { E.cw = kind === "dikey" ? 1200 : 1920; E.ch = kind === "dikey" ? 1920 : 1200; } }); pick("#ek_safe", v => { E.safe = +v; });
+  pick("#ek_rot", v => { E.rot = v; }); pick("#ek_rat", v => { E.ratio = v; if (v === "ozel" && !E.cw) { E.cw = kind === "dikey" ? 1200 : 1920; E.ch = kind === "dikey" ? 1920 : 1200; } }); pick("#ek_safe", v => { E.safe = +v; }); pick("#ek_nh", v => { E.noHall = !!v; });
   pick("#ek_bpos", v => { B.pos = v; }); pick("#ek_vzm", v => { E.vzDay = v; });
   // v5.5: tema, program görünümü, alt not
   bind("[data-eth]", "onclick", e => save1(() => { E.theme = e.dataset.eth; }));
@@ -320,6 +329,7 @@ function drawEkran() {
     save1(() => { for (const k of DKEYS) if (d.v[k] != null) E[k] = clone(d.v[k]); if (d.soc) { E.soc.lay = { ...(E.soc.lay || {}), ...d.soc.lay }; E.soc.badges = [...(d.soc.badges || [])]; } }); toast("Tasarım uygulandı: " + d.name); };
   if ($("#ek_dx")) $("#ek_dx").onclick = () => { const id = $("#ek_dsel").value, d = (E.designs || []).find(x => x.id === id); if (d) confirmBox(`"${d.name}" tasarımı silinsin mi?`, () => save1(() => { E.designs = E.designs.filter(x => x.id !== id); }), { yes: "Sil" }); };
   if ($("#ek_car")) $("#ek_car").onclick = () => eProduce(eCarousel());
+  if ($("#ek_cov")) $("#ek_cov").onchange = e => { EST().soc.cover = e.target.checked; saveST(); };
   eLayThumbs(E, soc, sk);
   pick("#ek_pl", v => { E.pLay = v; }); pick("#ek_tb", v => { E.tbox = v; });
   if ($("#ek_ftp")) { $("#ek_ftp").onchange = e => save1(() => { E.foot.phone = e.target.checked; }); $("#ek_fta").onchange = e => save1(() => { E.foot.addr = e.target.checked; }); $("#ek_ftt").onchange = e => save1(() => { E.foot.txt = e.target.value.trim(); }); }
@@ -514,12 +524,14 @@ async function eLayThumbs(E, soc, sk) {
     try { const S = await EM.scene(c, eHost()); S.draw(3); const d = S.dims, t = document.createElement("canvas"), sc = Math.min(1, 150 / Math.max(d.W, d.H));
       t.width = Math.round(d.W * sc); t.height = Math.round(d.H * sc); t.getContext("2d").drawImage(S.canvas, 0, 0, t.width, t.height); S.stop(); if (my !== ETHT || !document.body.contains(el)) return; el.innerHTML = ""; el.appendChild(t); } catch (e) {} }
 }
-/** v5.6: kaydırmalı set (Instagram): kapak + her film için ayrı görsel */
+/** v5.6: kaydırmalı set (Instagram): kapak + her film için ayrı görsel. v5.8.2: kapak isteğe bağlı, ardından program görselinin kendisi, sonra afişler */
 function eCarousel() {
   const c0 = eCfg(), vz = c0.vz; if (!vz || !vz.films.length) { toast("Programda film yok"); return []; }
-  const all = eFilms(), out = [{ ...c0, vz: null, films: vz.films.map(x => all.find(y => y.key === fkey(x.name))).filter(f => f && f.m.poster).slice(0, 6).map(eCfgFilm), soc: { ...c0.soc, kind: "kapak", cover: { title: vz.title || "VİZYON PROGRAMI", sub: vz.sub || "", n: vz.films.length } }, seq: 0 }];
-  vz.films.forEach((x, i) => { const f = all.find(y => y.key === fkey(x.name)); if (!f) return;
-    out.push({ ...c0, vz: null, films: [{ ...eCfgFilm(f), meta: [f.format, f.dur ? f.dur + " dk" : "", f.lang].filter(Boolean).join(" · "), groups: x.groups }], soc: { ...c0.soc, kind: "film", title: "VİZYONDA" }, seq: i + 1 }); });
+  const all = eFilms(), cov = EST().soc.cover !== false, out = [{ ...c0, vz: null, films: vz.films.map(x => all.find(y => y.key === fkey(x.name))).filter(f => f && f.m.poster).slice(0, 6).map(eCfgFilm), soc: { ...c0.soc, kind: "kapak", cover: { title: vz.title || "VİZYON PROGRAMI", sub: vz.sub || "", n: vz.films.length } }, seq: 0 }];
+  if (!cov) out.length = 0;
+  out.push({ ...c0, seq: out.length });
+  vz.films.forEach(x => { const f = all.find(y => y.key === fkey(x.name)); if (!f || !f.m.poster) return;
+    out.push({ ...c0, vz: null, films: [{ ...eCfgFilm(f), meta: [f.format, f.dur ? f.dur + " dk" : "", f.lang].filter(Boolean).join(" · "), groups: x.groups }], soc: { ...c0.soc, kind: "film", title: "VİZYONDA" }, seq: out.length }); });
   return out;
 }
 /** önizleme: oynatmadan durağan kare ya da canlı oynatma; afiş üstünde sürükleyerek odak */

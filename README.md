@@ -121,8 +121,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.8.0
-git push origin v5.8.0
+git tag v5.8.2
+git push origin v5.8.2
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -134,6 +134,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.8.2:** Salon bilgisini gizleme (saatler birleşir ve büyür); Ölçü adımında TV kenar payı (%3 / %5 / %8); sosyal ve menü videosuna isteğe bağlı müzik, 12 / 15 / 30 sn; haftalık programla birlikte afiş görselleri.
 - **v5.8.0:** Excel'den vizyon sihirbazı (devam eden filmler, sütun silmeden yapıştırma, aynı film tanıma); satışı etkilemeyen taslak program ve taslaktan afiş; afişte kısa dil ve eşit saat ızgarası; eski filmlerin medyasını temizleme; yeni Menü stüdyosu (pano, büyük + küçük, fiyat listesi; PNG / PDF / MP4).
 - **v5.7.0:** Bugün'de canlı salon durumu (mola, jenerik, temizlik); gişe / harici doluluk; sürükleyerek koltuk seçimi; haftanın paylaşımlarını toplu üretme; yeni üst çubuk ve kısayol kartı (F12); sade satış ekranı, yeni ciro grafiği, temaya uyan seans panosu; Ayarlar'da İşletme ve satış / Görünüm ve modüller.
 - **v5.6.0:** Ekran stüdyosu adım adım; yeni yerleşimler, 13 ton ve Afişten, yazı karakterleri, kadraj; hareketli hikâye ve kaydırmalı set; paylaşım programı ve Bugün paylaş; tabelada şablon görünümleri, fiyat ve salon kapısı tabelası.

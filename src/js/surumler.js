@@ -1,5 +1,12 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.8.2", t: "Müşteri ekranı ve sosyal medya kolaylıkları", items: [
+    "Ekran → Salon bilgisi: Gizle. Müşteri ekranında salon numarası yazılmaz; bir filmin bütün salonlardaki saatleri dile göre tek listede birleşir ve yazı büyür (ızgara, film kartı, vizyon programı, sosyal medya)",
+    "TV kenar payı Ölçü adımında (Yok · %3 · %5 · %8): kenarı kesen eski televizyonlarda içerik içeri alınır, arka plan tam ekran kalır; önizlemede kesik çizgiyle gösterilir",
+    "Sosyal medya videosuna isteğe bağlı arka plan müziği (MP3 / M4A / WAV): süreye göre kesilir ya da başa döner, başta ve sonda yumuşak geçiş; video süresi 12 / 15 / 30 sn",
+    "Haftalık programda \"Program + afişler\": program görseli ve her filmin afiş görseli aynı boyutta (4:5 dahil), sıra numaralı; başta kapak isteğe bağlı",
+    "Menü videosuna da isteğe bağlı müzik; salonsuz görünümde dil etiketi yazıya göre daralır",
+  ] },
   { v: "v5.8", t: "Excel'den vizyon, taslak afiş ve Menü", items: [
     "Vizyon → Yeni program adım adım: tarih (7 gün ya da tek gün, gece seansı günleri), geçen haftadan devam eden filmler ve saatleri, Excel'den yapıştır, salon ve saatler, yeni filmlerin bilgileri, kaydet",
     "Dağıtımcının Excel tablosu sütun silmeden yapıştırılır: kapasite atlanır, HAFTA ve DİL ayrı okunur (\"1.HAFTA ALTYAZILI\" film adına karışmaz), S1/3D salonu ve CUM/CTESİ gece seansı tanınır",

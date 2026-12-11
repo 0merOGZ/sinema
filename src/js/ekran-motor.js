@@ -230,13 +230,17 @@ const EM = (() => {
     const cols = rows.length >= 4 && iw >= 800 ? 2 : 1, nr = Math.ceil(rows.length / cols), cgap = pad * 1.5, colw = (iw - (cols - 1) * cgap) / cols, rh = ih / nr;
     rows.forEach((r, i) => {
       const rx = ix + Math.floor(i / nr) * (colw + cgap), ry = iy + (i % nr) * rh, bh = Math.min(rh * .84, 190), by = ry + (rh - bh) / 2;
-      const lw = Math.min(colw * .36, bh * 3.4), hall = upper(r.short && colw < 500 ? r.short : r.hall), lang = langS(r.lang);
-      g.fillStyle = acc; tag(g, rx, by, lw, bh, Math.min(10, bh * .12)); g.fill();
+      const hall = upper(r.short && colw < 500 ? r.short : r.hall || ""), lang = langS(r.lang);
+      // v5.8.2: salon gizliyse etiket yok (dil varsa ince dil etiketi); saatler bütün genişliği kullanır
+      const lsz = Math.min(bh * .26, 44); g.font = `900 ${lsz}px ${FONT}`; const lw = hall ? Math.min(colw * .36, bh * 3.4) : lang ? Math.min(colw * .26, g.measureText(lang).width + lsz * 2.2) : 0;
+      if (lw && hall) { g.fillStyle = acc; tag(g, rx, by, lw, bh, Math.min(10, bh * .12)); g.fill(); }
       const tw0 = lw - bh * .32 - bh * .22;
-      if (lang && bh >= 44) { text(g, hall, rx + bh * .2, by + bh * .47, { size: bh * .38, weight: 900, color: c.ink, maxW: tw0 }); text(g, lang, rx + bh * .2, by + bh * .82, { size: bh * .22, weight: 800, color: "rgba(255,255,255,.88)", maxW: tw0 }); }
+      const lh = Math.min(bh, lsz * 2.4), ly = by + (bh - lh) / 2;
+      if (!lw) {} else if (!hall) { g.fillStyle = acc; tag(g, rx, ly, lw, lh, Math.min(10, lh * .16)); g.fill(); text(g, lang, rx + lsz * .55, by + bh / 2, { size: lsz, weight: 900, color: c.ink, base: "middle", maxW: lw - lsz * 1.4 }); }
+      else if (lang && bh >= 44) { text(g, hall, rx + bh * .2, by + bh * .47, { size: bh * .38, weight: 900, color: c.ink, maxW: tw0 }); text(g, lang, rx + bh * .2, by + bh * .82, { size: bh * .22, weight: 800, color: "rgba(255,255,255,.88)", maxW: tw0 }); }
       else text(g, lang ? `${hall} · ${lang}` : hall, rx + bh * .2, by + bh / 2, { size: bh * .4, weight: 900, color: c.ink, base: "middle", maxW: tw0 });
       // v5.8: saatler eşit aralıklı ızgarada; 1–3 satırdan en büyük yazıyı veren seçilir (az saatte büyür)
-      const tx = rx + lw + Math.max(10, bh * .25), tw = rx + colw - tx, T = allT(r), n = T.length;
+      const tx = rx + (lw ? lw + Math.max(10, bh * .25) : 0), tw = rx + colw - tx, T = allT(r), n = T.length;
       g.font = `800 100px ${FONT}`; const uw = Math.max(...T.map(t => g.measureText(t).width)) / 100;
       let best = null;
       for (let k = 1; k <= Math.min(3, n); k++) { if (k > 1 && bh < 60) break; const cols = Math.ceil(n / k), sz = Math.min(tw / cols * .84 / uw, bh * (k === 1 ? .6 : k === 2 ? .4 : .28), 150);
@@ -259,7 +263,7 @@ const EM = (() => {
     // salon ve dil tam satır; saatler tek sütun, sığmazsa ikişerli (soldan sağa, yukarıdan aşağı okunur)
     // v5.6: satır ağırlıkları — salon etiketi 1.25, dil .8, saat 1 (etiket incelip okunmaz hâle gelmez)
     const WT = { h: 1.25, l: .8, t: 1 }, nt = nextOf(f);
-    const build = two => { const L = []; for (const r of rows) { const T = allT(r); L.push({ t: [upper(r.short || r.hall)], k: "h" }); if (r.lang) L.push({ t: [langS(r.lang)], k: "l" });
+    const build = two => { const L = []; for (const r of rows) { const T = allT(r); if (r.short || r.hall) L.push({ t: [upper(r.short || r.hall)], k: "h" }); if (r.lang) L.push({ t: [langS(r.lang)], k: "l" });
       for (let i = 0; i < T.length; i += two ? 2 : 1) L.push({ t: T.slice(i, i + (two ? 2 : 1)), k: "t" }); } return L; };
     const unit = L => ih / L.reduce((a, e) => a + WT[e.k], 0);
     let L = build(false), lh = unit(L); if (lh < iw * .28 && rows.some(r => allT(r).length > 1)) { L = build(true); lh = unit(L); }
@@ -274,7 +278,7 @@ const EM = (() => {
       else e.t.forEach((t, j) => one(t, x + pad + iw * (j ? .75 : .25), cy, iw * .48)); });
   }
   /** tek satırlık kısa saat yazısı (bant içinde): "S4 11:00 14:30 · S2 20:00" */
-  const shortTimes = f => rowsOf(f).map(r => `${r.short || r.hall}${r.lang ? " " + langS(r.lang).replace("ALTYAZILI", "ALT").replace("DUBLAJ", "DUB").replace("TÜRKÇE", "TR").replace("ORİJİNAL", "ORJ") : ""}  ${allT(r).filter(t => !isPast(t)).join("  ")}`).join("   ·   ");
+  const shortTimes = f => rowsOf(f).map(r => `${r.short || r.hall || ""}${r.lang ? " " + langS(r.lang).replace("ALTYAZILI", "ALT").replace("DUBLAJ", "DUB").replace("TÜRKÇE", "TR").replace("ORİJİNAL", "ORJ") : ""}  ${allT(r).filter(t => !isPast(t)).join("  ")}`.trim()).join("   ·   ");
   function placeholder(g, x, y, w, h, c, label) { g.fillStyle = c.band; g.fillRect(x, y, w, h); text(g, label, x + w / 2, y + h / 2, { size: Math.min(w, h) * .08, weight: 600, color: c.mute, align: "center", base: "middle", maxW: w * .9 }); }
 
   /* ---------- kart düzeni ---------- */
@@ -461,7 +465,7 @@ const EM = (() => {
     if (!Fs.length) { text(g, P.empty || "Programda seans yok", W / 2, top + bh / 2, { size: H * .05, weight: 700, color: c.mute, align: "center", base: "middle" }); foot(); return; }
     // genişlik ihtiyacı (birim yazı boyu 1 için)
     g.font = `800 100px ${FONT}`; const tw = t => g.measureText(t).width / 100, per = tb === "duz" ? .5 : .86;
-    const needW = f => Math.max(...f.groups.map(r => 2.9 + [...r.times, ...r.late.map(t => t + "*")].reduce((a, t) => a + tw(t) * .8 + per, 0) + (r.lang ? tw(langS(r.lang)) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
+    const needW = f => Math.max(...f.groups.map(r => (r.short || r.hall ? 2.9 : .2) + [...r.times, ...r.late.map(t => t + "*")].reduce((a, t) => a + tw(t) * .8 + per, 0) + (r.lang ? tw(langS(r.lang)) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
     const units = f => 1.12 + (f.meta ? .62 : 0) + f.groups.length * 1.08 + (kart ? .9 : .5);
     let best = null;
     const story = soc && (S.cfg.soc || {}).size === "hikaye", thumbs = soc && SOS().layOf && SOS().layOf(S.cfg.soc, (S.cfg.soc || {}).kind) === "afisli" ? S.films : null;
@@ -491,10 +495,10 @@ const EM = (() => {
         y += u * 1.12;
         if (f.meta) { text(g, f.meta, x0, y + u * .26, { size: u * .46, weight: 500, color: c.mute, base: "middle", maxW: cw }); y += u * .62; }
         for (const r of f.groups) {
-          const th = u * .82, tgw = u * 2.5, cy = y + u * .5;
-          g.fillStyle = acc; tag(g, x0, cy - th / 2, tgw, th, Math.min(8, th * .14)); g.fill();
-          text(g, String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), x0 + tgw * .42, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .7 });
-          let tx = x0 + tgw + u * .4; const sz = u * .8;
+          const th = u * .82, hn = String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), tgw = hn ? u * 2.5 : 0, cy = y + u * .5;
+          if (hn) { g.fillStyle = acc; tag(g, x0, cy - th / 2, tgw, th, Math.min(8, th * .14)); g.fill();
+            text(g, hn, x0 + tgw * .42, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .7 }); }
+          let tx = x0 + (tgw ? tgw + u * .4 : 0); const sz = u * .8;
           for (const t of r.times) tx = timeChip(g, t, tx, cy, sz, u, c, acc, false, tb);
           for (const t of r.late) tx = timeChip(g, t + "*", tx, cy, sz, u, c, acc, true, tb);
           if (r.lang) text(g, langS(r.lang), tx + u * .1, cy, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
@@ -549,6 +553,8 @@ const EM = (() => {
       g.save(); g.beginPath(); g.rect(0, 0, bw, H); g.clip();
       if (cfg.tpl === "dikey") card(g, S, S.films[0] || {}, bw, H, true); else if (cfg.tpl === "izgara") izgara(g, S, bw, H); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t, bw, H); } else if (cfg.tpl === "program" || (cfg.tpl === "sosyal" && cfg.vz)) program(g, S, bw, H); else if (cfg.tpl === "sosyal") { if (typeof ESOS !== "undefined") ESOS.draw(g, S, bw, H); } else card(g, S, S.films[0] || {}, bw, H, false);
       g.restore(); g.restore();
+      // v5.8.2: TV kenar payı önizlemede kesik çizgiyle (dosyaya girmez)
+      if (cfg.guides && m) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.scale(k, k); g.setLineDash([bw * .01, bw * .008]); g.lineWidth = Math.max(2, bw * .0018); g.strokeStyle = "rgba(255,255,255,.75)"; g.strokeRect(bw * m, bh * m, bw * (1 - 2 * m), bh * (1 - 2 * m)); g.setLineDash([]); g.restore(); }
       if (cfg.guides && SF) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.scale(k, k); g.setLineDash([bw * .012, bw * .01]); g.lineWidth = Math.max(2, bw * .002); g.strokeStyle = "rgba(255,255,255,.7)";
         for (const y of [st, bh - sb]) { g.beginPath(); g.moveTo(0, y); g.lineTo(bw, y); g.stroke(); } g.setLineDash([]); g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(0, 0, bw, st); g.fillRect(0, bh - sb, bw, sb);
         text(g, "Güvenli alan dışı (uygulama arayüzü)", bw / 2, st / 2, { size: bw * .026, weight: 700, color: "rgba(255,255,255,.85)", align: "center", base: "middle" }); g.restore(); }

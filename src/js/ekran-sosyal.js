@@ -31,15 +31,16 @@ const ESOS = (() => {
   function sched(g, f, x, y, w, rowH, c, acc, maxRows, tb = "cam", dry) {
     const { tag, text, timeChip, allT } = H(), rows = H().rowsOf(f).slice(0, maxRows); let yy = y, mw = 0;
     rows.forEach((r, i) => {
-      const th = rowH * .76, cy = yy + rowH / 2, hall = up(r.short || r.hall); g.font = H().font(900, th * .5);
-      const tgw = Math.max(th * 1.7, g.measureText(hall).width + th * 1.15), all = allT(r); let sz = rowH * .6, u = rowH * .75, tx0 = x + tgw + rowH * .3;
+      const th = rowH * .76, cy = yy + rowH / 2, hall = up(r.short || r.hall || (r.lang ? H().langS(r.lang) : "")); g.font = H().font(900, th * .5);
+      // v5.8.2: salon gizliyse etiket yalnızca dil (yoksa hiç); saatler başa kayar
+      const tgw = hall ? Math.max(th * 1.7, g.measureText(hall).width + th * 1.15) : 0, all = allT(r); let sz = rowH * .6, u = rowH * .75, tx0 = x + (tgw ? tgw + rowH * .3 : 0);
       g.font = H().font(800, sz); const need = all.reduce((a, t) => a + g.measureText(t).width + sz * .68 + u * .3, 0), room = x + w - tx0;
       if (need > room) { const k = Math.max(.7, room / need); sz *= k; u *= k; }
       g.font = H().font(800, sz); const cwOf = t => g.measureText(t).width + sz * .68 + u * .3, lines = [[]]; let lw = 0;
       for (const t of all) { const w1 = cwOf(t); if (lines[lines.length - 1].length && lw + w1 > room) { lines.push([]); lw = 0; } lines[lines.length - 1].push(t); lw += w1; }
-      const rw = tgw + rowH * .3 + Math.max(...lines.map(L => L.reduce((a, t) => a + cwOf(t), 0))); mw = Math.max(mw, rw);
-      if (!dry) { g.globalAlpha = ap(1.1 + i * .35, .45); g.fillStyle = acc; tag(g, x, cy - th / 2, tgw, th, Math.min(8, th * .16)); g.fill();
-        text(g, hall, x + (tgw - th * .3) / 2, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .8 });
+      const rw = (tgw ? tgw + rowH * .3 : 0) + Math.max(...lines.map(L => L.reduce((a, t) => a + cwOf(t), 0))); mw = Math.max(mw, rw);
+      if (!dry) { g.globalAlpha = ap(1.1 + i * .35, .45); if (tgw) { g.fillStyle = acc; tag(g, x, cy - th / 2, tgw, th, Math.min(8, th * .16)); g.fill(); }
+        if (tgw) text(g, hall, x + (tgw - th * .3) / 2, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .8 });
         lines.forEach((L, li) => { let tx = tx0; for (const t of L) tx = timeChip(g, t, tx, cy + li * rowH * .95, sz, u, c, acc, t.endsWith("*"), tb); }); g.globalAlpha = 1; }
       yy += rowH * 1.12 + (lines.length - 1) * rowH * .95; });
     return { h: yy - y, w: mw };

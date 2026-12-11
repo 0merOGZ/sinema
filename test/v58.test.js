@@ -64,3 +64,12 @@ test("v5.8 menü: fiyat biçimi, toplu fiyat, liste bölümleri ve yerleşim", (
   assert.ok(MN.issues(m).some(x => /Su: fiyat yok/.test(x)));
   assert.equal(MN.descOf(m.combos[2], m.items), "1 Mısır + 2 Kola / gazlı içecek");
 });
+
+test("v5.8.2 salon gizleme: saatler dile göre birleşir, gece yarısı sonrası sona", () => {
+  const out = V.mergeHalls([{ hall: "Salon 1", short: "S1", lang: "", times: ["11:00", "16:30", "22:00"], late: ["00:15"] },
+    { hall: "Salon 2", short: "S2", lang: "", times: ["14:45", "12:00", "16:30"], late: [] },
+    { hall: "Salon 3", short: "S3", lang: "TÜRKÇE DUBLAJ", times: ["18:00", "11:00"], late: [] }, { hall: "Salon 4", lang: "Dublaj", times: ["13:00"], late: [] }]);
+  assert.deepEqual(out.map(o => [o.hall, o.lang, o.times, o.late]), [["", "", ["11:00", "12:00", "14:45", "16:30", "22:00"], ["00:15"]], ["", "TÜRKÇE DUBLAJ", ["11:00", "13:00", "18:00"], []]]);
+  assert.deepEqual(V.mergeHalls([{ hall: "S1", times: ["00:30", "23:00"], late: [] }])[0].times, ["23:00", "00:30"]);
+  assert.deepEqual(V.mergeHalls([]), []);
+});

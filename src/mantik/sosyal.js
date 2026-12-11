@@ -108,7 +108,7 @@
   }
   /** v5.6: hikâye güvenli alanı (üst ve alt, oran): uygulama arayüzünün kapattığı şeritler */
   const SAFE = { hikaye: [.12, .17] };
-  const SOC_DEF = () => ({ kind: "haftalik", size: "kare", fmt: "png", brand: true, film: "", title: "", soon: [], ev: { kind: "TİYATRO", title: "", sub: "", place: "", dates: [], note: "", img: null }, bay: { preset: "ramazan", msg: "", sub: "" }, rem: { title: "HATIRLATMA", text: "", film: "" }, tags: "", lay: {}, badges: [], safe: true, evs: [] });
+  const SOC_DEF = () => ({ kind: "haftalik", size: "kare", fmt: "png", brand: true, film: "", title: "", soon: [], ev: { kind: "TİYATRO", title: "", sub: "", place: "", dates: [], note: "", img: null }, bay: { preset: "ramazan", msg: "", sub: "" }, rem: { title: "HATIRLATMA", text: "", film: "" }, tags: "", lay: {}, badges: [], safe: true, evs: [], dur: 12, music: null, cover: true });
   /** eksik alanları tamamlar (eski kayıtlar) */
   function normSoc(s) {
     const d = SOC_DEF(), r = s && typeof s === "object" ? s : {};   // yerinde tamamlanır (arayüz aynı nesneyi tutar)
@@ -117,6 +117,7 @@
     if (!KINDS[r.kind]) r.kind = "haftalik"; if (!SIZES[r.size]) r.size = "kare"; if (!["png", "jpg", "pdf", "mp4"].includes(r.fmt)) r.fmt = "png";
     if (!Array.isArray(r.soon)) r.soon = []; if (!Array.isArray(r.ev.dates)) r.ev.dates = [];
     if (!r.lay || typeof r.lay !== "object") r.lay = {}; if (!Array.isArray(r.badges)) r.badges = []; r.badges = r.badges.filter(k => BADGES[k]); if (!Array.isArray(r.evs)) r.evs = [];
+    if (![12, 15, 30].includes(+r.dur)) r.dur = 12; if (r.music && !r.music.name) r.music = null;
     return r;
   }
   /** "Avatar: Ateş ve Kül" → "#AvatarAteşVeKül" (Türkçe harfler korunur) */
