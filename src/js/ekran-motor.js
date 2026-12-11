@@ -22,7 +22,7 @@ const EM = (() => {
       ["saatyan", "Saatler yanda", { aside: "saat", side: "R", aw: 28, order: ["ad", "fragman"], pct: { ad: 13, fragman: 87 } }],
       ["yalnizafis", "Yalnız afiş", { aside: "afis", side: "L", aw: 42, order: ["ad", "saat"], pct: { ad: 22, saat: 78 } }]] };
   const FONTS = ["Segoe UI", "Bahnschrift", "Arial", "Arial Black", "Calibri", "Tahoma", "Trebuchet MS", "Verdana", "Georgia", "Impact", "Franklin Gothic Medium"];
-  let FONT = '"Segoe UI",Bahnschrift,Arial,sans-serif', DFONT = FONT, DW = 900, DST = "normal", MINF = 1e9, NOWM = null;
+  let FONT = '"Segoe UI",Bahnschrift,Arial,sans-serif', DFONT = FONT, DW = 900, DST = "normal", MINF = 1e9, NOWM = null, LNOTE = "";
   /** v5.6: yazı karakteri seti (Sinema / Modern / Prestij): başlıklar görüntü yazısıyla, bilgi satırları gövde yazısıyla. Set yoksa seçilen tek yazı tipi */
   const setFont = cfg => { const T = (SOS().TYPES || {})[cfg.type];
     if (T && T.d) { DFONT = T.d; DW = T.dw || 800; DST = T.st || "normal"; FONT = T.b || '"Segoe UI",Arial,sans-serif'; return; }
@@ -207,6 +207,9 @@ const EM = (() => {
   function badgeRow(g, f, x, cy, r) { let w = 0; if (f.age) { ageBadge(g, f.age, x + r, cy, r); w = r * 2.1; } for (const k of SOS().cwList(f.cw)) { cwIcon(g, k, x + w + r * .9, cy, r * .9); w += r * 1.95; } return w; }
   const badgeW = (f, r) => (f.age ? r * 2.1 : 0) + nCw(f) * r * 1.95;
   const upper = s => String(s || "").toLocaleUpperCase("tr-TR");
+  /** v5.8: afişte kısa dil etiketi (TÜRKÇE DUBLAJ → DUBLAJ): uzun etiket yazıyı küçültmesin */
+  const langS = s => { const t = String(s || "").toLocaleLowerCase("tr-TR").trim(); if (!t) return ""; const d3 = /3d/.test(t) ? "3D " : "";
+    return /dubla|dub/.test(t) ? d3 + "DUBLAJ" : /altyaz|alt/.test(t) ? d3 + "ALTYAZILI" : /orijinal|orj|original/.test(t) ? d3 + "ORİJİNAL" : /türkçe|turkce|tr/.test(t) ? d3 + "TÜRKÇE" : upper(s); };
   const rowsOf = f => (f.groups || []).filter(r => (r.times || []).length || (r.late || []).length);
   /** satırın bütün saatleri: gündüz + gece (* ile) */
   const allT = r => [...(r.times || []), ...(r.late || []).map(t => t + "*")];
@@ -227,26 +230,27 @@ const EM = (() => {
     const cols = rows.length >= 4 && iw >= 800 ? 2 : 1, nr = Math.ceil(rows.length / cols), cgap = pad * 1.5, colw = (iw - (cols - 1) * cgap) / cols, rh = ih / nr;
     rows.forEach((r, i) => {
       const rx = ix + Math.floor(i / nr) * (colw + cgap), ry = iy + (i % nr) * rh, bh = Math.min(rh * .84, 190), by = ry + (rh - bh) / 2;
-      const lw = Math.min(colw * .36, bh * 3.4), hall = upper(r.short && colw < 500 ? r.short : r.hall), lang = upper(r.lang);
+      const lw = Math.min(colw * .36, bh * 3.4), hall = upper(r.short && colw < 500 ? r.short : r.hall), lang = langS(r.lang);
       g.fillStyle = acc; tag(g, rx, by, lw, bh, Math.min(10, bh * .12)); g.fill();
       const tw0 = lw - bh * .32 - bh * .22;
       if (lang && bh >= 44) { text(g, hall, rx + bh * .2, by + bh * .47, { size: bh * .38, weight: 900, color: c.ink, maxW: tw0 }); text(g, lang, rx + bh * .2, by + bh * .82, { size: bh * .22, weight: 800, color: "rgba(255,255,255,.88)", maxW: tw0 }); }
       else text(g, lang ? `${hall} · ${lang}` : hall, rx + bh * .2, by + bh / 2, { size: bh * .4, weight: 900, color: c.ink, base: "middle", maxW: tw0 });
-      // saatler: tek satıra sığmazsa iki satır; yine sığmazsa küçülür
-      const tx = rx + lw + Math.max(10, bh * .25), tw = rx + colw - tx, T = allT(r);
-      const lay1 = sz => { g.font = `800 ${sz}px ${FONT}`; const gp = sz * .55; return T.reduce((a, t) => a + g.measureText(t).width, 0) + gp * (T.length - 1); };
-      let sz = Math.min(bh * .62, 120), lines = [T];
-      if (lay1(sz) > tw && T.length > 2 && bh >= 70) { const h2 = Math.ceil(T.length / 2); lines = [T.slice(0, h2), T.slice(h2)]; sz = Math.min(bh * .4, 90); }
-      const widest = () => Math.max(...lines.map(L => { g.font = `800 ${sz}px ${FONT}`; return L.reduce((a, t) => a + g.measureText(t).width, 0) + sz * .55 * (L.length - 1); }));
-      while (sz > 8 && widest() > tw) sz *= .95;
-      g.font = `800 ${sz}px ${FONT}`; g.textAlign = "left"; g.textBaseline = "middle"; track(sz);
-      lines.forEach((L, li) => { let cx = tx; const cy = lines.length === 1 ? by + bh / 2 : by + bh * (li === 0 ? .27 : .75);
-        L.forEach(t => { const w = g.measureText(t).width, nx = nt && nt.t === t;
-          if (nx) { const ph = sz * 1.2, px = sz * .3; g.fillStyle = acc; rrect(g, cx - px, cy - ph / 2, w + 2 * px, ph, ph * .22); g.fill(); g.fillStyle = c.ink;
-            const st = soonTxt(nt.v); if (st && by + bh / 2 - ph / 2 - sz * .42 > ry) { g.save(); text(g, st, cx + w / 2, cy - ph / 2 - sz * .08, { size: sz * .34, weight: 800, color: acc, align: "center", base: "bottom" }); g.restore(); g.font = `800 ${sz}px ${FONT}`; g.textAlign = "left"; g.textBaseline = "middle"; } }
-          else g.fillStyle = t.endsWith("*") ? acc : c.fg;
-          g.globalAlpha = isPast(t) ? .35 : 1; g.fillText(t, cx, cy); g.globalAlpha = 1; cx += w + sz * .55 + (nx ? sz * .3 : 0); }); });
+      // v5.8: saatler eşit aralıklı ızgarada; 1–3 satırdan en büyük yazıyı veren seçilir (az saatte büyür)
+      const tx = rx + lw + Math.max(10, bh * .25), tw = rx + colw - tx, T = allT(r), n = T.length;
+      g.font = `800 100px ${FONT}`; const uw = Math.max(...T.map(t => g.measureText(t).width)) / 100;
+      let best = null;
+      for (let k = 1; k <= Math.min(3, n); k++) { if (k > 1 && bh < 60) break; const cols = Math.ceil(n / k), sz = Math.min(tw / cols * .84 / uw, bh * (k === 1 ? .6 : k === 2 ? .4 : .28), 150);
+        if (!best || sz > best.sz * 1.06) best = { k, cols, sz }; }
+      const { k: nk, cols: nc } = best, sz = best.sz, cw2 = Math.min(tw / nc, uw * sz * 2.1), gx = tx + (tw - cw2 * nc) / 2;
+      g.font = `800 ${sz}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; track(sz);
+      T.forEach((t, i) => { const row = Math.floor(i / nc), col = i % nc, cx = gx + cw2 * (col + .5), cy = by + bh * (row + .5) / nk, w = g.measureText(t).width, nx = nt && nt.t === t;
+        if (nx) { const ph = sz * 1.2, px = sz * .3; g.fillStyle = acc; rrect(g, cx - w / 2 - px, cy - ph / 2, w + 2 * px, ph, ph * .22); g.fill(); g.fillStyle = c.ink;
+          const st = soonTxt(nt.v); if (st && cy - ph / 2 - sz * .42 > ry) { g.save(); text(g, st, cx, cy - ph / 2 - sz * .08, { size: sz * .34, weight: 800, color: acc, align: "center", base: "bottom" }); g.restore(); g.font = `800 ${sz}px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle"; } }
+        else g.fillStyle = t.endsWith("*") ? acc : c.fg;
+        g.globalAlpha = isPast(t) ? .35 : 1; g.fillText(t, cx, cy); g.globalAlpha = 1; });
+      g.textAlign = "left";
     });
+    if (LNOTE && rows.some(r => (r.late || []).length)) text(g, LNOTE, x + w - pad, y + h - 2, { size: Math.max(9, pad * .8), weight: 600, color: c.mute, align: "right", base: "bottom", maxW: w * .6 });
   }
   /** dar sütun: salon (etiket), dil, alt alta saatler; saat çoğaldıkça küçülür, sığmazsa iki sütun */
   function sideSched(g, f, x, y, w, h, c, acc) {
@@ -255,7 +259,7 @@ const EM = (() => {
     // salon ve dil tam satır; saatler tek sütun, sığmazsa ikişerli (soldan sağa, yukarıdan aşağı okunur)
     // v5.6: satır ağırlıkları — salon etiketi 1.25, dil .8, saat 1 (etiket incelip okunmaz hâle gelmez)
     const WT = { h: 1.25, l: .8, t: 1 }, nt = nextOf(f);
-    const build = two => { const L = []; for (const r of rows) { const T = allT(r); L.push({ t: [upper(r.short || r.hall)], k: "h" }); if (r.lang) L.push({ t: [upper(r.lang)], k: "l" });
+    const build = two => { const L = []; for (const r of rows) { const T = allT(r); L.push({ t: [upper(r.short || r.hall)], k: "h" }); if (r.lang) L.push({ t: [langS(r.lang)], k: "l" });
       for (let i = 0; i < T.length; i += two ? 2 : 1) L.push({ t: T.slice(i, i + (two ? 2 : 1)), k: "t" }); } return L; };
     const unit = L => ih / L.reduce((a, e) => a + WT[e.k], 0);
     let L = build(false), lh = unit(L); if (lh < iw * .28 && rows.some(r => allT(r).length > 1)) { L = build(true); lh = unit(L); }
@@ -270,7 +274,7 @@ const EM = (() => {
       else e.t.forEach((t, j) => one(t, x + pad + iw * (j ? .75 : .25), cy, iw * .48)); });
   }
   /** tek satırlık kısa saat yazısı (bant içinde): "S4 11:00 14:30 · S2 20:00" */
-  const shortTimes = f => rowsOf(f).map(r => `${r.short || r.hall}${r.lang ? " " + upper(r.lang).slice(0, 3) : ""}  ${allT(r).filter(t => !isPast(t)).join("  ")}`).join("   ·   ");
+  const shortTimes = f => rowsOf(f).map(r => `${r.short || r.hall}${r.lang ? " " + langS(r.lang).replace("ALTYAZILI", "ALT").replace("DUBLAJ", "DUB").replace("TÜRKÇE", "TR").replace("ORİJİNAL", "ORJ") : ""}  ${allT(r).filter(t => !isPast(t)).join("  ")}`).join("   ·   ");
   function placeholder(g, x, y, w, h, c, label) { g.fillStyle = c.band; g.fillRect(x, y, w, h); text(g, label, x + w / 2, y + h / 2, { size: Math.min(w, h) * .08, weight: 600, color: c.mute, align: "center", base: "middle", maxW: w * .9 }); }
 
   /* ---------- kart düzeni ---------- */
@@ -457,7 +461,7 @@ const EM = (() => {
     if (!Fs.length) { text(g, P.empty || "Programda seans yok", W / 2, top + bh / 2, { size: H * .05, weight: 700, color: c.mute, align: "center", base: "middle" }); foot(); return; }
     // genişlik ihtiyacı (birim yazı boyu 1 için)
     g.font = `800 100px ${FONT}`; const tw = t => g.measureText(t).width / 100, per = tb === "duz" ? .5 : .86;
-    const needW = f => Math.max(...f.groups.map(r => 2.9 + [...r.times, ...r.late.map(t => t + "*")].reduce((a, t) => a + tw(t) * .8 + per, 0) + (r.lang ? tw(r.lang) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
+    const needW = f => Math.max(...f.groups.map(r => 2.9 + [...r.times, ...r.late.map(t => t + "*")].reduce((a, t) => a + tw(t) * .8 + per, 0) + (r.lang ? tw(langS(r.lang)) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
     const units = f => 1.12 + (f.meta ? .62 : 0) + f.groups.length * 1.08 + (kart ? .9 : .5);
     let best = null;
     const story = soc && (S.cfg.soc || {}).size === "hikaye", thumbs = soc && SOS().layOf && SOS().layOf(S.cfg.soc, (S.cfg.soc || {}).kind) === "afisli" ? S.films : null;
@@ -493,7 +497,7 @@ const EM = (() => {
           let tx = x0 + tgw + u * .4; const sz = u * .8;
           for (const t of r.times) tx = timeChip(g, t, tx, cy, sz, u, c, acc, false, tb);
           for (const t of r.late) tx = timeChip(g, t + "*", tx, cy, sz, u, c, acc, true, tb);
-          if (r.lang) text(g, String(r.lang).toLocaleUpperCase("tr-TR"), tx + u * .1, cy, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
+          if (r.lang) text(g, langS(r.lang), tx + u * .1, cy, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
           y += u * 1.08;
         }
         y += kart ? u * .65 : u * .5; g.globalAlpha = 1;
@@ -534,7 +538,7 @@ const EM = (() => {
     S.seek = async frac => { await Promise.all(S.films.filter(f => f.vid).map(f => new Promise(r => { f.vid.pause(); const to = (f.vid.duration || 10) * frac; if (Math.abs(f.vid.currentTime - to) < .05) return r(); f.vid.onseeked = () => r(); f.vid.currentTime = to; setTimeout(r, 4000); }))); };
     S.stop = () => { S.films.forEach(f => { if (f.vid) { f.vid.pause(); f.vid.removeAttribute("src"); f.vid.load(); f.vid.remove(); } }); };
     S.draw = t => {
-      setFont(cfg); MINF = 1e9; S.hits = []; ICONS = S.icons || {}; NOWM = cfg.live ? (() => { const d = new Date(); let v = d.getHours() * 60 + d.getMinutes(); if (v < 300) v += 1440; return v; })() : null;
+      setFont(cfg); MINF = 1e9; S.hits = []; ICONS = S.icons || {}; LNOTE = cfg.lateNote || ""; NOWM = cfg.live ? (() => { const d = new Date(); let v = d.getHours() * 60 + d.getMinutes(); if (v < 300) v += 1440; return v; })() : null;
       const g = S.work.getContext("2d"), bw = d.bw, bh = d.bh, c = C(cfg); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); const k = S.work.width / bw; g.scale(k, k);
       paintBg(g, cfg, bw, bh);
       const m = clamp(+cfg.safe || 0, 0, 10) / 100; if (m) { g.translate(bw * m, bh * m); g.scale(1 - 2 * m, 1 - 2 * m); }
@@ -577,6 +581,6 @@ const EM = (() => {
     return ["monospace", "serif"].some(fb => { c.font = `72px ${fb}`; const a = c.measureText(s).width; c.font = `72px "${name}",${fb}`; return c.measureText(s).width !== a; });
   }
   /** v5.5: sosyal medya şablonları (ekran-sosyal.js) için ortak çizim araçları */
-  const H = { text, wrap, rrect, tag, ageBadge, badgeRow, badgeW, cwIcon, drawFit, upper, clamp, C, A, inset, stars, timeChip, nCw, font: (w, s, disp) => `${disp ? DW : w} ${s}px ${disp ? DFONT : FONT}`, setF, track, rgba, blurBg, floatImg, srcRect, allT, rowsOf, paintBg };
+  const H = { langS, text, wrap, rrect, tag, ageBadge, badgeRow, badgeW, cwIcon, drawFit, upper, clamp, C, A, inset, stars, timeChip, nCw, font: (w, s, disp) => `${disp ? DW : w} ${s}px ${disp ? DFONT : FONT}`, setF, track, rgba, blurBg, floatImg, srcRect, allT, rowsOf, paintBg };
   return { H, THEME: theme, dims, base, scene, detectBars, rects, ratioName, fontOK, BLOCKS, LAY_DEF, PRESETS, FONTS, GRID, COMPS };
 })();

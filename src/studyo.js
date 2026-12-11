@@ -2,8 +2,8 @@
 // Afiş ve fragmanlar Data'nın dışında, uygulama klasöründeki Medya\ klasöründe durur: yedeğe ve güncellemeye girmez.
 const path = require("path"), fs = require("fs");
 const DOCX = require("./docx.js");
-const MEDIA_EXT = { poster: ["png", "jpg", "jpeg", "webp"], trailer: ["mp4", "webm", "m4v", "mov"], logo: ["png", "jpg", "jpeg", "webp"], icon: ["png", "svg", "webp", "jpg", "jpeg"] };
-const KIND_NAME = { poster: "afis", trailer: "fragman", logo: "logo", icon: "simge" };
+const MEDIA_EXT = { urun: ["png", "jpg", "jpeg", "webp"], poster: ["png", "jpg", "jpeg", "webp"], trailer: ["mp4", "webm", "m4v", "mov"], logo: ["png", "jpg", "jpeg", "webp"], icon: ["png", "svg", "webp", "jpg", "jpeg"] };
+const KIND_NAME = { urun: "urun", poster: "afis", trailer: "fragman", logo: "logo", icon: "simge" };
 const MIME = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml" };
 const safeName = s => String(s || "").replace(/[\\/:*?"<>|]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "dosya";
 
@@ -40,7 +40,7 @@ function register(ctx) {
   /* ---------- medya ---------- */
   ipcMain.handle("mediaChoose", async (_e, kind, id) => {
     const ext = MEDIA_EXT[kind]; if (!ext) return null;
-    const r = await dialog.showOpenDialog(getWin(), { title: kind === "trailer" ? "Fragman videosu seçin (MP4)" : kind === "logo" ? "Ekran logosu seçin (PNG, şeffaf zeminli önerilir)" : kind === "icon" ? "Simge görseli seçin (PNG / SVG, saydam zeminli)" : "Afiş görseli seçin (PNG / JPG / WEBP)", filters: [{ name: kind === "trailer" ? "Video" : "Görsel", extensions: ext }], properties: ["openFile"] });
+    const r = await dialog.showOpenDialog(getWin(), { title: kind === "trailer" ? "Fragman videosu seçin (MP4)" : kind === "logo" ? "Ekran logosu seçin (PNG, şeffaf zeminli önerilir)" : kind === "icon" ? "Simge görseli seçin (PNG / SVG, saydam zeminli)" : kind === "urun" ? "Ürün / menü görseli seçin (PNG saydam zeminli önerilir, JPG de olur)" : "Afiş görseli seçin (PNG / JPG / WEBP)", filters: [{ name: kind === "trailer" ? "Video" : "Görsel", extensions: ext }], properties: ["openFile"] });
     if (r.canceled || !r.filePaths[0]) return null;
     try {
       fs.mkdirSync(MEDYA, { recursive: true });
@@ -74,12 +74,13 @@ function register(ctx) {
     await w.webContents.executeJavaScript(`(async () => { const imgs = [...document.images].map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }));
       await Promise.race([Promise.all([document.fonts.ready, ...imgs]), new Promise(r => setTimeout(r, 4000))]); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return 1; })()`);
   }
-  ipcMain.handle("signPdf", async (_e, html, label, dir) => {
+  ipcMain.handle("signPdf", async (_e, html, label, dir, sub, quiet) => {
     const w = new BrowserWindow({ show: false, width: 1200, height: 1600, webPreferences: SAFE_WEB });
     try { await loadHtml(w, html);
       const b = await w.webContents.printToPDF({ preferCSSPageSize: true, printBackground: true, margins: { marginType: "none" } });
-      const d = dir && fs.existsSync(dir) ? dir : desk(); let f = path.join(d, `${safeName(label)}.pdf`); for (let i = 2; fs.existsSync(f); i++) f = path.join(d, `${safeName(label)} (${i}).pdf`);
-      fs.writeFileSync(f, b); if (!process.env.MSB_TEST) shell.showItemInFolder(f); return { ok: true, file: f };
+      let d = dir && fs.existsSync(dir) ? dir : desk(); if (sub) { d = path.join(d, safeName(sub)); fs.mkdirSync(d, { recursive: true }); }      // v5.8: toplu üretim alt klasörü
+      let f = path.join(d, `${safeName(label)}.pdf`); for (let i = 2; fs.existsSync(f); i++) f = path.join(d, `${safeName(label)} (${i}).pdf`);
+      fs.writeFileSync(f, b); if (!quiet && !process.env.MSB_TEST) shell.showItemInFolder(f); return { ok: true, file: f };
     } catch (e) { logErr("tabela pdf", e && e.stack); return { ok: false, err: String(e.message || e).slice(0, 200) }; } finally { if (!w.isDestroyed()) w.close(); }
   });
   /** html'yi wPx × hPx görsele çevirir (ekran dışı çizim; pencere ekrandan büyük olabilir) */

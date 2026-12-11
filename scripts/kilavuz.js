@@ -269,6 +269,15 @@ app.whenReady().then(async () => {
   await step("kisayol_karti", `(async () => { showKeys(); await new Promise(r => setTimeout(r, 300)); })()`, { el: "#mg_box", pad: 2 });
   await js(`closeModal()`);
   await js(`VZT = "program"; SHR().on = false; saveST();`);
+  /* ---------- v5.8: Excel'den yapıştırılan vizyon (uydurma), menü panosu ---------- */
+  await step("vizyon_excel", `(async () => { go("vizyon"); vzNewDlg(); const w = () => new Promise(r => setTimeout(r, 200)); document.getElementById("vn_next").click(); await w(); document.getElementById("vn_next").click(); await w();
+    const H = ["SALON", "KAPASİTE", "FİLM", "SÜRE", "HAFTA", "DİL", "SEANSLAR", "", "", "", "CUM/CTESİ"].join("\\t"), R = (h, f, d, k, l, t, g) => [h, "120", f, d, k, l, ...t, ...Array(4 - t.length).fill(""), g].join("\\t");
+    document.getElementById("vw_in").value = [H, R("S1/3D", "YILDIZ YOLCULARI", "128 DK", "1.HAFTA", "ALTYAZILI", ["11:15", "14:00", "18:45", "21:30"], "23:59"), R("S2", "KÜÇÜK KAŞİF", "92 DK", "2.HAFTA", "TÜRKÇE", ["11:00", "13:00", "15:00"], ""), R("S2", "GECE TRENİ", "106 DK", "1.HAFTA", "ALTYAZILI", ["17:30", "20:00"], "22:30")].join("\\n");
+    document.getElementById("vw_go").click(); await w(); })()`, { el: "#mg_box", pad: 2 });
+  await js(`closeModal()`);
+  await step("menu_pano", `(async () => { const m = MNU(), s = MANTIK.menu.starter(); m.items = s.items; m.combos = s.combos; const P = [[90, 110, 130], [40], [15], [35], [80, 105], [55], [30]];
+    m.items.forEach((x, i) => x.sizes.forEach((z, j) => z.p = P[i][j])); [200, 230, 280, 400, 220].forEach((p, i) => m.combos[i].price = p); m.title = "MENÜLER"; m.drink.note = "Menülerde içecek: kola ya da dolaptan dilediğiniz içecek";
+    Object.assign(m.out, { kind: "pano", size: "tv", theme: "kirmizi", badge: "yildiz", sel: [] }); saveST(); go("menu"); await new Promise(r => setTimeout(r, 900)); document.getElementById("mn_cv").scrollIntoView({ block: "center" }); })()`, { el: "#mn_cv", pad: 4 });
   await js(`EST().tpl = "dikey"; EST().theme = ""; saveST();`);
   await step("ayar_pcyedek", `(async () => { await window.db.backupNow(); go("ayar"); ATAB = "yedek"; drawSet(); await new Promise(r => setTimeout(r, 600)); document.getElementById("pc_on").closest(".sbox").scrollIntoView(); })()`, { el: ".sbox:has(#pc_on)", pad: 6 });
   await step("ayar_envanter", `document.querySelector("table.inv").closest(".sbox").scrollIntoView()`, { el: ".sbox:has(table.inv)", pad: 6 });

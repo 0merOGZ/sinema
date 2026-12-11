@@ -218,7 +218,7 @@ const ageWarnText = f => { const g = ageInfo(f && f.age); if (!g.n) return ""; r
 /* ---------- ayar dönüşümleri ---------- */
 /* v4.3: satış kuralları, modüller, fişte görünecekler (şablon dosyalarında olmayabilir; kodda varsayılan) */
 const SALE_DEF = { closeAfter: 15, allowLate: true, ageConfirm: true, ageMin: 13, ageEvery: 6, pay: true, defaultPay: "nakit", advanceDays: 6 };
-const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true, geri: true, tabela: true, ekran: true };
+const MODULE_DEF = { davetiye: true, gorev: true, anons: true, bugun: true, pay: true, advance: true, exchange: true, board: true, geri: true, tabela: true, ekran: true, menu: true };
 /* v5: ekran içerikleri (video stüdyosu) varsayılanları */
 const STUDIO_DEF = { tpl: "dikey", res: "1080", fmt: "mp4", dur: 30, audio: false, rot: false, films: [], grid: 6, posterFit: "sigdir", trailerFit: "doldur", src: "local", ext: null, times: {}, outDir: "", accent: "#c8102e", look: "koyu", slide: 8,
   rows: {}, cell: "fragman", empty: "ortala", ratio: "169", cw: 0, ch: 0, vdir: "yatay", safe: 0, font: "Segoe UI", titleK: 100, adv: false, lay: null, layP: null, brand: null,
@@ -228,7 +228,8 @@ const MODULES = [["bugun", "Bugün ekranı", "Günün özeti ve uyarılar"], ["d
   ["anons", "Anons", "Seans anonsu sekmesi"], ["pay", "Ödeme tipi", "Satışta nakit / kart / havale seçimi ve kapanış fişinde ayrımı"], ["advance", "İleri tarihli satış", "Yarının ve sonraki günlerin seanslarına bilet"],
   ["exchange", "Bilet değiştirme", "Satış Kayıt'ta seans / koltuk değişimi"], ["board", "Seans panosu", "İkinci ekranda bugünün seansları"],
   ["geri", "Şikayet & tavsiye", "Müşteri şikayet / tavsiye kayıtları; Bugün ekranında ve raporlarda"], ["tabela", "Tabela stüdyosu", "Uyarı / bilgilendirme tabelası (PDF, PNG, Word)"],
-  ["ekran", "Ekran içerikleri", "Televizyon ve monitörler için video / afiş üretimi (zayıf bilgisayarda kapatılabilir)"]];
+  ["ekran", "Ekran içerikleri", "Televizyon ve monitörler için video / afiş üretimi (zayıf bilgisayarda kapatılabilir)"],
+  ["menu", "Menü stüdyosu", "Büfe fiyat listesi, TV menü panosu ve video (PNG, JPG, PDF, MP4)"]];
 const mod = k => !(ST().modules && ST().modules[k] === false);
 function defaultSettings() {
   return {

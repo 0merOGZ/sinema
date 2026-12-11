@@ -1,5 +1,16 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.8", t: "Excel'den vizyon, taslak afiş ve Menü", items: [
+    "Vizyon → Yeni program adım adım: tarih (7 gün ya da tek gün, gece seansı günleri), geçen haftadan devam eden filmler ve saatleri, Excel'den yapıştır, salon ve saatler, yeni filmlerin bilgileri, kaydet",
+    "Dağıtımcının Excel tablosu sütun silmeden yapıştırılır: kapasite atlanır, HAFTA ve DİL ayrı okunur (\"1.HAFTA ALTYAZILI\" film adına karışmaz), S1/3D salonu ve CUM/CTESİ gece seansı tanınır",
+    "Aynı filmin farklı yazılışları (\"2 Aile Arasında\" / \"AİLE ARASINDA 2\") tek film sayılır; yaş, süre, afiş ve fragman haftadan haftaya korunur. Katalogdaki çift kayıtlar Gözden geçir ile birleştirilir",
+    "Taslak program satışı etkilemez; Taslak kaydet ve afiş yap, Sonraki haftaya kopyala, hazır olunca Satışa aktar. Dosya (DCP) işaretleri yalnızca hatırlatmadır, satışı ve afişi engellemez",
+    "Ekran → Filmler → Saatler: afiş ve ekran saatlerini hangi programdan (bugünün satışı ya da bir vizyon / taslak) ve hangi günden alacağı seçilir; gece seansı yıldız ve \"yalnızca Cuma, Cumartesi\" notuyla",
+    "Afişte dil kısa yazılır (DUBLAJ · ALTYAZILI · TÜRKÇE); saatler bloğa eşit ızgarayla yerleşir ve sığdığı kadar büyür",
+    "Ekran'da iki haftadır gösterimde olmayan ve gelecek programda bulunmayan filmler Eski filmler altında toplanır; medyası tek tek ya da topluca silinebilir",
+    "Yeni Menü stüdyosu (Diğer → Menü): ürünler ve boy fiyatları, menüler, içecek notu, ürün görselleri, tema ve fiyat rozeti; menü panosu, büyük + küçük, tek menü ve fiyat listesi",
+    "Menü çıktıları: TV 1920×1080 / 1280×720, dikey 1080×1920, A4 dikey / yatay; PNG, JPG, PDF ya da hafif hareketli MP4 (30 sn – 3 dk). Toplu fiyat değiştir ve Hepsini üret ile bütün menü dosyaları tarihli klasöre yeniden üretilir",
+  ] },
   { v: "v5.7", t: "Gişe ve Bugün kolaylıkları", items: [
     "Bugün → Salonlar şimdi: oynayan seansın evresi (reklam, oynuyor, mola, jenerik, temizlik) ve kalan dakika; bitiş ve salonun hazır olacağı saat",
     "Doluluk gişe ve harici diye ayrılır: satış ekranında, Bugün'de ve günlük kapanış raporunda \"20 gişe + 28 harici\"",

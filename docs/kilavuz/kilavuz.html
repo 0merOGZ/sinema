@@ -655,7 +655,7 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
     <li><b>Salon boşalma saati</b> = seans + reklam + film + mola − jenerik. Sıradaki seansa kalan süre yeşil; en az temizlik süresinden kısaysa turuncu; eksiye düşerse <b>çakışma</b>. Süreler: <b>Süreleri değiştir</b> (reklam, mola, ortalama jenerik, en az temizlik); temizlik uyarısı kapatılabilir.</li>
   </ul>
   <div class="two-r" style="grid-template-columns:1fr 68mm;gap:4mm;margin-top:2mm"><img class="shot" src="img/vizyon_yeni.png" alt="" style="margin-top:0">
-    <div style="font-size:9.2pt"><b>Yeni hafta sihirbazı:</b> 1 Tarih (7 gün, tek gün, özel aralık; filmler hangi programdan) · 2 Filmler (gelmeyecekleri çıkarın, yenileri ekleyin; hafta +1) · 3 Salon &amp; saatler (önceki programın saatleri istenirse gelir) · 4 Kontrol: taslak kaydet ya da satışa aktar.</div></div>
+    <div style="font-size:9.2pt"><b>Yeni hafta sihirbazı:</b> 1 Tarih (7 gün, tek gün, özel aralık; geçen hafta hangi program) · 2 Devam eden filmler (tıklayın; salon ve saatler gelir, hafta +1) · 3 Excel'den yapıştır · 4 Salon &amp; saatler · 5 Yeni filmlerin bilgileri · 6 Taslak kaydet, taslaktan afiş yap ya da satışa aktar.</div></div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>
 
@@ -745,6 +745,24 @@ pre.tree{font-family:Consolas,"Courier New",monospace;font-size:9pt;background:#
       <li><b>Paylaşım programı → Bu haftanın hepsini üret:</b> bekleyen maddeler sırayla görsel ve paylaşım metni olarak Ekran'ın çıktı klasöründe <code>Paylasim_&lt;hafta&gt;</code> klasörüne kaydedilir. Afişi ya da içeriği eksik olanlar atlanıp nedeniyle listelenir; MP4 seçiliyse toplu üretimde PNG yapılır.</li>
       <li><b>Rapor:</b> günlere göre ciroda en yüksek gün vurgulu, hafta sonu ve halk günü ayrı tonda, çubuk üstünde kısa tutar (₺14,2B).</li>
       <li><b>Seans panosu:</b> logo Ekran'daki "logoyu beyaza çevir" ayarına uyar, filmde küçük afiş, renkler Ekran tonundan.</li></ul></div>
+  </div>
+  <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
+</div>
+
+<div class="page sec" id="v58">
+  <div class="ph"><span class="no"></span><h2>Excel'den vizyon, taslak afiş ve Menü</h2></div>
+  <p class="lead">Gelecek haftanın programı satışı etkilemeden hazırlanır, afişi yapılır; büfe için fiyat menüsü panosu, listesi ve videosu üretilir. <span class="new">v5.8</span></p>
+  <div class="two" style="font-size:9.2pt">
+    <div><img class="shot" src="img/vizyon_excel.png" alt="" style="margin-top:0"><ul>
+      <li><b>Vizyon → Yeni program:</b> 1 Tarih (7 gün ya da tek gün, gece seansı günleri) · 2 geçen haftadan devam eden filmleri işaretleyip saatlerini düzeltin · 3 dağıtımcının Excel tablosunu başlıklarıyla yapıştırın · 4 salon ve saatler · 5 yeni filmlerin süre, yaş, afiş ve fragmanı · 6 kaydet.</li>
+      <li><b>Excel:</b> sütun silmeye gerek yok; kapasite atlanır, HAFTA ve DİL ayrı okunur ("1.HAFTA ALTYAZILI" film adına karışmaz), CUM/CTESİ gece seansı olur.</li>
+      <li><b>Aynı film:</b> "2 Aile Arasında" ile "AİLE ARASINDA 2" aynı film sayılır; yaşı, süresi, afişi ve fragmanı korunur. Katalogdaki çift kayıtlar <b>Gözden geçir</b> ile birleşir.</li>
+      <li><b>Taslak:</b> satışı etkilemez. <b>Taslak kaydet ve afiş yap</b> ya da Ekran → Filmler → <b>Saatler</b> seçimi afişin saatlerini bu programdan alır. <b>Sonraki haftaya kopyala</b> programı yeni taslağa taşır; hazır olunca <b>Satışa aktar</b>. Dosya (DCP) işaretleri yalnızca hatırlatmadır.</li></ul></div>
+    <div><img class="shot" src="img/menu_pano.png" alt="" style="margin-top:0"><ul>
+      <li><b>Diğer → Menü:</b> 1 ürünler ve boy fiyatları · 2 menüler (içerik ve fiyat) · 3 başlık, içecek notu, ürün görselleri (PNG/JPG) · 4 tema ve fiyat rozeti · 5 çıktı.</li>
+      <li><b>Çıktılar:</b> menü panosu, büyük + küçük (bir ekranda iki menü), tek menü ya da fiyat listesi; TV 1920×1080 / 1280×720, dikey 1080×1920, A4 dikey / yatay. PNG, JPG, PDF ya da hafif hareketli MP4 (30 sn – 3 dk).</li>
+      <li><b>Fiyat değişince:</b> <b>Toplu fiyat değiştir</b> (% ya da TL, yuvarlama) ve <b>Hepsini üret</b>: fiyat listesi, TV panosu ve her menünün görseli tarihli klasöre yeniden üretilir.</li>
+      <li><b>Afiş:</b> dil kısa yazılır (DUBLAJ · ALTYAZILI · TÜRKÇE), saatler bloğa eşit ızgarayla yerleşip büyür. Ekran'da iki haftadır gösterimde olmayan filmler <b>Eski filmler</b> altında toplanır, medyası silinebilir.</li></ul></div>
   </div>
   <div class="pf"><span>Sinema Bilet v{{SURUM}} · Kullanım Kılavuzu</span><span class="pn"></span></div>
 </div>

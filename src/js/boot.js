@@ -1,8 +1,8 @@
 /* ===== Sekmeler ve başlangıç ===== */
 /* Satış, Satış Kayıt, Davetiye, Kullan, Dav. Kayıt, Bugün, Vizyon, Ayarlar ve Hakkında her zaman üst menüde; bunlar sığmazsa "Diğer"e girer */
-const MORE_TABS = ["gorev", "anons", "rapor", "geri", "tabela", "ekran"];
+const MORE_TABS = ["gorev", "anons", "rapor", "geri", "tabela", "ekran", "menu"];
 /** modüller: kapatılan bölümlerin sekmeleri gizlenir (Ayarlar → Görünüm ve modüller) */
-const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun", geri: "geri", tabela: "tabela", ekran: "ekran" };
+const TAB_MOD = { dolustur: "davetiye", dkullan: "davetiye", dkayit: "davetiye", gorev: "gorev", anons: "anons", bugun: "bugun", geri: "geri", tabela: "tabela", ekran: "ekran", menu: "menu" };
 function applyModules() {
   $$("nav button[data-tab]").forEach(b => { const m = TAB_MOD[b.dataset.tab]; b.style.display = m && !mod(m) ? "none" : ""; });
   const dv = !mod("davetiye"), seps = $$("nav > .sep"); if (seps[1]) seps[1].style.display = dv ? "none" : "";
@@ -15,7 +15,7 @@ function go(tab) {
   const sec = MORE_TABS.includes(tab), lb = sec && $(`nav button[data-tab="${tab}"]`);
   $("#moreBtn").classList.toggle("on", !!sec); $("#moreLbl").textContent = lb ? lb.textContent.trim() : "Diğer"; closeMore();
   if (tab === "satis") drawAll(); if (tab === "skayit") drawRec(); if (tab === "dkayit") drawInv(); if (tab === "rapor") drawRapor(); if (tab === "ayar") drawSet();
-  if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons(); if (tab === "bugun") { drawBugun(); refreshHealth(); } if (tab === "geri") drawGeri(); if (tab === "tabela") drawTabela(); if (tab === "ekran") drawEkran(); if (tab === "vizyon") drawVz();
+  if (tab === "gorev") drawGorev(); if (tab === "anons") drawAnons(); if (tab === "bugun") { drawBugun(); refreshHealth(); } if (tab === "geri") drawGeri(); if (tab === "tabela") drawTabela(); if (tab === "ekran") drawEkran(); if (tab === "menu") drawMenu(); if (tab === "vizyon") drawVz();
   if (tab === "dolustur") { drawPM(); drawLimits(); drawKvkkNote(); } if (tab === "dkullan") { drawPM(); setTimeout(() => $("#u_code").focus(), 50); }
 }
 $$("nav button[data-tab]").forEach(b => b.onclick = () => go(b.dataset.tab));

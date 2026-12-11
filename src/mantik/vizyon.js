@@ -5,24 +5,116 @@
   if (node) module.exports = m; else { root.MANTIK = root.MANTIK || {}; root.MANTIK.vizyon = m; }
 })(typeof globalThis !== "undefined" ? globalThis : this, function (TT) {
   const { normT } = TT;
-  /** [{hall, name, dur, lang, times[]}] — salon bulunamazsa hall = {missing: no} */
+  const low = s => String(s ?? "").toLocaleLowerCase("tr-TR");
+  /* ---------- v5.8: film kimliği — "2 Aile Arasında", "Aile Arasında 2", "2 AİLE ARASINDA" aynı film ---------- */
+  const ROMAN = { ii: "2", iii: "3", iv: "4", v: "5", vi: "6" };
+  /** karşılaştırma anahtarı: küçük harf, Türkçe harfler sade (ç→c, ı→i…), noktalama yok, kelimeler sıralı */
+  function filmKey(n) {
+    const s = low(n).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ı/g, "i").replace(/&/g, " ve ").replace(/[^a-z0-9]+/g, " ").trim();
+    return s ? s.split(" ").map(w => ROMAN[w] || w).sort().join(" ") : "";
+  }
+  /** iki adın benzerliği 0–1 (harf ikilileri, Dice) */
+  function filmSim(a, b) {
+    const x = filmKey(a).replace(/ /g, ""), y = filmKey(b).replace(/ /g, ""); if (!x || !y) return 0; if (x === y) return 1;
+    const bg = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const k = s.slice(i, i + 2); m.set(k, (m.get(k) || 0) + 1); } return m; };
+    const A = bg(x), B = bg(y); let n = 0; for (const [k, v] of A) n += Math.min(v, B.get(k) || 0);
+    return (2 * n) / Math.max(1, x.length - 1 + y.length - 1);
+  }
+  /** katalogda eşleşme: { f, exact } ya da benzer aday { f, score } ya da null */
+  function matchFilm(name, films, min = .8) {
+    const k = filmKey(name); if (!k) return null;
+    const ex = (films || []).find(f => filmKey(f.name) === k); if (ex) return { f: ex, exact: true, score: 1 };
+    let best = null; for (const f of films || []) { const sc = filmSim(name, f.name); if (sc >= min && (!best || sc > best.score)) best = { f, exact: false, score: sc }; }
+    return best;
+  }
+  /** katalogdaki olası çift kayıtlar: [[film, film…]] */
+  function dupGroups(films, min = .88) {
+    const L = films || [], seen = new Set(), out = [], nm = f => cleanName(f.name).name || f.name;
+    L.forEach((f, i) => { if (seen.has(f.id)) return; const g = [f]; for (let j = i + 1; j < L.length; j++) if (!seen.has(L[j].id) && filmSim(nm(f), nm(L[j])) >= min) { g.push(L[j]); seen.add(L[j].id); }
+      if (g.length > 1) { seen.add(f.id); out.push(g); } });
+    return out;
+  }
+  /** afiş için kısa dil etiketi: TÜRKÇE DUBLAJ → DUBLAJ, ALTYAZI → ALTYAZILI */
+  function langShort(s) {
+    const t = low(s).trim(); if (!t) return "";
+    const d3 = /\b3d\b/.test(t) ? "3D " : "";
+    if (/dubla|\bdub\b/.test(t)) return d3 + "DUBLAJ";
+    if (/altyaz|\balt\b/.test(t)) return d3 + "ALTYAZILI";
+    if (/orijinal|\borj\b|original/.test(t)) return d3 + "ORİJİNAL";
+    if (/türkçe|turkce|\btr\b/.test(t)) return d3 + "TÜRKÇE";
+    return String(s).trim().toLocaleUpperCase("tr-TR");
+  }
+
+  const LANG = /(?<![\p{L}\d])(tr\s*dublaj|türkçe\s*dublaj|dublaj|türkçe|altyazılı|altyazı|orijinal|orj\.?|dub\.?|alt\.?|2d|3d|imax|4dx)(?![\p{L}\d])/gu;
+  const WEEK = /(?<![\p{L}\d])(\d{1,2})\s*\.?\s*hafta(?![\p{L}])/u;
+  const TIME = /\b([01]?\d|2[0-3])[:.]([0-5]\d)(?::\d{2})?\b/g;
+  /** küçük harfe çevrilmiş kopyada arar, bulunanları asıl metinden çıkarır (Türkçe İ/ı uzunluğu korunur) */
+  function takeAll(rest, re) {
+    const lw = low(rest), found = []; let out = rest;
+    if (lw.length !== rest.length) { const m = lw.match(re) || []; return { found: m, rest: low(rest).replace(re, " ") }; }
+    for (const m of lw.matchAll(re)) { found.push(rest.substr(m.index, m[0].length)); out = out.slice(0, m.index) + " ".repeat(m[0].length) + out.slice(m.index + m[0].length); }
+    return { found, rest: out };
+  }
+  const TIME1 = /\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/;
+  const timesIn = s => [...String(s).matchAll(TIME)].map(m => TT.normT(m[1] + ":" + m[2])).filter(Boolean);
+  /** film hücresinden hafta ve dil sözcüklerini ayıklar */
+  function cleanName(txt) {
+    let rest = String(txt || ""); const wm = low(rest).match(WEEK); let week = 0;
+    if (wm) { week = +wm[1]; const i = low(rest).indexOf(wm[0]); rest = rest.slice(0, i) + " " + rest.slice(i + wm[0].length); }
+    const lg = takeAll(rest, LANG); rest = lg.rest;
+    const langs = [...new Set(lg.found.map(x => x.trim()).filter(x => !/^2d$/i.test(x)))];
+    const name = rest.replace(/[()\[\]|]+/g, " ").replace(/\s[-–—]\s/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–—:,.]+|[\s\-–—:,.]+$/g, "").trim();
+    return { name, week, langs };
+  }
+  /* ---------- v5.8: Excel tablosu (başlık satırlı) ---------- */
+  function headerRoles(cells) {
+    const L = cells.map(c => low(c).trim()), isFilm = x => /^film(\s*ad[ıi])?$/.test(x);
+    if (!L.some(isFilm) || !L.some(x => x.includes("salon") || x.includes("seans"))) return null;
+    let prev = ""; return L.map(x => {
+      let r = !x ? (prev === "t" || prev === "l" ? prev : "") : isFilm(x) ? "f" : x.includes("şirket") || x.includes("dağıtım") ? "co" : x.includes("salon") ? "h" : x.includes("süre") ? "d"
+        : x.includes("hafta") ? "w" : x === "dil" || x.startsWith("dil ") ? "lg" : x.includes("format") ? "fm" : x.includes("seans") || x.includes("saat") ? "t" : /cum|ctesi|cmt|gece/.test(x) ? "l" : "";
+      prev = r; return r; });
+  }
+  function parseTable(lines, roles, hallFor) {
+    const out = []; let curHall = null;
+    for (const raw of lines) {
+      if (!raw.trim()) continue; const c = raw.split("\t"), get = k => c.filter((_, i) => roles[i] === k).join(" ").trim();
+      if (headerRoles(c)) continue;
+      const hc = get("h"); if (hc) { const m = hc.match(/(\d{1,2})/); curHall = m ? hallFor(+m[1]) || { missing: +m[1] } : { missing: hc }; }
+      const fc = get("f"); if (!fc) continue; const cn = cleanName(fc); if (!cn.name) continue;
+      const times = [...new Set(c.filter((_, i) => roles[i] === "t").flatMap(timesIn))], late = [...new Set(c.filter((_, i) => roles[i] === "l").flatMap(timesIn))].filter(t => !times.includes(t));
+      const dm = get("d").match(/(\d{2,3})/), wm = get("w").match(/(\d{1,2})/), lang = get("lg") || cn.langs.join(" ");
+      out.push({ hall: curHall, name: cn.name, dur: dm ? +dm[1] : 0, lang, times, late, week: wm ? +wm[1] : cn.week, format: get("fm").toLocaleUpperCase("tr-TR"), company: get("co").toLocaleUpperCase("tr-TR") });
+    }
+    return out;
+  }
+  /** [{hall, name, dur, lang, times[], late[], week, format, company}] — salon bulunamazsa hall = {missing: no}.
+      Biçimler: dağıtımdan gelen Excel tablosu (başlık satırıyla), "SALON 1" başlıklı satırlar, "3 | Film | 120 | 12:00" */
   function parseVizyon(txt, halls) {
-    const LANG = /(?<![\p{L}\d])(tr\s*dublaj|türkçe\s*dublaj|dublaj|türkçe|altyazılı|altyazı|orijinal|orj\.?|dub\.?|alt\.?|2d|3d|imax|4dx)(?![\p{L}\d])/giu;
     const hallFor = n => halls.find(h => h.no === n) || halls.find(h => new RegExp(`\\b${n}\\b`).test(h.name));
+    const lines = String(txt).split(/\r?\n/), hi = lines.findIndex(l => l.includes("\t") && headerRoles(l.split("\t")));
+    if (hi >= 0) return parseTable(lines.slice(hi + 1), headerRoles(lines[hi].split("\t")), hallFor);
     const out = []; let curHall = null, curFilm = null;
-    for (let raw of String(txt).split(/\r?\n/)) {
+    for (let raw of lines) {
       let line = raw.trim(); if (!line) continue;
+      const sh = line.match(/^s\s*(\d{1,2})(?:\s*\/\s*[\p{L}\d]+)?(?:\s*[|;\t:,]\s*|\s+)(.*)$/iu);
       const hm = line.match(/^(?:salon\s*)?(\d{1,2})\s*[|;\t:.)-]\s*(.*)$/i), sm = line.match(/^salon\s*(\d{1,2})\b\s*[:\-–|]?\s*(.*)$/i);
       if (sm) { curHall = hallFor(+sm[1]) || { missing: +sm[1] }; line = sm[2].trim(); curFilm = null; if (!line) continue; }
+      else if (sh) { curHall = hallFor(+sh[1]) || { missing: +sh[1] }; line = sh[2].trim(); if (!line) continue; }
       else if (hm && /\d{1,2}[:.]\d{2}/.test(hm[2]) && !/^\d{1,2}[:.]\d{2}/.test(line)) { curHall = hallFor(+hm[1]) || { missing: +hm[1] }; line = hm[2].trim(); }
-      const times = (line.match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g) || []).map(normT).filter(Boolean);
-      let rest = line.replace(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b/g, " ");
-      const durM = rest.match(/(\d{2,3})\s*(?:dk|dak|dakika|min|')\b|\|\s*(\d{2,3})\s*\|/i); let dur = durM ? +(durM[1] || durM[2]) : 0; if (durM) rest = rest.replace(durM[0], " ");
-      const langs = [...new Set((rest.match(LANG) || []).map(x => x.trim()).filter(x => !/^2d$/i.test(x)))]; rest = rest.replace(LANG, " ");
-      let name = rest.replace(/[()\[\]|]+/g, " ").replace(/\s[-–—]\s/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–—:,.]+|[\s\-–—:,.]+$/g, "").trim();
-      if (!times.length) { if (name) curFilm = { name, dur, lang: langs.join(" ") }; continue; }
-      if (!name && curFilm) { name = curFilm.name; dur = dur || curFilm.dur; if (!langs.length && curFilm.lang) langs.push(curFilm.lang); }
-      out.push({ hall: curHall, name, dur, lang: langs.join(" "), times });
+      // sekmeli satır (başlıksız Excel): kapasite gibi yalın sayılar ve filmden sonraki yazılar (şirket) atılır
+      if (line.includes("\t")) { let named = false; line = line.split("\t").map(x => x.trim()).filter(x => {
+          if (!x) return false; if (/^\d{1,4}$/.test(x) && !/^\d{1,2}[:.]\d{2}$/.test(x)) return false;
+          if (TIME1.test(x) || /\d\s*(dk|dak)/i.test(x) || WEEK.test(low(x)) || /^(2d|3d|imax|4dx)$/i.test(x) || cleanName(x).langs.length && !cleanName(x).name) return true;
+          if (named) return false; named = true; return true; }).join(" | "); }
+      const times = timesIn(line);
+      let rest = line.replace(TIME, " ");
+      const durM = rest.match(/(\d{2,3})\s*(?:dk|dak|dakika|min|')(?![\p{L}])|\|\s*(\d{2,3})\s*\|/iu); let dur = durM ? +(durM[1] || durM[2]) : 0; if (durM) rest = rest.replace(durM[0], " | ");
+      const cn = cleanName(rest), langs = cn.langs; let name = cn.name.replace(/\s*\|\s*/g, " ").replace(/\s+/g, " ").trim();
+      if (!times.length) { if (name) curFilm = { name, dur, lang: langs.join(" "), week: cn.week }; continue; }
+      let week = cn.week;
+      if (!name && curFilm) { name = curFilm.name; dur = dur || curFilm.dur; week = week || curFilm.week; if (!langs.length && curFilm.lang) langs.push(curFilm.lang); }
+      out.push({ hall: curHall, name, dur, lang: langs.join(" "), times, late: [], week, format: "", company: "" });
     }
     return out;
   }
@@ -103,5 +195,5 @@
     return out;
   }
   const weekText = n => +n > 0 ? `${+n}. HAFTA` : "";
-  return { parseVizyon, FRI, LATE_DEF, fridayOf, covers, progFor, isLate, rowTimes, daySchedule, copyFrom, checks, posterRows, weekText };
+  return { parseVizyon, cleanName, filmKey, filmSim, matchFilm, dupGroups, langShort, FRI, LATE_DEF, fridayOf, covers, progFor, isLate, rowTimes, daySchedule, copyFrom, checks, posterRows, weekText };
 });

@@ -1,6 +1,7 @@
 /* ===== Tek ikon ailesi: 24×24, tek renk (currentColor), 2 px çizgi =====
    HTML'de: <i class="ic" data-ic="ad"></i>  ·  JS'de: ic("ad")  */
 const ICONS = {
+  cup: '<path d="M6 8h12l-1.6 12.2a1 1 0 0 1-1 .8H8.6a1 1 0 0 1-1-.8z"/><path d="M5 8h14"/><path d="m12 8 1.5-5H17"/>',
   ticket: '<path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/>',
   list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" stroke-width="3"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/>',
@@ -55,7 +56,7 @@ const ICONS = {
   key: '<circle cx="8" cy="14" r="4"/><path d="m11 11 9-9M16 6l3 3M14 8l2 2"/>',
 };
 /* "Klasik" tema: v2/v3'teki emoji ikonları */
-const EMOJI = { ticket: "🎟", list: "📋", mail: "➕", check: "✔", archive: "🗂", tasks: "🧹", sound: "🔊", chart: "📊", settings: "⚙", info: "ⓘ", more: "⋯", down: "▾",
+const EMOJI = { cup: "🍿", ticket: "🎟", list: "📋", mail: "➕", check: "✔", archive: "🗂", tasks: "🧹", sound: "🔊", chart: "📊", settings: "⚙", info: "ⓘ", more: "⋯", down: "▾",
   printer: "🖨", eye: "👁", repeat: "↻", plus: "＋", minus: "－", download: "⬇", trash: "🗑", note: "📝", pointer: "👆", slash: "／", calendar: "📅", users: "👥",
   film: "🎬", music: "🎵", play: "▶", x: "✖", warn: "⚠", clock: "⌛", star: "★", access: "♿", reset: "↺", tick: "✓", update: "⟳", shield: "🛡", bed: "🛏", pair: "🛋",
   home: "🏠", monitor: "🖥", cash: "💵", search: "🔍", chat: "💬", sign: "🪧", video: "🎞", image: "🖼", help: "❓", key: "🔑", circle: "○", up: "▲", dn: "▼" };

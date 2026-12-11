@@ -38,11 +38,11 @@ const vzRows = p => [...(p.rows || [])].sort((a, b) => vzHallIdx(a.hall) - vzHal
 const vzLateDays = p => p.lateDays || MV.LATE_DEF;
 const vzLateName = p => { const L = vzLateDays(p); return L.length ? [1, 2, 3, 4, 5, 6, 0].filter(d => L.includes(d)).map(d => DSH[d]).join("/") : "—"; };
 /** filmi katalogda bul ya da ekle */
-function vzCatalog(name, dur) {
+function vzCatalog(name, dur, x = {}) {
   const n = String(name || "").trim(); if (!n) return null;
-  let f = ST().films.find(x => trLow(x.name) === trLow(n));
-  if (!f) { f = { id: uid("f"), name: n, dur: Math.max(0, +dur || 0), age: "", format: "2D", lang: "TÜRKÇE", company: "" }; ST().films.push(f); }
-  else if (dur && !f.dur) f.dur = +dur;
+  const m = MV.matchFilm(n, ST().films, 2); let f = m && m.f;      // v5.8: yazılış farkı ("2 Aile Arasında" / "AİLE ARASINDA 2") aynı film
+  if (!f) { f = { id: uid("f"), name: n, dur: Math.max(0, +dur || 0), age: "", format: x.format || "2D", lang: String(x.lang || "TÜRKÇE").toLocaleUpperCase("tr-TR"), company: x.company || "" }; ST().films.push(f); }
+  else { if (dur && !f.dur) f.dur = +dur; if (x.format && !f.format) f.format = x.format; if (x.company && !f.company) f.company = x.company; }
   return f;
 }
 /** önceki programdaki haftası (yeni eklenen film için +1) */
@@ -63,12 +63,12 @@ function drawVz() {
       <div class="row2" style="max-width:420px"><button class="btn dark" id="vz_new2">${ic("plus")}İlk programı oluştur</button></div>`);
     $("#vz_new").onclick = $("#vz_new2").onclick = vzNewDlg; return;
   }
-  const H = ST().halls, iss = MV.checks(p, vzInfo, vzBH()), byRow = {}; for (const x of iss) (byRow[x.row] = byRow[x.row] || []).push(x);
+  const H = ST().halls, all = MV.checks(p, vzInfo, vzBH()), iss = all.filter(x => x.k !== "dosya"), nfile = all.length - iss.length, byRow = {}; for (const x of iss) (byRow[x.row] = byRow[x.row] || []).push(x);
   const FS = p.films || [], days = Math.round((new Date(p.b + "T12:00") - new Date(p.a + "T12:00")) / 864e5) + 1, cov = MV.covers(p, t), act = vizActive(t);
   const overlap = p.active ? VZD().progs.filter(x => x !== p && x.active && x.a <= p.b && p.a <= x.b) : [];
   const cos = [...new Set(ST().films.map(f => f.company).filter(Boolean))], T = timing();
   const lateTxt = [1, 2, 3, 4, 5, 6, 0].filter(d => vzLateDays(p).includes(d)).map(d => DAYS[d]).join(", ");
-  const status = p.active ? (cov ? `<span class="pill ok">SATIŞTA · bugün bu program</span>` : p.b < t ? `<span class="pill">SATIŞTA · süresi geçti</span>` : `<span class="pill ok">SATIŞTA · ${dd(p.a)}'den itibaren</span>`) : `<span class="pill warn">TASLAK · satışı etkilemez</span>`;
+  const status = p.active ? (cov ? `<span class="pill ok">SATIŞTA · bugün bu program</span>` : p.b < t ? `<span class="pill">SATIŞTA · süresi geçti</span>` : `<span class="pill ok">SATIŞTA · ${dd(p.a)}'den itibaren</span>`) : `<span class="pill warn">TASLAK · satışı etkilemez · afiş ve çıktı yapılabilir</span>`;
   const known = new Set(H.map(h => h.id)), orphan = vzRows(p).filter(r => !known.has(r.hall));
   const issLi = x => { const h = hallById(x.hall || ((p.rows || []).find(r => r.id === x.row) || {}).hall), r = (p.rows || []).find(y => y.id === x.row), f = r && filmById(r.f);
     return `<li class="${x.k === "cakisma" ? "warn" : x.k === "temizlik" ? "short" : "info"}">${ic(x.k === "cakisma" ? "warn" : "info")}<span><b>${esc(h ? h.name : "Salon ?")}${f ? " · " + esc(f.name) : ""}</b>: ${esc(x.msg)}</span></li>`; };
@@ -83,22 +83,24 @@ function drawVz() {
      ${overlap.length ? alertBox("warn", `Bu tarihlerde satışta başka program da var (${overlap.map(x => esc(vzShort(x))).join(", ")}). Aynı günde kısa süreli program önce gelir; eşitse son kaydedilen.`) : ""}
      ${!p.active && cov && !act ? alertBox("info", "Bugün satışta vizyon programı yok; satış sabit programdan yapılıyor. Bu programı satışa aktarırsanız bugünden itibaren geçerli olur.") : ""}
      <div class="row2 wrap vzbtns" style="margin-top:10px"><button class="btn ${p.active ? "" : "green"}" id="vz_act">${p.active ? "Satıştan çıkar" : `${ic("check")}Satışa aktar`}</button>
-       <button class="btn" id="vz_cp">Önceki programdan al…</button><button class="btn" id="vz_txt">Metinden doldur…</button>
+       <button class="btn" id="vz_cp">Önceki programdan al…</button><button class="btn" id="vz_txt">Excel'den yapıştır…</button><button class="btn" id="vz_nx">Sonraki haftaya kopyala</button>
        <button class="btn" id="vz_pdf">${ic("download")}A4 PDF</button><button class="btn" id="vz_png">${ic("image")}A4 görsel</button><button class="btn" id="vz_prn">${ic("printer")}Yazdır</button>
-       <button class="btn" id="vz_afis">${ic("monitor")}Afiş / video…</button><button class="btn danger" id="vz_del">${ic("trash")}Sil</button></div>
-     <div class="hint">Satışa aktarılan program, tarih aralığındaki her gün satış ekranının salon, saat ve filmlerini belirler. Tek günlük program o günün haftalık programının yerine geçer. Program kapsamayan günlerde sabit program kullanılır.</div>`)
+       <button class="btn" id="vz_afis">${ic("monitor")}Bu programla afiş / video…</button><button class="btn danger" id="vz_del">${ic("trash")}Sil</button></div>
+     <div class="hint">${p.active ? "" : "Taslak program satışı hiç etkilemez: gelecek haftanın afişini, ekran videosunu ve A4 çıktısını satışa almadan hazırlayabilir, iş bitince silebilirsiniz. "}Satışa aktarılan program, tarih aralığındaki her gün satış ekranının salon, saat ve filmlerini belirler. Tek günlük program o günün haftalık programının yerine geçer. Program kapsamayan günlerde sabit program kullanılır.</div>`)
   + box(`Filmler <span class="small">(${FS.length})</span>`, `<div class="vzfs">${FS.map(x => { const f = filmById(x.f) || { name: "(silinmiş film)" }, fl = x.files || [], miss = [...new Set((p.rows || []).filter(r => r.f === x.f && r.hall && !fl.includes(r.hall)).map(r => r.hall))];
        const meta = [f.format, f.dur ? f.dur + " dk" : "süre yok", +x.week ? x.week + ". hafta" : "", f.lang, f.company].filter(Boolean);
        return `<div class="vzfc ${miss.length ? "miss" : ""}"><div class="vzfc-h"><b>${esc(f.name)}</b>${f.age ? `<span class="agebd">${esc(ageInfo(f.age).txt)}</span>` : ""}</div>
          <div class="small">${esc(meta.join(" · "))}</div>
-         <div class="small">Dosya: ${fl.length ? fl.map(h => esc(hallShort((hallById(h) || {}).name || "?"))).join(" ") : "işaretli değil"}${miss.length ? ` · <b class="red">eksik: ${miss.map(h => esc(hallShort((hallById(h) || {}).name || "?"))).join(" ")}</b>` : ""}</div>
+         <div class="small">Dosya: ${fl.length ? fl.map(h => esc(hallShort((hallById(h) || {}).name || "?"))).join(" ") : "işaretli değil"}${miss.length ? ` · <span class="muted">işaretsiz: ${miss.map(h => esc(hallShort((hallById(h) || {}).name || "?"))).join(" ")}</span>` : ""}</div>
          <div class="inl"><button class="btn sm" data-vfe="${x.f}">Ayrıntılar…</button><button class="btn sm danger" data-vfx="${x.f}" aria-label="${esc(f.name)} programdan çıkar" title="Programdan çıkar">×</button></div></div>`; }).join("") || `<div class="small">Programda film yok. Aşağıdan ekleyin ya da "Önceki programdan al".</div>`}</div>
      <div class="inl" style="margin-top:8px"><input id="vf_new" list="vz_cat" placeholder="Film adı: katalogdan seçin ya da yeni yazın" aria-label="Eklenecek film"><input id="vf_newd" type="number" min="0" placeholder="Süre dk" style="max-width:110px;flex:none" aria-label="Süre"><button class="btn" id="vf_add">${ic("plus")}Film ekle</button></div>
-     <div class="hint">Format, süre, dil, yaş, şirket, mola ve jenerik filmin kendisine yazılır (bütün programlarda ve satışta aynı); hafta ve dosya işaretleri bu programa özeldir. "Ayrıntılar"dan değiştirin.</div>`)
+     ${(() => { const n = MV.dupGroups(ST().films).length; return n ? `<div class="inl" style="margin-top:8px"><span class="small" style="flex:1">Katalogda aynı film olabilecek ${n} grup kayıt var (ör. "Aile Arasında 2" / "2 AİLE ARASINDA").</span><button class="btn sm" id="vz_dup">Gözden geçir…</button></div>` : ""; })()}
+     <div class="hint">Format, süre, dil, yaş, şirket, mola ve jenerik filmin kendisine yazılır (bütün programlarda ve satışta aynı); hafta ve dosya işaretleri bu programa özeldir. "Ayrıntılar"dan değiştirin. Dosya (DCP) işaretleri yalnızca hatırlatmadır: satışı ve afişi engellemez.</div>`)
   + box(`Salonlar ve seanslar`, `<div class="inl wrap vztop"><div class="seg mini" id="vz_gm"><button data-v="0" class="${VZG ? "" : "on"}">Normal gün</button><button data-v="1" class="${VZG ? "on" : ""}">Gece seanslı gün${lateTxt ? ` (${esc(vzLateName(p))})` : ""}</button></div>
        <span class="small">Reklam ${T.pre} dk · mola ${ST().mola.on ? T.mola + " dk" : "yok"} · ortalama jenerik ${T.credits} dk · temizlik en az ${T.clean} dk</span>
        <details class="vztm" ${VZTM ? "open" : ""}><summary>Süreleri değiştir</summary>${timingBox()}</details></div>
-     ${iss.length ? `<ul class="ekw vziss">${iss.slice(0, 10).map(issLi).join("")}${iss.length > 10 ? `<li class="info"><span>… ${iss.length - 10} uyarı daha</span></li>` : ""}</ul>` : (p.rows || []).length ? alertBox("ok", "Çakışma yok; seans araları temizliğe yetiyor, oynayan filmlerin dosyaları işaretli.") : ""}
+     ${iss.length ? `<ul class="ekw vziss">${iss.slice(0, 10).map(issLi).join("")}${iss.length > 10 ? `<li class="info"><span>… ${iss.length - 10} uyarı daha</span></li>` : ""}</ul>` : (p.rows || []).length ? alertBox("ok", "Çakışma yok; seans araları temizliğe yetiyor.") : ""}
+     ${nfile ? `<div class="small muted" style="margin:4px 0 8px">Hatırlatma: ${nfile} satırda filmin dosyası (DCP) o salon için işaretli değil. Satışı ve afişi etkilemez.</div>` : ""}
      <div class="vzcs">${H.map(h => vzCard(p, h, vzRows(p).filter(r => r.hall === h.id), byRow)).join("")}${orphan.length ? vzCard(p, null, orphan, byRow) : ""}</div>
      <div class="hint">Zaman çizelgesi 15 dakikalık karelerden oluşur. Boş bir kareye tıklayın: o saat, kartta seçili (●) filme eklenir${VZG ? " (gece saati olarak)" : ""}. Koyu gri: salon dolu (reklam + film + mola − jenerik), açık gri: temizlik. Saatleri kutuya boşlukla birden de yazabilirsiniz: 11:00 13:45 16:30.</div>`)
   + box("Notlar <span class=\"small\">(sonraki vardiya için)</span>", `<textarea id="vz_note" style="min-height:110px" placeholder="Müşteri ya da teknik notlar (ör. 5 Aralık S1 19:15 H13-14-15 koltuklar 4 Aralık'tan 3 bilet değişimi için kapandı)">${esc(p.notes || "")}</textarea>
@@ -148,7 +150,7 @@ function vzFilmDlg(p, fid) {
       <div><label>Film şirketi</label><input id="vd_c" list="vz_cos" value="${esc(f.company || "")}"></div><div><label>Mola (filmin kaçıncı dakikası)</label><input id="vd_m" type="number" min="0" max="300" value="${f.molaAt || ""}"></div><div><label>Jenerik (sondan dk)</label><input id="vd_j" type="number" min="0" max="60" value="${credSet ? +f.credits : ""}" placeholder="ortalama: ${timing().credits}"></div></div>
     <label style="display:block;margin-top:10px;font-weight:700">İçerik simgeleri <span class="small" style="font-weight:400">(afişte yaş rozetinin yanında)</span></label>
     <div style="margin-top:6px">${cwChecks(f, "vdcw", true)}</div>
-    <label style="display:block;margin-top:10px;font-weight:700">Filmin dosyası (DCP) olan salonlar</label>
+    <label style="display:block;margin-top:10px;font-weight:700">Filmin dosyası (DCP) olan salonlar <span class="small" style="font-weight:400">(yalnızca hatırlatma; satışı ve afişi etkilemez)</span></label>
     <div class="vzfiles" style="margin-top:6px">${ST().halls.map(h => `<label><input type="checkbox" data-vdh="${h.id}" ${(x.files || []).includes(h.id) ? "checked" : ""}><span>${esc(h.name)}</span></label>`).join("")}</div>
     <div class="hint">Süre, dil, yaş, şirket, mola ve jenerik filmin kendisine yazılır (bütün programlarda ve satışta aynı). Hafta ve dosya işaretleri yalnızca bu programa özeldir. Jenerik boş bırakılırsa ortalama jenerik süresi kullanılır.</div>
     <div class="row2" style="margin-top:12px;max-width:360px"><button class="btn dark" id="vd_ok">Kaydet</button></div>`, 760);
@@ -178,10 +180,11 @@ function vzBind(p) {
   $("#vz_act").onclick = () => vzActivate(p);
   $("#vz_cp").onclick = () => vzCopyDlg(p);
   $("#vz_txt").onclick = () => vzTextDlg(p);
+  $("#vz_nx").onclick = () => vzNextWeek(p); if ($("#vz_dup")) $("#vz_dup").onclick = vzDupDlg;
   $("#vz_pdf").onclick = async () => { const r = await window.db.signPdf(vzA4(p), vzLabel(p)); toast(r.ok ? "PDF masaüstüne kaydedildi" : "PDF oluşturulamadı: " + errText(r.err || "", "disa"), 4500); if (r.ok) logAct("vizyon", `A4 PDF: ${vzShort(p)}`); };
   $("#vz_png").onclick = async () => { toast("Görsel hazırlanıyor…"); const r = await window.db.signImage(vzA4(p, true), 1754, 1240, "png", vzLabel(p)); toast(r.ok ? "PNG masaüstüne kaydedildi (A4 yatay, 1754 × 1240)" : "Görsel oluşturulamadı: " + errText(r.err || "", "disa"), 4500); if (r.ok) logAct("vizyon", `A4 görsel: ${vzShort(p)}`); };
   $("#vz_prn").onclick = async () => { const r = await window.db.printHtml(vzA4(p), { a4: true, landscape: true, silent: false }); if (r && !r.ok && r.err && r.err !== "cancelled") toast("Yazdırılamadı: " + errText(r.err, "yazdir"), 5000); };
-  $("#vz_afis").onclick = () => { if (!mod("ekran")) return toast("Ekran içerikleri modülü kapalı (Ayarlar → Görünüm ve modüller)", 5000); const E = EST(); E.tpl = "program"; E.vzProg = p.id; if (E.src === "ext" && !(E.ext && E.ext.vizyon)) E.src = "local"; saveST(); go("ekran"); };
+  $("#vz_afis").onclick = () => vzToPoster(p);
   $("#vz_del").onclick = () => confirmBox(`${vzRangeText(p)} programı silinsin mi?${p.active && MV.covers(p, today()) ? " Program şu an satışta: silinince satış sabit programa döner." : ""} Satış kayıtları etkilenmez.`, () => {
     VZD().progs = VZD().progs.filter(x => x !== p); VZP = null; vzSave(null, `Vizyon programı silindi: ${vzRangeText(p)}`); re(); }, { yes: "Sil" });
   // filmler
@@ -221,98 +224,12 @@ function vzBind(p) {
 /** satışa aktar / satıştan çıkar */
 function vzActivate(p) {
   if (p.active) return confirmBox(`${vzRangeText(p)} programı satıştan çıkarılsın mı? Bu tarihlerde satış sabit programdan yapılır (ya da satışta olan başka vizyon programından).`, () => { p.active = false; vzSave(p, `Vizyon satıştan çıkarıldı: ${vzRangeText(p)}`); drawVz(); }, { yes: "Satıştan çıkar", cls: "dark" });
-  const iss = MV.checks(p, vzInfo, vzBH()), hard = iss.filter(x => ["salon", "film", "saat"].includes(x.k)).length, cl = iss.filter(x => x.k === "cakisma").length, sh = iss.filter(x => x.k === "temizlik").length, nf = iss.filter(x => x.k === "dosya").length;
+  const iss = MV.checks(p, vzInfo, vzBH()), hard = iss.filter(x => ["salon", "film", "saat"].includes(x.k)).length, cl = iss.filter(x => x.k === "cakisma").length, sh = iss.filter(x => x.k === "temizlik").length, nf = 0;
   if (!(p.rows || []).length) return toast("Programda seans yok; önce seans satırı ekleyin", 4500);
   const warn = [hard ? `${hard} eksik bilgi` : "", cl ? `${cl} çakışma` : "", sh ? `${sh} seans arası temizliğe yetmiyor` : "", nf ? `${nf} salonda dosya işaretsiz` : ""].filter(Boolean).join(", ");
   confirmBox(`${vzRangeText(p)} programı satışa aktarılsın mı? Bu tarihlerde satış ekranının salon, saat ve filmleri bu programdan gelir.${warn ? ` Uyarı: ${warn}.` : ""}`, () => {
     p.active = true; vzSave(p, `Vizyon satışa aktarıldı: ${vzRangeText(p)} · ${(p.films || []).length} film, ${(p.rows || []).length} satır`); drawVz();
     toast(MV.covers(p, today()) ? "Satışta: bugünün seansları vizyondan geliyor" : `Satışa aktarıldı; ${dd(p.a)}'den itibaren geçerli`, 4500); }, { yes: "Satışa aktar", cls: "dark" });
-}
-/** yeni program sihirbazı (v5.4): 1 Tarih · 2 Filmler · 3 Salon & saatler · 4 Kontrol & satışa aktar */
-function vzNewDlg() {
-  const L = vzProgs(), t = today(), last = L[0], defA = last && last.b >= MV.fridayOf(t) ? MV.fridayOf(addDays(last.b, 1)) : MV.fridayOf(t);
-  const src0 = L.find(x => x.a < defA) || last;
-  const W = { step: 1, kind: "hafta", a: defA, b: addDays(defA, 6), src: src0 ? src0.id : "", films: null, rows: [] };
-  const STEPS = ["Tarih", "Filmler", "Salon & saatler", "Kontrol & satışa aktar"];
-  const srcP = () => VZD().progs.find(x => x.id === W.src) || null;
-  const draft = () => ({ id: "_yeni", a: W.a, b: W.b, active: false, lateDays: srcP() ? [...vzLateDays(srcP())] : [...MV.LATE_DEF], notes: "", films: W.films || [], rows: W.rows, at: new Date().toISOString() });
-  const filmsFromSrc = () => { const s = srcP(); W.films = s ? MV.copyFrom(s, false, () => uid("r")).films.filter(x => filmById(x.f)) : []; };
-  const draw = () => {
-    const head = `<div class="mh"><b>Yeni vizyon programı</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
-      <div class="wzsteps">${STEPS.map((s, i) => `<span class="${i + 1 === W.step ? "on" : i + 1 < W.step ? "ok" : ""}">${i + 1 < W.step ? icInner("tick") : i + 1} ${s}</span>`).join("")}</div>`;
-    let inner = "";
-    if (W.step === 1) inner = `<div class="seg" id="vn_k" style="grid-template-columns:repeat(3,1fr)"><button data-v="hafta" class="${W.kind === "hafta" ? "on" : ""}">7 gün<small>Cuma – Perşembe</small></button><button data-v="gun" class="${W.kind === "gun" ? "on" : ""}">Tek gün<small>ör. Perşembe özel gösterim</small></button><button data-v="ozel" class="${W.kind === "ozel" ? "on" : ""}">Özel aralık<small>bayram, festival</small></button></div>
-      <div class="inl" style="margin-top:12px"><span>Başlangıç</span><input type="date" id="vn_a" value="${W.a}" style="max-width:170px;flex:none"><span>Bitiş</span><input type="date" id="vn_b" value="${W.b}" style="max-width:170px;flex:none"><span class="small" id="vn_i">${DAYS[dow(W.a)]} – ${DAYS[dow(W.b)]}</span></div>
-      ${L.length ? `<div class="inl" style="margin-top:12px"><span>Filmleri şu programdan al</span><select id="vn_src" style="max-width:300px"><option value="">— boş başla</option>${L.map(x => `<option value="${x.id}" ${x.id === W.src ? "selected" : ""}>${esc(vzShort(x))} ${x.a.slice(0, 4)}${x.active ? " · satışta" : ""}</option>`).join("")}</select></div>
-        <div class="small" style="margin-top:6px">Filmler gelir, hafta numarası bir artar, dosya işaretleri kalır. Sonraki adımda istemediğiniz filmleri çıkarırsınız.</div>` : ""}`;
-    if (W.step === 2) inner = `<div class="small">Bu programda oynayacak filmler. İşareti kaldırılan film programa alınmaz (katalogda kalır).</div>
-      <div class="vnf">${W.films.map((x, i) => { const f = filmById(x.f) || {}; return `<label class="modc"><input type="checkbox" data-vnk="${i}" ${x.off ? "" : "checked"}><b>${esc(f.name || "?")}</b><span class="small">${[f.dur ? f.dur + " dk" : "süre yok", +x.week ? x.week + ". hafta" : "yeni", f.age ? ageInfo(f.age).txt : ""].filter(Boolean).join(" · ")}</span></label>`; }).join("") || `<div class="small">Henüz film yok.</div>`}</div>
-      <datalist id="vn_cat">${ST().films.filter(f => !W.films.some(x => x.f === f.id)).map(f => `<option value="${esc(f.name)}">`).join("")}</datalist>
-      <div class="inl" style="margin-top:10px"><input id="vn_fn" list="vn_cat" placeholder="Yeni film: katalogdan seçin ya da yazın"><input id="vn_fd" type="number" min="0" placeholder="Süre dk" style="max-width:110px;flex:none"><button class="btn" id="vn_fadd">${ic("plus")}Ekle</button></div>`;
-    if (W.step === 3) { const on = W.films.filter(x => !x.off), s = srcP();
-      inner = `<div class="small">Her film için salonu ve saatleri yazın (boşlukla: 11:00 13:45 16:30). Gece saatleri yalnızca gece seansı günlerinde (${esc(vzLateName(draft()))}) satılır. İsterseniz bu adımı boş geçip saatleri sonra salon kartlarındaki zaman çizelgesinden seçebilirsiniz.</div>
-      ${s && (s.rows || []).length ? `<div class="inl" style="margin-top:8px"><button class="btn sm" id="vn_prev">Önceki programın salon ve saatlerini getir</button><span class="small">Çoğu hafta değiştiği için kendiliğinden gelmez.</span></div>` : ""}
-      <div class="tscroll"><table class="ed vnr" style="margin-top:8px"><thead><tr><th>Film</th><th>Salon</th><th>Saatler (her gün)</th><th>Gece</th><th></th></tr></thead><tbody>
-      ${W.rows.map((r, i) => `<tr><td><select data-vnf="${i}">${on.map(x => `<option value="${x.f}" ${x.f === r.f ? "selected" : ""}>${esc((filmById(x.f) || {}).name || "?")}</option>`).join("")}</select></td>
-        <td><select data-vnh="${i}"><option value="">— salon</option>${ST().halls.map(h => `<option value="${h.id}" ${h.id === r.hall ? "selected" : ""}>${esc(h.name)}</option>`).join("")}</select></td>
-        <td><input data-vnt="${i}" value="${(r.times || []).join(" ")}" placeholder="11:00 13:45"></td><td><input data-vnl="${i}" value="${(r.late || []).join(" ")}" placeholder="00:15" style="width:110px"></td>
-        <td><button class="btn sm danger" data-vnx="${i}" aria-label="Satırı sil">×</button></td></tr>`).join("") || `<tr><td colspan="5" class="small">Satır yok.</td></tr>`}</tbody></table></div>
-      ${on.length ? `<div class="inl" style="margin-top:8px"><button class="btn" id="vn_radd">${ic("plus")}Satır ekle</button></div>` : `<div class="small">Önce film seçin.</div>`}`; }
-    if (W.step === 4) { const p = draft(), iss = MV.checks(p, vzInfo, vzBH()), cl = iss.filter(x => x.k === "cakisma").length, sh = iss.filter(x => x.k === "temizlik").length, nf = iss.filter(x => x.k === "dosya").length, ms = iss.length - cl - sh - nf;
-      const nS = (p.rows || []).reduce((a, r) => a + (r.times || []).length, 0);
-      inner = `<table class="ed cmp"><tbody><tr><td class="small">Tarih</td><td><b>${esc(vzRangeText(p))}</b></td></tr><tr><td class="small">Filmler</td><td><b>${p.films.length}</b> ${esc(p.films.map(x => (filmById(x.f) || {}).name).filter(Boolean).join(", "))}</td></tr>
-        <tr><td class="small">Seans satırı</td><td><b>${p.rows.length}</b> satır · günde ${nS} seans</td></tr><tr><td class="small">Gece seansı günleri</td><td>${esc(vzLateName(p))}</td></tr></tbody></table>
-        ${iss.length ? `<ul class="ekw vziss" style="margin-top:10px">${iss.slice(0, 8).map(x => `<li class="${x.k === "cakisma" ? "warn" : x.k === "temizlik" ? "short" : "info"}">${ic(x.k === "cakisma" ? "warn" : "info")}<span>${esc(((hallById(x.hall || (p.rows.find(r => r.id === x.row) || {}).hall) || {}).name || "Salon ?") + ": " + x.msg)}</span></li>`).join("")}${iss.length > 8 ? `<li class="info"><span>… ${iss.length - 8} uyarı daha</span></li>` : ""}</ul>`
-          : p.rows.length ? alertBox("ok", "Kontrol tamam: çakışma yok.") : alertBox("info", "Seans girilmedi. Taslak olarak kaydedip saatleri salon kartlarından seçebilirsiniz.")}
-        <div class="small" style="margin-top:8px">${cl ? `${cl} çakışma · ` : ""}${sh ? `${sh} seans arası temizliğe yetmiyor · ` : ""}${nf ? `${nf} salonda film dosyası işaretsiz (Filmler → Ayrıntılar) · ` : ""}${ms ? `${ms} eksik bilgi · ` : ""}Satışa aktarılan program, tarihleri geldiğinde satış ekranının salon, saat ve filmlerini belirler.</div>`; }
-    modal(head + `<div class="wzb">${inner}</div>
-      <div class="row2" style="margin-top:14px">${W.step > 1 ? `<button class="btn" id="vn_back">Geri</button>` : ""}${W.step < 4 ? `<button class="btn dark" id="vn_next">İleri</button>` : `<button class="btn" id="vn_save">Taslak olarak kaydet</button><button class="btn green" id="vn_live" ${W.rows.length ? "" : "disabled"}>${ic("check")}Kaydet ve satışa aktar</button>`}</div>`, 820);
-    bindStep();
-  };
-  const readTimes = v => [...new Set(String(v || "").split(/[\s,;/]+/).map(normT).filter(Boolean))].sort((a, b) => seansOrder(a) - seansOrder(b));
-  const collect = () => {
-    if (W.step === 1) { W.a = $("#vn_a").value; W.b = $("#vn_b").value; const s = $("#vn_src") ? $("#vn_src").value : ""; if (s !== W.src || !W.films) { W.src = s; filmsFromSrc(); W.rows = []; } }
-    if (W.step === 2) document.querySelectorAll("[data-vnk]").forEach(c => { W.films[+c.dataset.vnk].off = !c.checked; });
-    if (W.step === 3) W.rows.forEach((r, i) => { r.f = $(`[data-vnf="${i}"]`).value; r.hall = $(`[data-vnh="${i}"]`).value; r.times = readTimes($(`[data-vnt="${i}"]`).value); r.late = readTimes($(`[data-vnl="${i}"]`).value); });
-  };
-  const finish = live => {
-    collect(); const p = draft(); p.id = uid("v"); p.films = W.films.filter(x => !x.off).map(x => ({ f: x.f, week: x.week, files: x.files || [] }));
-    const keep = new Set(p.films.map(x => x.f)); p.rows = W.rows.filter(r => keep.has(r.f) && (r.hall || (r.times || []).length || (r.late || []).length)).map(r => ({ id: uid("r"), hall: r.hall, f: r.f, lang: r.lang || "", times: r.times || [], late: r.late || [] }));
-    p.active = !!live; VZD().progs.push(p); VZP = p.id; VZT = "program";
-    vzSave(p, `Vizyon programı oluşturuldu: ${vzRangeText(p)}${srcP() ? ` (${vzShort(srcP())} programından)` : ""}${live ? " · satışa aktarıldı" : ""}`); closeModal(); drawVz();
-    if (live) toast(MV.covers(p, today()) ? "Satışta: bugünün seansları vizyondan geliyor" : `Satışa aktarıldı; ${dd(p.a)}'den itibaren geçerli`, 4500);
-  };
-  const bindStep = () => {
-    if ($("#vn_back")) $("#vn_back").onclick = () => { collect(); W.step--; draw(); };
-    if ($("#vn_next")) $("#vn_next").onclick = () => { collect();
-      if (W.step === 1) { if (!W.a || !W.b) return toast("Tarihleri seçin"); if (W.b < W.a) return toast("Bitiş başlangıçtan önce olamaz"); }
-      if (W.step === 2) { const on = new Set(W.films.filter(x => !x.off).map(x => x.f)); W.rows = W.rows.filter(r => on.has(r.f)); }
-      W.step++; draw(); };
-    if ($("#vn_save")) $("#vn_save").onclick = () => finish(false);
-    if ($("#vn_live")) $("#vn_live").onclick = () => finish(true);
-    if (W.step === 1) {
-      const info = () => { const a = $("#vn_a").value, b = $("#vn_b").value; $("#vn_i").textContent = a && b ? `${DAYS[dow(a)]} – ${DAYS[dow(b)]}` : ""; };
-      const fix = () => { const a = $("#vn_a").value; if (!a) return; if (W.kind === "hafta") $("#vn_b").value = addDays(a, 6); if (W.kind === "gun") $("#vn_b").value = a; info(); };
-      document.querySelectorAll("#vn_k button").forEach(b => b.onclick = () => { W.kind = b.dataset.v; document.querySelectorAll("#vn_k button").forEach(x => x.classList.toggle("on", x === b)); fix(); });
-      $("#vn_a").onchange = fix; $("#vn_b").onchange = info;
-    }
-    if (W.step === 2) {
-      const add = () => { collect(); const n = $("#vn_fn").value.trim(); if (!n) return toast("Film adı yazın"); const f = vzCatalog(n, $("#vn_fd").value); saveST();
-        if (W.films.some(x => x.f === f.id)) { W.films.find(x => x.f === f.id).off = false; return draw(); }
-        W.films.push({ f: f.id, week: vzPrevWeek({ id: "_yeni", a: W.a }, f.id), files: [] }); draw(); setTimeout(() => $("#vn_fn") && $("#vn_fn").focus(), 30); };
-      $("#vn_fadd").onclick = add; $("#vn_fn").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); add(); } };
-    }
-    if (W.step === 3) {
-      if ($("#vn_radd")) $("#vn_radd").onclick = () => { collect(); const on = W.films.filter(x => !x.off), used = new Set(W.rows.map(r => r.f)), f = on.find(x => !used.has(x.f)) || on[0];
-        const usedH = new Set(W.rows.map(r => r.hall)), h = ST().halls.find(x => !usedH.has(x.id) && (f.files || []).includes(x.id)) || ST().halls.find(x => !usedH.has(x.id));
-        W.rows.push({ f: f.f, hall: h ? h.id : "", times: [], late: [] }); draw(); };
-      if ($("#vn_prev")) $("#vn_prev").onclick = () => { collect(); const on = new Set(W.films.filter(x => !x.off).map(x => x.f)), s = srcP();
-        const add = (s.rows || []).filter(r => on.has(r.f)).map(r => ({ f: r.f, hall: r.hall, lang: r.lang || "", times: [...(r.times || [])], late: [...(r.late || [])] }));
-        W.rows = [...W.rows, ...add]; draw(); toast(`${add.length} satır getirildi`); };
-      bind("[data-vnx]", "onclick", e => { collect(); W.rows.splice(+e.dataset.vnx, 1); draw(); });
-    }
-  };
-  filmsFromSrc(); draw();
 }
 /** var olan programa başka programdan film (ve isteğe bağlı seans) ekler */
 function vzCopyDlg(p) {
@@ -326,19 +243,4 @@ function vzCopyDlg(p) {
   $("#vc_go").onclick = () => { const src = VZD().progs.find(x => x.id === $("#vc_src").value); if (!src) return; const c = MV.copyFrom(src, $("#vc_rows").checked, () => uid("r"));
     const have = new Set((p.films || []).map(x => x.f)), nf = c.films.filter(x => !have.has(x.f)); p.films = [...(p.films || []), ...nf]; p.rows = [...(p.rows || []), ...c.rows];
     vzSave(p, `Vizyona ${vzShort(src)} programından ${nf.length} film${c.rows.length ? `, ${c.rows.length} seans satırı` : ""} alındı`); closeModal(); drawVz(); toast(`${nf.length} film${c.rows.length ? `, ${c.rows.length} seans satırı` : ""} eklendi`); };
-}
-/** metinden doldur: "SALON 1 / Film (135 dk) 11:00 13:45" gibi listeyi çözümler (sabit programdaki çözümleyiciyle aynı) */
-function vzTextDlg(p) {
-  modal(`<div class="mh"><b>Metinden doldur</b><button class="btn sm" onclick="closeModal()">Kapat</button></div>
-    <textarea id="vt_in" style="min-height:170px;font-family:Consolas,monospace;font-size:13px" placeholder="SALON 1\n2 Aile Arasında (135 dk) Türkçe 11:00 13:45 16:30 19:15\nSALON 4\nNils ve Uçan Kaz 85 dk 11:15 13:00\n\nya da: 3 | Film Adı | 120 | 12:00 14:30"></textarea>
-    <div class="row2" style="margin-top:8px;max-width:360px"><button class="btn dark" id="vt_go">Çözümle</button></div><div id="vt_out"></div>`, 860);
-  $("#vt_go").onclick = () => {
-    const out = MV.parseVizyon($("#vt_in").value, ST().halls).filter(x => x.hall && !x.hall.missing && x.name);
-    $("#vt_out").innerHTML = out.length ? `<table class="ed" style="margin-top:10px"><thead><tr><th>Salon</th><th>Film</th><th>Süre</th><th>Dil</th><th>Saatler</th></tr></thead><tbody>${out.map(x => `<tr><td>${esc(x.hall.name)}</td><td><b>${esc(x.name)}</b></td><td>${x.dur || "—"}</td><td>${esc(x.lang)}</td><td>${x.times.join(" ")}</td></tr>`).join("")}</tbody></table>
-      <div class="row2" style="margin-top:10px;max-width:360px"><button class="btn green" id="vt_ok">${out.length} satırı programa ekle</button></div>` : alertBox("warn", "Satırlardan seans bulunamadı. Salon başlığı (SALON 1) ve saatleri (14:30) yazdığınızdan emin olun.");
-    if ($("#vt_ok")) $("#vt_ok").onclick = () => { let nf = 0;
-      for (const x of out) { const f = vzCatalog(x.name, x.dur); if (!(p.films || []).some(y => y.f === f.id)) { (p.films = p.films || []).push({ f: f.id, week: vzPrevWeek(p, f.id), files: [] }); nf++; }
-        (p.rows = p.rows || []).push({ id: uid("r"), hall: x.hall.id, f: f.id, lang: (x.lang || "").toLocaleUpperCase("tr-TR"), times: x.times, late: [] }); }
-      saveST(); vzSave(p, `Vizyon metinden dolduruldu: ${out.length} satır, ${nf} film`); closeModal(); drawVz(); };
-  };
 }
