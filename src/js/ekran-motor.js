@@ -237,7 +237,7 @@ const EM = (() => {
       const tw0 = lw - bh * .32 - bh * .22;
       const lh = Math.min(bh, lsz * 2.4), ly = by + (bh - lh) / 2;
       if (!lw) {} else if (!hall) { g.fillStyle = acc; tag(g, rx, ly, lw, lh, Math.min(10, lh * .16)); g.fill(); text(g, lang, rx + lsz * .55, by + bh / 2, { size: lsz, weight: 900, color: c.ink, base: "middle", maxW: lw - lsz * 1.4 }); }
-      else if (lang && bh >= 44) { text(g, hall, rx + bh * .2, by + bh * .47, { size: bh * .38, weight: 900, color: c.ink, maxW: tw0 }); text(g, lang, rx + bh * .2, by + bh * .82, { size: bh * .22, weight: 800, color: "rgba(255,255,255,.88)", maxW: tw0 }); }
+      else if (lang && bh >= 44) { text(g, hall, rx + bh * .2, by + bh * .47, { size: bh * .38, weight: 900, color: c.ink, maxW: tw0 }); text(g, lang, rx + bh * .2, by + bh * .82, { size: bh * .22, weight: 800, color: c.ink, maxW: tw0 }); }
       else text(g, lang ? `${hall} · ${lang}` : hall, rx + bh * .2, by + bh / 2, { size: bh * .4, weight: 900, color: c.ink, base: "middle", maxW: tw0 });
       // v5.8: saatler eşit aralıklı ızgarada; 1–3 satırdan en büyük yazıyı veren seçilir (az saatte büyür)
       const tx = rx + (lw ? lw + Math.max(10, bh * .25) : 0), tw = rx + colw - tx, T = allT(r), n = T.length;
@@ -263,7 +263,7 @@ const EM = (() => {
     // salon ve dil tam satır; saatler tek sütun, sığmazsa ikişerli (soldan sağa, yukarıdan aşağı okunur)
     // v5.6: satır ağırlıkları — salon etiketi 1.25, dil .8, saat 1 (etiket incelip okunmaz hâle gelmez)
     const WT = { h: 1.25, l: .8, t: 1 }, nt = nextOf(f);
-    const build = two => { const L = []; for (const r of rows) { const T = allT(r); if (r.short || r.hall) L.push({ t: [upper(r.short || r.hall)], k: "h" }); if (r.lang) L.push({ t: [langS(r.lang)], k: "l" });
+    const build = two => { const L = []; for (const r of rows) { const T = allT(r); if (r.short || r.hall) L.push({ t: [upper(r.short || r.hall) + (r.lang ? " · " + langS(r.lang) : "")], k: "h" }); else if (r.lang) L.push({ t: [langS(r.lang)], k: "l" });   // v5.8.3: salon ve dil tek etikette
       for (let i = 0; i < T.length; i += two ? 2 : 1) L.push({ t: T.slice(i, i + (two ? 2 : 1)), k: "t" }); } return L; };
     const unit = L => ih / L.reduce((a, e) => a + WT[e.k], 0);
     let L = build(false), lh = unit(L); if (lh < iw * .28 && rows.some(r => allT(r).length > 1)) { L = build(true); lh = unit(L); }
@@ -403,7 +403,11 @@ const EM = (() => {
       const vw = Math.min(cw * .7, ch * 16 / 9), vh = Math.min(ch, vw * 9 / 16), vy = y + (ch - vh) / 2;
       if (!drawFit(g, f.vid, x, vy, vw, vh, S.cfg.trailerFit, 50, f.crop)) drawFit(g, f.img, x, vy, vw, vh, "sigdir", f.focus, null, f.fx) || placeholder(g, x, vy, vw, vh, c, "Fragman");
       const rx = x + vw, rw = cw - vw; g.fillStyle = acc; g.fillRect(rx, y, 5, ch);
-      const nm = wrap(g, upper(f.name), rw - 26, Math.min(ch * .13, 46), 900, 3, true), nh = nm.lines.length * nm.s * 1.08 + 18, ar = f.age ? Math.min(ch * .08, 26) : 0;
+      // v5.8.3: çok seans satırı olan filmde ad en çok hücrenin ~%30'u (2 satır); saatler küçülmesin
+      const R6 = rowsOf(f), many = R6.length > 1 || R6.some(r => allT(r).length > 4), bud = ch * (many ? .3 : .45);
+      let nm = wrap(g, upper(f.name), rw - 26, Math.min(ch * .13, 46), 900, 3, true);
+      if (nm.lines.length * nm.s * 1.08 + 18 > bud) nm = wrap(g, upper(f.name), rw - 26, Math.min(ch * .13, 46, (bud - 18) / 2.16), 900, 2, true);
+      const nh = nm.lines.length * nm.s * 1.08 + 18, ar = f.age ? Math.min(ch * .08, 26) : 0;
       setF(g, 900, nm.s, true); g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "top"; track(nm.s); nm.lines.forEach((l, i) => g.fillText(l, rx + 16, y + 10 + i * nm.s * 1.08));
       if (ar) ageBadge(g, f.age, x + vw - ar * 1.4, vy + ar * 1.4, ar, f.cw);
       sideSched(g, f, rx + 5, y + nh, rw - 5, ch - nh, c, acc);
@@ -465,28 +469,31 @@ const EM = (() => {
     if (!Fs.length) { text(g, P.empty || "Programda seans yok", W / 2, top + bh / 2, { size: H * .05, weight: 700, color: c.mute, align: "center", base: "middle" }); foot(); return; }
     // genişlik ihtiyacı (birim yazı boyu 1 için)
     g.font = `800 100px ${FONT}`; const tw = t => g.measureText(t).width / 100, per = tb === "duz" ? .5 : .86;
-    const needW = f => Math.max(...f.groups.map(r => (r.short || r.hall ? 2.9 : .2) + [...r.times, ...r.late.map(t => t + "*")].reduce((a, t) => a + tw(t) * .8 + per, 0) + (r.lang ? tw(langS(r.lang)) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
-    const units = f => 1.12 + (f.meta ? .62 : 0) + f.groups.length * 1.08 + (kart ? .9 : .5);
+    // v5.8.3: saatler satırlara bölünebilir (wk = satır başına en çok saat); çok seanslı film bütün yazıyı küçültmesin
+    const lines = (r, wk) => { const a = [...r.times.map(t => [t, false]), ...r.late.map(t => [t + "*", true])], o = []; for (let i = 0; i < a.length; i += wk) o.push(a.slice(i, i + wk)); return o.length ? o : [[]]; };
+    const needW = (f, wk) => Math.max(...f.groups.map(r => (r.short || r.hall ? 2.9 : .2) + Math.max(...lines(r, wk).map(L => L.reduce((a, [t]) => a + tw(t) * .8 + per, 0))) + (r.lang ? tw(langS(r.lang)) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
+    const nRows = (f, wk) => f.groups.reduce((a, r) => a + lines(r, wk).length, 0);
+    const units = (f, wk) => 1.12 + (f.meta ? .62 : 0) + nRows(f, wk) * 1.08 + (kart ? .9 : .5), maxN = Math.max(...Fs.flatMap(f => f.groups.map(r => r.times.length + r.late.length)), 1);
     let best = null;
     const story = soc && (S.cfg.soc || {}).size === "hikaye", thumbs = soc && SOS().layOf && SOS().layOf(S.cfg.soc, (S.cfg.soc || {}).kind) === "afisli" ? S.films : null;
-    for (let cols = 1; cols <= (story ? 1 : port ? 2 : 3); cols++) {
-      if (cols > Fs.length) break; const tot = Fs.reduce((a, f) => a + units(f), 0), cl = [[]]; let acc2 = 0;
-      Fs.forEach(f => { const u = units(f); if (cl.length < cols && acc2 > 0 && acc2 + u / 2 > tot / cols * cl.length) cl.push([]); cl[cl.length - 1].push(f); acc2 += u; });
-      const gap = pad * 1.2, cw = (W - 2 * pad - (cl.length - 1) * gap) / cl.length, mu = Math.max(...cl.map(L => L.reduce((a, f) => a + units(f), 0)));
-      const u = Math.min(bh / mu, cw / Math.max(...Fs.map(needW)) * (thumbs ? .8 : 1), H * (port ? (soc ? (story ? .05 : .06) : .045) : (soc ? .1 : .075)));
-      if (!best || u > best.u * 1.02) best = { u, cl, cw, gap, mu };
+    for (const wk of [99, 5, 4, 3].filter((k, i) => !i || k < maxN)) for (let cols = 1; cols <= (story ? 1 : port ? 2 : 3); cols++) {
+      if (cols > Fs.length) break; const units1 = f => units(f, wk), tot = Fs.reduce((a, f) => a + units1(f), 0), cl = [[]]; let acc2 = 0;
+      Fs.forEach(f => { const u = units1(f); if (cl.length < cols && acc2 > 0 && acc2 + u / 2 > tot / cols * cl.length) cl.push([]); cl[cl.length - 1].push(f); acc2 += u; });
+      const gap = pad * 1.2, cw = (W - 2 * pad - (cl.length - 1) * gap) / cl.length, mu = Math.max(...cl.map(L => L.reduce((a, f) => a + units1(f), 0)));
+      const u = Math.min(bh / mu, cw / Math.max(...Fs.map(f => needW(f, wk))) * (thumbs ? .8 : 1), H * (port ? (soc ? (story ? .05 : .06) : .045) : (soc ? .1 : .075)));
+      if (!best || u > best.u * (wk < 99 && best.wk === 99 ? 1.12 : 1.02)) best = { u, cl, cw, gap, mu, wk };   // bölmek ancak belirgin kazanç varsa
     }
-    const { u, cl, cw: colW, gap, mu } = best, oy = soc ? Math.max(0, (bh - mu * u) / 2) : 0;
+    const { u, cl, cw: colW, gap, mu, wk } = best, oy = soc ? Math.max(0, (bh - mu * u) / 2) : 0;
     cl.forEach((L, ci) => {
       const X0 = pad + ci * (colW + gap); let y = top + oy;
       if (ci && !kart) { g.fillStyle = c.line; g.fillRect(X0 - gap / 2 - 1, top, 2, bh); }
       L.forEach((f, fi) => {
         let x0 = X0, cw = colW; const fa = S.t != null && S.cfg.anim ? clamp((S.t - .4 - (ci * L.length + fi) * .3) / .5, 0, 1) : 1; g.globalAlpha = fa;
         const th = thumbs && (thumbs.find(x => x.img && upper(x.name) === upper(f.name)) || {}).img;
-        if (kart) { const ch = u * (1.12 + (f.meta ? .62 : 0) + f.groups.length * 1.08 + .5); rrect(g, X0, y, colW, ch, u * .3); g.fillStyle = c.card; g.fill(); g.lineWidth = Math.max(1, u * .03); g.strokeStyle = c.line; g.stroke();
+        if (kart) { const ch = u * (1.12 + (f.meta ? .62 : 0) + nRows(f, wk) * 1.08 + .5); rrect(g, X0, y, colW, ch, u * .3); g.fillStyle = c.card; g.fill(); g.lineWidth = Math.max(1, u * .03); g.strokeStyle = c.line; g.stroke();
           g.fillStyle = acc; rrect(g, X0, y + u * .3, Math.max(3, u * .1), ch - u * .6, u * .05); g.fill(); x0 = X0 + u * .4; cw = colW - u * .8; y += u * .25; }
         else if (fi) { g.fillStyle = c.line; g.fillRect(x0, y - u * .26, cw, Math.max(1, u * .03)); }
-        if (th) { const bhh = u * (1.12 + (f.meta ? .62 : 0) + f.groups.length * 1.08) - u * .3, tw = Math.min(bhh * 2 / 3, cw * .24); g.save(); rrect(g, x0, y, tw, bhh, u * .14); g.clip(); drawFit(g, th, x0, y, tw, bhh, "doldur", 30); g.restore(); x0 += tw + u * .45; cw -= tw + u * .45; }
+        if (th) { const bhh = u * (1.12 + (f.meta ? .62 : 0) + nRows(f, wk) * 1.08) - u * .3, tw = Math.min(bhh * 2 / 3, cw * .24); g.save(); rrect(g, x0, y, tw, bhh, u * .14); g.clip(); drawFit(g, th, x0, y, tw, bhh, "doldur", 30); g.restore(); x0 += tw + u * .45; cw -= tw + u * .45; }
         const ar = f.age || nCw(f) ? u * .46 : 0, bw = badgeW(f, ar), nw = f.isNew ? u * 2.1 : 0;
         const ns = text(g, upper(f.name), x0, y + u * .5, { size: u * 1.0 * K, weight: 900, color: c.fg, base: "middle", maxW: cw - bw * 1.1 - nw - u * .3, disp: true });
         setF(g, 900, ns, true); let ex = x0 + Math.min(g.measureText(upper(f.name)).width, cw - bw * 1.1 - nw) + u * .3;
@@ -495,14 +502,13 @@ const EM = (() => {
         y += u * 1.12;
         if (f.meta) { text(g, f.meta, x0, y + u * .26, { size: u * .46, weight: 500, color: c.mute, base: "middle", maxW: cw }); y += u * .62; }
         for (const r of f.groups) {
-          const th = u * .82, hn = String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), tgw = hn ? u * 2.5 : 0, cy = y + u * .5;
+          const th = u * .82, hn = String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), tgw = hn ? u * 2.5 : 0, Ls = lines(r, wk), cy = y + u * .5 + (Ls.length - 1) * u * .54;
           if (hn) { g.fillStyle = acc; tag(g, x0, cy - th / 2, tgw, th, Math.min(8, th * .14)); g.fill();
             text(g, hn, x0 + tgw * .42, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .7 }); }
-          let tx = x0 + (tgw ? tgw + u * .4 : 0); const sz = u * .8;
-          for (const t of r.times) tx = timeChip(g, t, tx, cy, sz, u, c, acc, false, tb);
-          for (const t of r.late) tx = timeChip(g, t + "*", tx, cy, sz, u, c, acc, true, tb);
-          if (r.lang) text(g, langS(r.lang), tx + u * .1, cy, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
-          y += u * 1.08;
+          const tx0 = x0 + (tgw ? tgw + u * .4 : 0), sz = u * .8; let tx = tx0, ly = y + u * .5;
+          Ls.forEach((L, li) => { tx = tx0; ly = y + u * .5 + li * u * 1.08; for (const [t, late] of L) tx = timeChip(g, t, tx, ly, sz, u, c, acc, late, tb); });
+          if (r.lang) text(g, langS(r.lang), tx + u * .1, ly, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
+          y += u * 1.08 * Ls.length;
         }
         y += kart ? u * .65 : u * .5; g.globalAlpha = 1;
       });

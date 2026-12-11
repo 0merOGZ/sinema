@@ -1,5 +1,12 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.8.3", t: "Daha büyük saatler ve görünüm düzeltmeleri", items: [
+    "Vizyon programı: çok seanslı filmde saatler gerektiğinde ikinci satıra geçer; bütün yazı küçülmez, ekran dolar (TV, dikey monitör, sosyal medya)",
+    "6'lı fragman ızgarası: salon ve dil tek etikette (S1 · DUBLAJ), film adı en çok iki satır; iki dilli filmlerde saatler yaklaşık iki kat büyük",
+    "Altın, krem gibi açık vurgu renkli temalarda salon etiketindeki dil yazısı artık okunur renkte",
+    "Sosyal medya: film konusu metni alana göre büyür; Hatırlatma'nın Yüzen kart düzeninde yazdığınız metin de görünür",
+    "Saat kutusuna Cam seçeneği (vizyon programı, haftalık program ve bugünün seansları gönderileri)",
+  ] },
   { v: "v5.8.2", t: "Müşteri ekranı ve sosyal medya kolaylıkları", items: [
     "Ekran → Salon bilgisi: Gizle. Müşteri ekranında salon numarası yazılmaz; bir filmin bütün salonlardaki saatleri dile göre tek listede birleşir ve yazı büyür (ızgara, film kartı, vizyon programı, sosyal medya)",
     "TV kenar payı Ölçü adımında (Yok · %3 · %5 · %8): kenarı kesen eski televizyonlarda içerik içeri alınır, arka plan tam ekran kalır; önizlemede kesik çizgiyle gösterilir",

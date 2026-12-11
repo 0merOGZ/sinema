@@ -70,8 +70,8 @@ const ESOS = (() => {
     return h;
   }
   function synopsis(g, t, x, y, w, h, c) {
-    if (!t || h < 20) return; const { wrap, track } = H(); let size = Math.min(h / 4, w * .05), r;
-    for (let i = 0; i < 30; i++) { const n = Math.max(1, Math.floor(h / (size * 1.38))); r = wrap(g, t, w, size, 500, n); if (r.lines.length * r.s * 1.38 <= h) break; size *= .92; }
+    if (!t || h < 20) return; const { wrap, track } = H(); let size = Math.min(h / 4, w * .075), r;   // v5.8.3: dar sütunda da okunur boy (sığmazsa aşağıda küçülür)
+    for (let i = 0; i < 30; i++) { const n = Math.max(1, Math.floor(h / (size * 1.38))); r = wrap(g, t, w, size, 500, n); if (r.lines.length * r.s * 1.38 <= h && r.s >= size * .85) break; size *= .92; }
     g.globalAlpha = ap(.9, .7); g.font = H().font(500, r.s); g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "top"; track(r.s); r.lines.forEach((l, i) => g.fillText(l, x, y + i * r.s * 1.38)); g.globalAlpha = 1;
   }
   /** film gövdesi: seanslar ya da konu metni */
@@ -122,18 +122,21 @@ const ESOS = (() => {
     }
   }
   /** Yüzen kart: afişin bulanık hâli zemin, önde gölgeli afiş kartı */
-  function floating(g, S, W, Hh, { f, konu, label, lh, pad, port, sq, c, acc, m, F }) {
+  function floating(g, S, W, Hh, { f, konu, label, lh, pad, port, sq, c, acc, m, F, note }) {
     const { blurBg, floatImg, srcRect, rgba } = H();
+    // v5.8.3: hatırlatmanın kısa metni (kart düzeninde de görünsün). Döner: kullanılan yükseklik
+    const say = (x, y, w, align) => { if (!note) return 0; const n = H().wrap(g, note, w, m * .042, 600, 3); g.font = H().font(600, n.s); g.fillStyle = c.fg; g.textAlign = align; g.textBaseline = "top"; H().track(n.s);
+      n.lines.forEach((l, i) => g.fillText(l, align === "center" ? x + w / 2 : x, y + i * n.s * 1.3)); return n.lines.length * n.s * 1.3 + n.s * .5; };
     if (f.img) { const [sx, sy, sw, sh] = srcRect(f.img); blurBg(g, f.img, sx, sy, sw, sh, 0, F.y, W, F.h); g.fillStyle = rgba(c.bg, .38); g.fillRect(0, F.y, W, F.h); }
     const card = (x, y, w, h) => { if (!f.img) { g.fillStyle = c.card; g.fillRect(x, y, w, h); return [x, y, w, h]; } const [sx, sy, sw, sh] = srcRect(f.img), k = Math.min(w / sw, h / sh), dw = sw * k, dh = sh * k, X = x + (w - dw) / 2, Y = y + (h - dh) / 2;
       g.save(); if (AT != null) { const kk = .96 + .04 * ease(Math.min(1, AT / 1.2)); g.translate(X + dw / 2, Y + dh / 2); g.scale(kk, kk); g.translate(-X - dw / 2, -Y - dh / 2); g.globalAlpha = ap(0, .6); } floatImg(g, f.img, sx, sy, sw, sh, X, Y, dw, dh); g.restore(); return [X, Y, dw, dh]; };
     if (port) {
       pill(g, label, pad, pad, lh, c, acc); const ch = Hh * (konu ? .4 : .46), [, Y, , dh] = card(pad, pad + lh * 1.6, W - 2 * pad, ch);
-      let y = Y + dh + pad * .7; y += nameBlock(g, S, f, pad, y, W - 2 * pad, m * (konu ? .066 : .078), c, acc, "center");
+      let y = Y + dh + pad * .7; y += nameBlock(g, S, f, pad, y, W - 2 * pad, m * (konu ? .066 : .078), c, acc, "center"); y += say(pad, y, W - 2 * pad, "center");
       body(g, S, f, konu, pad, y + pad * .2, W - 2 * pad, Hh - y - pad * .8, c, acc, Hh * .07, true);
     } else {
       const cw = (sq ? W * .44 : W * .34), [X, , dw] = card(pad, pad, cw, Hh - 2 * pad), x = X + dw + pad * 1.2, w = W - x - pad;
-      pill(g, label, x, pad, lh, c, acc); let y = pad + lh * 1.7; y += nameBlock(g, S, f, x, y, w, m * (sq ? .07 : .085), c, acc, "left", 3);
+      pill(g, label, x, pad, lh, c, acc); let y = pad + lh * 1.7; y += nameBlock(g, S, f, x, y, w, m * (sq ? .07 : .085), c, acc, "left", 3); y += say(x, y, w, "left");
       body(g, S, f, konu, x, y + pad * .3, w, Hh - y - pad * 1.2, c, acc, m * .085);
     }
   }
@@ -269,7 +272,7 @@ const ESOS = (() => {
       if (port || sq) { fade(g, 0, Hh * .25, W, Hh * .75 + (F.h + F.y - Hh) + 1, c); fade(g, 0, F.y, W, pad * 3 - F.y, c, "up", .6); let y = Hh * (port ? .42 : .3); y = head(pad, y, W - 2 * pad); y += nameBlock(g, S, f, pad, y, W - 2 * pad, big * .62, c, acc); body(g, S, f, false, pad, y + pad * .2, W - 2 * pad, Hh - y - pad, c, acc, big * .75); }
       else { fade(g, W * .62, 0, -W * .62, Hh, c, "right"); g.fillStyle = H().rgba(c.bg, .85); g.fillRect(0, 0, W * .3, Hh); let y = head(pad, pad, W * .5); y += nameBlock(g, S, f, pad, y, W * .5, big * .62, c, acc); body(g, S, f, false, pad, y + pad * .2, W * .5, Hh - y - pad, c, acc, big * .75); }
       return; }
-    if (lay === "kart") return floating(g, S, W, Hh, { f, konu: false, label: up(Rm.title || "HATIRLATMA"), lh: m * .052, pad, port, sq, c, acc, m, F });
+    if (lay === "kart") return floating(g, S, W, Hh, { f, konu: false, label: up(Rm.title || "HATIRLATMA"), lh: m * .052, pad, port, sq, c, acc, m, F, note: Rm.text });
     if (lay === "tipo") { let y = pad * (port ? 2 : 1.4); y = head(pad * 1.2, y, W - pad * 2.4); if (!f) return; y += nameBlock(g, S, f, pad * 1.2, y, W - pad * 2.4, big * .7, c, acc); body(g, S, f, false, pad * 1.2, y + pad * .2, W - pad * 2.4, Hh - y - pad, c, acc, big * .85); return; }
     let y = head(pad, pad + (f ? 0 : Hh * .12), W - 2 * pad);
     if (!f) return;

@@ -171,7 +171,7 @@ function eSocOpts(E, seg, F) {
 /** v5.5: vizyon programı görünümü (liste / satır kartı, saat kutusu, alt not) */
 function eStyleOpts(E, seg) {
   const F = E.foot, B = ST().brand;
-  return `<div class="eksoc"><span>Düzen</span>${seg("ek_pl", [["liste", "Liste"], ["kart", "Satır kartı"]], E.pLay)}<span>Saat kutusu</span>${seg("ek_tb", [["duz", "Yalın"], ["kutu", "Çerçeveli"], ["dolu", "Dolu"]], E.tbox)}
+  return `<div class="eksoc"><span>Düzen</span>${seg("ek_pl", [["liste", "Liste"], ["kart", "Satır kartı"]], E.pLay)}<span>Saat kutusu</span>${seg("ek_tb", [["duz", "Yalın"], ["kutu", "Çerçeveli"], ["dolu", "Dolu"], ["cam", "Cam"]], E.tbox)}
     <span>Alt not</span><span class="inl" style="flex-wrap:wrap"><label class="small"><input type="checkbox" id="ek_ftp" ${F.phone ? "checked" : ""}> Telefon</label><label class="small"><input type="checkbox" id="ek_fta" ${F.addr ? "checked" : ""}> Adres</label><input id="ek_ftt" value="${esc(F.txt || "")}" placeholder="ör. Seans saatleri değişebilir" maxlength="80" style="max-width:240px"></span>
     ${(F.phone && !B.phone) || (F.addr && !B.address) ? `<span class="small" style="grid-column:1/-1">Telefon ve adres Ayarlar → İşletme ve satış → Marka ve metinler'den gelir.</span>` : ""}</div>`;
 }
