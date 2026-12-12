@@ -55,6 +55,15 @@ const PICTO = {
   telefon: ["Telefon", `<path d="M30 12h14l6 18-10 8a50 50 0 0 0 22 22l8-10 18 6v14a8 8 0 0 1-8 8A70 70 0 0 1 22 20a8 8 0 0 1 8-8z" ${P_F}/>`],
   kilit: ["Kilitli", `<rect x="22" y="44" width="56" height="44" rx="6" ${P_F}/><path d="M34 44V32a16 16 0 0 1 32 0v12" ${P_S}/>`],
   soru: ["Soru", `<circle cx="50" cy="50" r="42" ${P_S}/><path d="M38 38a12 12 0 1 1 17 11c-3 2-5 4-5 8v3" ${P_S} stroke-width="8"/><circle cx="50" cy="74" r="5.5" ${P_F}/>`],
+  // v5.9 TB8
+  gozluk: ["3D gözlük", `<path d="M4 34h92v10l-8 30H60L50 56 40 74H12L4 44z" ${P_F}/><path d="M16 44h26l-6 20H20zM58 44h26l-4 20H64z" fill="#fff"/>`],
+  kulak: ["İşitme desteği", `<path d="M34 70c0 12 18 14 22 2 3-9 16-14 16-30a22 22 0 0 0-44 0" ${P_S} stroke-width="8"/><path d="M44 44a8 8 0 0 1 16 0c0 6-6 8-6 14" ${P_S} stroke-width="6"/><path d="M12 88 30 70" ${P_S} stroke-width="7"/>`],
+  kamera_cctv: ["Güvenlik kamerası", `<path d="M14 30 70 18l6 22-56 12z" ${P_F}/><path d="M70 40l14 22h-12" ${P_S} stroke-width="6"/><path d="M42 50l6 18H30v18" ${P_S} stroke-width="6"/>`],
+  ilkyardim: ["İlk yardım", `<rect x="10" y="10" width="80" height="80" rx="10" ${P_F}/><path d="M42 24h16v18h18v16H58v18H42V58H24V42h18z" fill="#fff"/>`],
+  kayip: ["Kayıp eşya", `<rect x="16" y="36" width="68" height="50" rx="6" ${P_S} stroke-width="7"/><path d="M38 36v-8a12 12 0 0 1 24 0v8" ${P_S} stroke-width="7"/><path d="M42 54a8 8 0 1 1 11 7c-2 1-3 3-3 5" ${P_S} stroke-width="6"/><circle cx="50" cy="76" r="4" ${P_F}/>`],
+  cocuk: ["Çocuk", `<circle cx="50" cy="22" r="11" ${P_F}/><path d="M34 40h32l-4 26h-6l-2 24h-8l-2-24h-6z" ${P_F}/>`],
+  kahve: ["Kahve", `<path d="M18 40h52v18a24 24 0 0 1-24 24h-4a24 24 0 0 1-24-24z" ${P_F}/><path d="M70 46h6a10 10 0 0 1 0 20h-8" ${P_S} stroke-width="6"/><path d="M32 30c-4-6 4-8 0-16M46 30c-4-6 4-8 0-16" ${P_S} stroke-width="5"/>`],
+  kimlik: ["Kimlik", `<rect x="8" y="22" width="84" height="56" rx="8" ${P_S} stroke-width="6"/><circle cx="32" cy="46" r="9" ${P_F}/><path d="M18 68c2-8 8-11 14-11s12 3 14 11" ${P_F}/><path d="M56 40h26M56 52h26M56 64h16" ${P_S} stroke-width="5"/>`],
   tik: ["Onay", `<circle cx="50" cy="50" r="42" fill="#1b8a3d"/><path d="m30 51 14 14 27-28" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`],
 };
 /* v5.6: piktogramdaki kırmızı tabelanın ana rengini izler (--pc; tabela dışında kırmızı kalır) */

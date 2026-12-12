@@ -5,17 +5,24 @@
 #m{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#888;font:600 18px "Segoe UI",Arial}</style></head>
 <body><div id="h"></div><div id="c"></div><div id="m">Hazırlanıyor…</div>
 <script src="mantik/sosyal.js"></script>
+<script src="mantik/tasarim.js"></script>
 <script src="js/ekran-motor.js"></script>
 <script src="js/ekran-sosyal.js"></script>
+<script src="js/ekran-pano.js"></script>
+<script src="mantik/menu.js"></script>
+<script src="js/menu-cizim.js"></script>
 <script>
 /* canlı ekran: uygulama ekranBasla(cfg) ile başlatır, ekranGuncelle(cfg) ile saatleri yeniler; video dosyası üretilmez */
 let S = null, run = 0;
 window.ekranBasla = async cfg => {
   const me = ++run; if (S) S.stop(); document.getElementById("m").textContent = "Hazırlanıyor…";
-  const s = await EM.scene(cfg, document.getElementById("h")); if (me !== run) return s.stop(); S = s;
+  const s = cfg.menu ? await menuScene(cfg.menu) : await EM.scene(cfg, document.getElementById("h")); if (me !== run) return s.stop(); S = s;
   const c = document.getElementById("c"); c.innerHTML = ""; c.appendChild(S.canvas); S.canvas.style.width = "100vw"; S.canvas.style.height = "100vh"; S.canvas.style.objectFit = "contain";
   document.getElementById("m").textContent = ""; await S.start(); const t0 = performance.now();
-  const loop = () => { if (me !== run) return; S.draw((performance.now() - t0) / 1000); requestAnimationFrame(loop); }; loop();
+  // v5.9 PF1: hareket yoksa (fragman, vitrin, kayan yazı, hareketli süs) saniyede bir çizilir; gişe bilgisayarı yorulmaz
+  const loop = () => { if (me !== run) return; S.draw((performance.now() - t0) / 1000); if (S.animated) requestAnimationFrame(loop); else setTimeout(loop, 1000); }; loop();
 };
-window.ekranGuncelle = cfg => { if (S) S.update(cfg); };
+window.ekranGuncelle = cfg => { if (!S) return; if (cfg.menu) { const k = JSON.stringify(cfg); if (S.isMenu && k !== S.key) window.ekranBasla(cfg); } else S.update(cfg); };
+/* v5.9 MN17: menü panosu canlı oynatılır (hafif hareket; fiyat değişince uygulama yeniden gönderir) */
+async function menuScene(spec) { const M = await MN.scene(spec); return { isMenu: true, key: JSON.stringify({ menu: spec, live: true }), canvas: M.canvas, animated: true, draw: t => M.draw(spec.m.out && spec.m.out.anim === false ? null : t), start: async () => {}, stop: () => {}, update: () => {} }; }
 </script></body></html>

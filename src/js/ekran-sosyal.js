@@ -5,7 +5,11 @@ const ESOS = (() => {
   const H = () => EM.H;
   let AT = null;                                             // hareketli hikâye: geçen süre (sn); durağan görselde null
   /** belirme: d saniye sonra len saniyede 0 → 1 (durağanda 1) */
-  const ap = (d, len = .5) => AT == null ? 1 : Math.max(0, Math.min(1, (AT - d) / len));
+  // v5.9 D17: giriş iki kat hızlı (ilk saniyede bilgi okunur); sonrasında 4 sn'de bir ince ışık geçer
+  const ap = (d, len = .5) => AT == null ? 1 : Math.max(0, Math.min(1, (AT * 2 - d) / len));
+  let HL = null;                                             // D16: hatırlatmada vurgulanan seans
+  function sweep(g, W, Hh) { if (AT == null || AT < 2) return; const p = (AT % 4) / 1.2; if (p > 1) return; const x = -W * .3 + p * W * 1.6, gr = g.createLinearGradient(x - W * .15, 0, x + W * .15, 0);
+    gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(.5, "rgba(255,255,255,.10)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.save(); g.fillStyle = gr; g.fillRect(0, 0, W, Hh); g.restore(); }
   const ease = k => 1 - Math.pow(1 - k, 3);
   const SOS = () => MANTIK.sosyal;
   const tbOf = cfg => cfg.tbox && cfg.tbox !== "duz" ? cfg.tbox : "cam";
@@ -39,9 +43,9 @@ const ESOS = (() => {
       g.font = H().font(800, sz); const cwOf = t => g.measureText(t).width + sz * .68 + u * .3, lines = [[]]; let lw = 0;
       for (const t of all) { const w1 = cwOf(t); if (lines[lines.length - 1].length && lw + w1 > room) { lines.push([]); lw = 0; } lines[lines.length - 1].push(t); lw += w1; }
       const rw = (tgw ? tgw + rowH * .3 : 0) + Math.max(...lines.map(L => L.reduce((a, t) => a + cwOf(t), 0))); mw = Math.max(mw, rw);
-      if (!dry) { g.globalAlpha = ap(1.1 + i * .35, .45); if (tgw) { g.fillStyle = acc; tag(g, x, cy - th / 2, tgw, th, Math.min(8, th * .16)); g.fill(); }
-        if (tgw) text(g, hall, x + (tgw - th * .3) / 2, cy, { size: th * .5, weight: 900, color: c.ink, align: "center", base: "middle", maxW: tgw * .8 });
-        lines.forEach((L, li) => { let tx = tx0; for (const t of L) tx = timeChip(g, t, tx, cy + li * rowH * .95, sz, u, c, acc, t.endsWith("*"), tb); }); g.globalAlpha = 1; }
+      if (!dry) { const a0 = ap(1.1 + i * .35, .45); g.globalAlpha = a0; if (tgw) H().tagDraw(g, x, cy - th / 2, tgw, th, Math.min(8, th * .16), acc, c);
+        if (tgw) text(g, hall, x + (tgw - th * .3) / 2, cy, { size: th * .5, weight: 900, color: H().tagInk(c), align: "center", base: "middle", maxW: tgw * .8 });
+        lines.forEach((L, li) => { let tx = tx0; for (const t of L) { g.globalAlpha = HL && t !== HL ? a0 * .55 : a0; tx = timeChip(g, t, tx, cy + li * rowH * .95, sz, u, c, acc, t.endsWith("*"), tb, HL === t); } }); g.globalAlpha = 1; }
       yy += rowH * 1.12 + (lines.length - 1) * rowH * .95; });
     return { h: yy - y, w: mw };
   }
@@ -59,16 +63,20 @@ const ESOS = (() => {
   }
   /** başlık bloğu: ad (disp, 2 satır), yaş + içerik simgeleri, rozetler, bilgi satırı. Döner: kullanılan yükseklik */
   function nameBlock(g, S, f, x, y, w, size, c, acc, align = "left", lines = 2) {
-    const { wrap, track, badgeRow, badgeW, setF, text } = H(), n = wrap(g, up(f.name), w, size, 900, lines, true), ax = t => align === "center" ? x + w / 2 : x;
+    const { wrap, track, badgeRow, badgeW, setF, text } = H(), n = wrap(g, (f.nu || up(f.name)), w, size, 900, lines, true), ax = t => align === "center" ? x + w / 2 : x;
     g.globalAlpha = ap(.3, .6); setF(g, 900, n.s, true); g.fillStyle = c.fg; g.textAlign = align; g.textBaseline = "top"; track(n.s);
     n.lines.forEach((l, i) => g.fillText(l, ax(), y + i * n.s * 1.04)); if ("fontStretch" in g) g.fontStretch = "normal"; g.globalAlpha = 1;
     let h = n.lines.length * n.s * 1.04 + n.s * .22; const r = size * .4, B = SOS().badgesOf(f, (S.cfg.soc || {}).badges);
     if (f.age || (f.cw || []).length || B.length) { g.globalAlpha = ap(.55, .4); const bw = badgeW(f, r), bh = r * 1.3, tw = B.length ? (() => { let s = 0; for (const t of B) { g.font = H().font(800, bh * .5); s += g.measureText(t).width + bh * 1.3; } return s; })() : 0;
       const x0 = align === "center" ? x + (w - bw - tw - (bw && tw ? r * .5 : 0)) / 2 : x; if (bw) badgeRow(g, f, x0, y + h + r, r); g.globalAlpha = 1;
       if (B.length) badges(g, B, x0 + bw + (bw ? r * .5 : 0), y + h + r - bh / 2, bh, c, acc, w - bw); h += r * 2.4; }
-    if (f.meta) { g.globalAlpha = ap(.6, .4); text(g, f.meta, ax(), y + h + size * .2, { size: size * .32, weight: 500, color: c.mute, align, base: "middle", maxW: w }); g.globalAlpha = 1; h += size * .55; }
+    const meta = dedupe(f.meta, B);
+    if (meta) { g.globalAlpha = ap(.6, .4); text(g, meta, ax(), y + h + size * .2, { size: size * .32, weight: 500, color: c.mute, align, base: "middle", maxW: w }); g.globalAlpha = 1; h += size * .55; }
     return h;
   }
+  /** v5.9 D15: rozette yazan bilgi (ALTYAZILI, 3D…) alt satırda tekrar yazılmaz */
+  function dedupe(meta, B) { if (!meta || !(B || []).length) return meta || ""; const bw = B.map(b => up(b));
+    return String(meta).split(" · ").filter(t => { const u = up(t); return !bw.some(b => b === u || u.includes(b) || b.includes(u)); }).join(" · "); }
   function synopsis(g, t, x, y, w, h, c) {
     if (!t || h < 20) return; const { wrap, track } = H(); let size = Math.min(h / 4, w * .075), r;   // v5.8.3: dar sütunda da okunur boy (sığmazsa aşağıda küçülür)
     for (let i = 0; i < 30; i++) { const n = Math.max(1, Math.floor(h / (size * 1.38))); r = wrap(g, t, w, size, 500, n); if (r.lines.length * r.s * 1.38 <= h && r.s >= size * .85) break; size *= .92; }
@@ -93,6 +101,7 @@ const ESOS = (() => {
     if (lay === "kart") return floating(g, S, W, Hh, L);
     if (lay === "editoryal") return editorial(g, S, W, Hh, L);
     if (lay === "tipo") return typo(g, S, W, Hh, L);
+    if (lay === "fragman") return reels(g, S, W, Hh, L);
     if (port || sq) {
       const ph = Math.round(Hh * (konu ? (port ? .5 : .46) : (port ? .6 : .54))); img(g, f.img, 0, F.y, W, ph - F.y, c, f.focus, f.fx); fade(g, 0, ph * .7, W, ph * .3 + 1, c);
       pill(g, label, pad, pad, lh, c, acc);
@@ -170,7 +179,7 @@ const ESOS = (() => {
     g.fillStyle = acc; g.fillRect(W / 2 - W * .06, pad + th * 1.02, W * .12, Math.max(4, th * .06));
     if (!L.length) { text(g, "Beklenen filmleri ekleyin", W / 2, Hh / 2, { size: Hh * .04, weight: 700, color: c.mute, align: "center", base: "middle" }); return; }
     const top = pad + th * 1.35, bot = Hh - pad * .6, n = L.length;
-    const nameIn = (f, x, y, w, h, size, align = "center") => { const w2 = wrap(g, up(f.name), w, size, 900, 2, true); H().setF(g, 900, w2.s, true); g.fillStyle = c.fg; g.textAlign = align; g.textBaseline = "middle"; H().track(w2.s);
+    const nameIn = (f, x, y, w, h, size, align = "center") => { const w2 = wrap(g, (f.nu || up(f.name)), w, size, 900, 2, true); H().setF(g, 900, w2.s, true); g.fillStyle = c.fg; g.textAlign = align; g.textBaseline = "middle"; H().track(w2.s);
       const blockH = w2.lines.length * w2.s * 1.05 + (f.date ? w2.s * 1.25 : 0), y0 = y + (h - blockH) / 2 + w2.s * .5, ax = align === "center" ? x + w / 2 : x;
       w2.lines.forEach((l, j) => g.fillText(l, ax, y0 + j * w2.s * 1.05)); if ("fontStretch" in g) g.fontStretch = "normal";
       if (f.date) text(g, up(f.date), ax, y0 + w2.lines.length * w2.s * 1.05 + w2.s * .15, { size: w2.s * .62, weight: 800, color: acc, align, base: "middle", maxW: w }); };
@@ -190,7 +199,7 @@ const ESOS = (() => {
         if (f.img) { const tw = h * .68; g.save(); rrect(g, x, y, tw, h, tw * .06); g.clip(); img(g, f.img, x, y, tw, h, c, f.focus, f.fx, true); g.restore(); x += tw + pad * .5; }
         const dw = f.date ? (() => { g.font = H().font(900, h * .26); return g.measureText(up(f.date)).width + h * .5; })() : 0;
         if (dw) { g.fillStyle = acc; rrect(g, W - pad - dw, y + h / 2 - h * .21, dw, h * .42, h * .1); g.fill(); text(g, up(f.date), W - pad - dw / 2, y + h / 2, { size: h * .26, weight: 900, color: c.ink, align: "center", base: "middle" }); }
-        text(g, up(f.name), x, y + h / 2, { size: h * .36, weight: 900, color: c.fg, base: "middle", maxW: W - pad - x - dw - pad * .5, disp: true });
+        text(g, (f.nu || up(f.name)), x, y + h / 2, { size: h * .36, weight: 900, color: c.fg, base: "middle", maxW: W - pad - x - dw - pad * .5, disp: true });
         g.globalAlpha = 1; if (i < n - 1) { g.fillStyle = c.line; g.fillRect(pad, y + rh - gap / 2, W - 2 * pad, Math.max(1, rh * .01)); } });
       return;
     }
@@ -261,7 +270,10 @@ const ESOS = (() => {
     if (B.sub) text(g, B.sub, W / 2, y0 + bh + m.s * .55, { size: m.s * .4, weight: 500, color: c.mute, align: "center", base: "middle", maxW: W - 2 * pad });
     if (!(cfg.brand || {}).on && (cfg.brand || {}).name) text(g, H().upper(cfg.brand.name), W / 2, Hh - pad, { size: Math.min(W, Hh) * .035, weight: 800, color: c.mute, align: "center", base: "middle", maxW: W - 2 * pad, spacing: 2 });
   }
-  function hatirlatma(g, S, W, Hh) {
+  function hatirlatma(g, S, W, Hh) { const f0 = S.films[0]; HL = null;
+    if (f0) { const R = H().rowsOf(f0), lates = R.flatMap(r => (r.late || []).map(t => t + "*")), all = R.flatMap(r => r.times || []).sort(); HL = lates[lates.length - 1] || all[all.length - 1] || null; }
+    try { hatirlatma0(g, S, W, Hh); } finally { HL = null; } }
+  function hatirlatma0(g, S, W, Hh) {
     const cfg = S.cfg, c = H().C(cfg), acc = H().A(cfg), { wrap } = H(), Rm = cfg.soc.rem || {}, f = S.films[0], port = Hh > W * 1.05, sq = !port && W < Hh * 1.2, pad = Math.round(Math.min(W, Hh) * .06), m = Math.min(W, Hh), F = full(S, Hh);
     let lay = SOS().layOf(cfg.soc, "hatirlatma"); if ((lay === "sinematik" || lay === "kart") && !(f && f.img)) lay = "tipo";
     const big = m * .1, head = (x, y, w, align = "left") => { const t = wrap(g, up(Rm.title || "HATIRLATMA"), w, big, 900, 2, true); g.globalAlpha = ap(.2, .5); H().setF(g, 900, t.s, true); g.fillStyle = acc; g.textAlign = align; g.textBaseline = "top"; H().track(t.s);
@@ -284,10 +296,18 @@ const ESOS = (() => {
   /** v5.6: kaydırmalı setin kapağı: afiş kolajı, başlık ve tarih */
   function kapak(g, S, W, Hh) {
     const cfg = S.cfg, c = H().C(cfg), acc = H().A(cfg), { text, rrect, wrap } = H(), L = S.films.filter(f => f.img).slice(0, 6), port = Hh > W * 1.05, pad = Math.round(Math.min(W, Hh) * .05), m = Math.min(W, Hh), F = full(S, Hh);
-    const n = L.length, cols = !n ? 1 : port ? Math.min(2, n) : Math.min(3, n), rows = Math.max(1, Math.ceil(n / cols)), gh = Hh * (port ? .58 : .6), gap = pad * .35;
-    const cw = (W - 2 * pad - (cols - 1) * gap) / cols, ch = (gh - pad - (rows - 1) * gap) / rows;
-    L.forEach((f, i) => { const r = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, n - r * cols), off = (cols - inRow) * (cw + gap) / 2, x = pad + off + k * (cw + gap), y = pad + r * (ch + gap);
-      g.globalAlpha = ap(i * .15, .5); g.save(); rrect(g, x, y, cw, ch, m * .02); g.clip(); img(g, f.img, x, y, cw, ch, c, f.focus, f.fx, true); g.restore(); g.globalAlpha = 1; });
+    // v5.9 D19: afişler kırpılmadan 2:3 (kare / dikeyde 3 × 2, yatayda 6 × 1). SM1: yelpaze ve büyük afiş + liste çeşitleri
+    const n = L.length, wide = W > Hh * 1.3, gh = Hh * (port ? .58 : .6), gap = pad * .35, kl = (cfg.soc.lay || {}).kapak || "izgara";
+    if (kl === "yelpaze" && n) { const ph = gh - pad * 1.2, pw = ph / 1.5, cx = W / 2, sp = Math.min(pw * .55, (W - 2 * pad - pw) / Math.max(1, n - 1));
+      L.forEach((f, i) => { const k = i - (n - 1) / 2; g.globalAlpha = ap(i * .12, .5); g.save(); g.translate(cx + k * sp, pad + ph / 2 + Math.abs(k) * pad * .25); g.rotate(k * .07); H().floatImg(g, f.img, ...H().srcRect(f.img), -pw / 2, -ph / 2, pw, ph); g.restore(); g.globalAlpha = 1; }); }
+    else if (kl === "buyuk" && n) { const ph = gh - pad * 1.2, pw = ph / 1.5; g.globalAlpha = ap(0, .5); H().floatImg(g, L[0].img, ...H().srcRect(L[0].img), pad, pad, pw, ph);
+      const sx = pad * 2 + pw, sw = W - sx - pad, k2 = L.slice(1), sh = Math.min(ph / Math.max(1, k2.length) - gap, ph * .3), tw = sh / 1.5;
+      k2.forEach((f, i) => { const y = pad + i * (sh + gap); g.globalAlpha = ap(.2 + i * .1, .5); g.save(); rrect(g, sx, y, tw, sh, m * .01); g.clip(); img(g, f.img, sx, y, tw, sh, c, f.focus, f.fx, true); g.restore(); text(g, f.nu || up(f.name), sx + tw + gap, y + sh / 2, { size: Math.min(sh * .36, m * .055), weight: 900, color: c.fg, base: "middle", maxW: sw - tw - gap, disp: true }); });
+      g.globalAlpha = 1; }
+    else { const cols = !n ? 1 : wide ? n : Math.min(3, n), rows = Math.max(1, Math.ceil(n / cols));
+      const cw = Math.min((W - 2 * pad - (cols - 1) * gap) / cols, ((gh - pad) - (rows - 1) * gap) / rows / 1.5), ch = cw * 1.5, gw = cols * cw + (cols - 1) * gap, x0 = (W - gw) / 2;
+      L.forEach((f, i) => { const r = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, n - r * cols), off = (cols - inRow) * (cw + gap) / 2, x = x0 + off + k * (cw + gap), y = pad + r * (ch + gap);
+        g.globalAlpha = ap(i * .15, .5); g.save(); rrect(g, x, y, cw, ch, m * .015); g.clip(); img(g, f.img, x, y, cw, ch, c, f.focus, f.fx, true); g.restore(); g.globalAlpha = 1; }); }
     fade(g, 0, gh * .6, W, gh * .4 + 1, c);
     const vz = cfg.soc.cover || cfg.vz || {}, t = wrap(g, up(vz.title || cfg.soc.title || "VİZYON PROGRAMI"), W - 2 * pad, m * .11, 900, 2, true); let y = gh + pad * .2;
     g.globalAlpha = ap(.4, .6); H().setF(g, 900, t.s, true); g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "top"; H().track(t.s); t.lines.forEach((l, i) => g.fillText(l, pad, y + i * t.s * 1.04)); if ("fontStretch" in g) g.fontStretch = "normal"; g.globalAlpha = 1;
@@ -295,12 +315,64 @@ const ESOS = (() => {
     if (vz.sub) text(g, SOS().title(vz.sub), pad, y + m * .03, { size: m * .045, weight: 600, color: c.mute, base: "middle", maxW: W - 2 * pad });
     text(g, "Kaydırın  →", W - pad, Hh - pad, { size: m * .04, weight: 800, color: acc, align: "right", base: "bottom" });
   }
+  /** v5.9 SM2: fragmanlı Reels / hikâye: üstte başlık, ortada fragman (16:9 tam genişlik), altta saatler */
+  function reels(g, S, W, Hh, L) {
+    const { f, label, lh, pad, c, acc, m, konu } = L, src = f.vid && f.vid.readyState >= 2 ? f.vid : f.img, vh = Math.min(W * 9 / 16, Hh * .42);
+    if (f.img) { const [sx, sy, sw, sh] = H().srcRect(f.img), cv = g.canvas; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); H().blurBg(g, f.img, sx, sy, sw, sh, 0, 0, cv.width, cv.height); g.fillStyle = H().rgba(c.bg, .6); g.fillRect(0, 0, cv.width, cv.height); g.restore(); }
+    let y = pad * 1.4; pill(g, up(label), pad, y, lh, c, acc); y += lh + pad * .5; y += nameBlock(g, S, f, pad, y, W - 2 * pad, m * .085, c, acc);
+    const vy = Math.max(y + pad * .3, (Hh - vh) / 2 - pad); g.globalAlpha = ap(.3, .5); if (!H().drawFit(g, src, 0, vy, W, vh, "doldur", 50, f.crop)) img(g, f.img, 0, vy, W, vh, c, f.focus, f.fx, true); g.globalAlpha = 1;
+    g.fillStyle = acc; g.fillRect(0, vy + vh, W, Math.max(3, m * .006));
+    body(g, S, f, konu, pad, vy + vh + pad * .8, W - 2 * pad, Hh - (vy + vh + pad * .8) - pad, c, acc, m * .13, true);
+  }
+  /* ---------- v5.9: yeni gönderiler ---------- */
+  /** SM4 / SM5: afiş kolajı + sıra numarası (en çok izlenenlerde) */
+  function girenler(g, S, W, Hh, rank) {
+    const cfg = S.cfg, c = H().C(cfg), acc = H().A(cfg), { text, rrect, wrap } = H(), L = S.films.filter(f => f.img).slice(0, rank ? 5 : 6), pad = Math.round(Math.min(W, Hh) * .06), m = Math.min(W, Hh), port = Hh > W * 1.05;
+    const t = up(cfg.soc.title || (rank ? "EN ÇOK İZLENENLER" : "BU HAFTA VİZYONDA")); kicker(g, rank ? "SON 7 GÜN" : "VİZYONA GİRENLER", pad, pad * 1.1, m * .03, acc);
+    const tw = wrap(g, t, W - 2 * pad, m * .09, 900, 2, true); g.globalAlpha = ap(.2, .5); H().setF(g, 900, tw.s, true); g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "top"; H().track(tw.s);
+    tw.lines.forEach((l, i) => H().ttl(g, l, pad, pad * 1.7 + i * tw.s * 1.04, tw.s, c.fg, acc)); g.globalAlpha = 1; const y0 = pad * 2 + tw.lines.length * tw.s * 1.04 + pad * .3;
+    if (!L.length) return text(g, rank ? "Satış verisi yok" : "Bu hafta yeni film yok", W / 2, Hh / 2, { size: m * .04, weight: 700, color: c.mute, align: "center", base: "middle" });
+    const n = L.length, cols = rank ? n : port ? Math.min(2, n) : Math.min(3, n), rows = Math.ceil(n / cols), gap = pad * .4, bot = Hh - pad * (rank ? 2.2 : 1.6);
+    const cw = Math.min((W - 2 * pad - gap * (cols - 1)) / cols, ((bot - y0) - gap * (rows - 1)) / rows / 1.5), ch = cw * 1.5, x0 = (W - (cols * cw + (cols - 1) * gap)) / 2, yc = y0 + Math.max(0, ((bot - y0) - (rows * ch + (rows - 1) * gap)) / 2);
+    L.forEach((f, i) => { const r = Math.floor(i / cols), k = i % cols, inRow = Math.min(cols, n - r * cols), x = x0 + (cols - inRow) * (cw + gap) / 2 + k * (cw + gap), y = yc + r * (ch + gap);
+      g.globalAlpha = ap(.4 + i * .12, .5); g.save(); rrect(g, x, y, cw, ch, m * .012); g.clip(); img(g, f.img, x, y, cw, ch, c, f.focus, f.fx, true); g.restore();
+      if (rank) { const rr = cw * .2; g.fillStyle = acc; g.beginPath(); g.arc(x + rr * .9, y + rr * .9, rr * .75, 0, Math.PI * 2); g.fill(); text(g, String(i + 1), x + rr * .9, y + rr * .95, { size: rr * .9, weight: 900, color: c.ink, align: "center", base: "middle" });
+        text(g, f.nu || up(f.name), x + cw / 2, y + ch + pad * .45, { size: Math.min(cw * .1, m * .03), weight: 800, color: c.fg, align: "center", base: "middle", maxW: cw, disp: true }); }
+      g.globalAlpha = 1; });
+  }
+  /** SM3: kampanya / halk günü */
+  function kampanya(g, S, W, Hh) {
+    const cfg = S.cfg, c = H().C(cfg), acc = H().A(cfg), { text, wrap, rrect } = H(), K = cfg.soc.kamp || {}, pad = Math.round(Math.min(W, Hh) * .07), m = Math.min(W, Hh);
+    kicker(g, K.kick || "KAMPANYA", W / 2, Hh * .2, m * .032, acc, "center");
+    const t = wrap(g, up(K.title || "HALK GÜNÜ"), W - 2 * pad, m * .16, 900, 2, true); g.globalAlpha = ap(.2, .5); H().setF(g, 900, t.s, true); g.textAlign = "center"; g.textBaseline = "middle"; H().track(t.s);
+    const cy = Hh * .4; t.lines.forEach((l, i) => H().ttl(g, l, W / 2, cy + (i - (t.lines.length - 1) / 2) * t.s * 1.04, t.s, c.fg, acc)); g.globalAlpha = 1; let y = cy + t.lines.length * t.s * .55 + pad * .5;
+    if (K.sub) { text(g, K.sub, W / 2, y, { size: m * .05, weight: 800, color: acc, align: "center", base: "middle", maxW: W - 2 * pad }); y += m * .09; }
+    if (K.price) { g.globalAlpha = ap(.6, .4); g.font = H().font(900, m * .1); const pw = g.measureText(K.price).width + m * .08; rrect(g, W / 2 - pw / 2, y, pw, m * .14, m * .03); g.fillStyle = acc; g.fill(); text(g, K.price, W / 2, y + m * .072, { size: m * .1, weight: 900, color: c.ink, align: "center", base: "middle" }); y += m * .2; g.globalAlpha = 1; }
+    if (K.txt) text(g, K.txt, W / 2, y + m * .02, { size: m * .034, weight: 600, color: c.mute, align: "center", base: "middle", maxW: W - 2 * pad });
+  }
+  /** SM6: replik kartı (tırnaklı, büyük) */
+  function replik(g, S, W, Hh) {
+    const cfg = S.cfg, c = H().C(cfg), acc = H().A(cfg), { text, wrap } = H(), R = cfg.soc.rep || {}, pad = Math.round(Math.min(W, Hh) * .09), m = Math.min(W, Hh);
+    text(g, "“", pad, Hh * .26, { size: m * .3, weight: 900, color: acc, base: "middle" });
+    let size = m * .085, r; for (let i = 0; i < 20; i++) { r = wrap(g, R.q || "Güç seninle olsun.", W - 2 * pad, size, 700, 5); if (r.lines.length * r.s * 1.25 < Hh * .5) break; size *= .92; }
+    g.globalAlpha = ap(.2, .6); g.font = `italic 700 ${r.s}px Georgia,Cambria,serif`; g.fillStyle = c.fg; g.textAlign = "left"; g.textBaseline = "top"; H().track(r.s); const y0 = Hh * .32; r.lines.forEach((l, i) => g.fillText(l, pad, y0 + i * r.s * 1.25)); g.globalAlpha = 1;
+    const y = y0 + r.lines.length * r.s * 1.25 + pad * .4; g.fillStyle = acc; g.fillRect(pad, y, m * .08, Math.max(3, m * .006));
+    text(g, up(R.film || ""), pad, y + pad * .55, { size: m * .04, weight: 800, color: c.mute, base: "middle", maxW: W - 2 * pad, spacing: m * .006 });
+  }
+  /** SM7: bitiş kartı */
+  function bitis(g, S, W, Hh) {
+    const cfg = S.cfg, c = H().C(cfg), acc = H().A(cfg), { text } = H(), E2 = cfg.soc.end || {}, m = Math.min(W, Hh);
+    if (S.logo) { const lw = m * .3, lh = lw * S.logo.height / S.logo.width; g.drawImage(S.logo, W / 2 - lw / 2, Hh * .2, lw, lh); }
+    g.globalAlpha = ap(.2, .5); H().setF(g, 900, m * .1, true); g.textAlign = "center"; g.textBaseline = "middle"; H().ttl(g, up(E2.title || "BİLETLER GİŞEDE"), W / 2, Hh * .5, m * .1, c.fg, acc); g.globalAlpha = 1;
+    let y = Hh * .62; for (const t of [E2.phone, E2.addr, E2.cinema].filter(Boolean)) { text(g, t, W / 2, y, { size: m * .042, weight: 700, color: c.mute, align: "center", base: "middle", maxW: W * .86 }); y += m * .07; }
+  }
   function draw(g, S, W0, H0) {
     AT = S.cfg.anim && S.t != null ? S.t : null;
     const I = H().inset(S.cfg, W0, H0); g.save(); g.translate(I.x, I.y); const W = W0 - 2 * I.x, Hh = H0 - 2 * I.y, k = (S.cfg.soc || {}).kind;
     if (k === "film") film(g, S, W, Hh, false); else if (k === "konu") film(g, S, W, Hh, true); else if (k === "yakinda") yakinda(g, S, W, Hh);
     else if (k === "etkinlik") etkinlik(g, S, W, Hh); else if (k === "bayram") bayram(g, S, W, Hh); else if (k === "hatirlatma") hatirlatma(g, S, W, Hh); else if (k === "kapak") kapak(g, S, W, Hh);
-    g.restore(); g.globalAlpha = 1;
+    else if (k === "kampanya") kampanya(g, S, W, Hh); else if (k === "replik") replik(g, S, W, Hh); else if (k === "girenler") girenler(g, S, W, Hh, false); else if (k === "enler") girenler(g, S, W, Hh, true); else if (k === "bitis") bitis(g, S, W, Hh);
+    sweep(g, W, Hh); g.restore(); g.globalAlpha = 1;
   }
   return { draw };
 })();

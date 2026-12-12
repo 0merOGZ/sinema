@@ -1,5 +1,19 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.9.0", t: "Tasarım sistemi: Ekran, Menü ve Tabela", items: [
+    "Ekran → Hazır tasarımlar: Gişe klasik, Modern, Sade, Şık, Süslü, Retro, Yüksek okunabilirlik, Neon, Editoryal, Aile, Detaylı, A4 kurumsal, Kış; tek tıkla tema, yazı, süs, salon etiketi ve saat kutusu birlikte gelir",
+    "Temadan bağımsız süsler (çift çerçeve, Art Deco, ışın, ampul, film şeridi, neon, spot, kâğıt greni, konfeti, kar), 7 salon etiketi ve 11 saat kutusu biçimi, yeni temalar ve yazı setleri; Türkçe deneme satırı",
+    "Yeni tek film düzenleri: Film odağı (afişe göre kendini seçer), Editoryal, Işıklı afiş, Cam kartlar, Diyagonal, Dev bilet, Galeri (fragmandan iki sahne), Tipografik",
+    "Yeni panolar: Afiş duvarı, Sıradaki seanslar, Gün ızgarası, Salon panosu, Lobi (program + dönen afiş), Salon kapısı, Yakında, Kampanya, Etkinlik",
+    "Düzeltmeler: yabancı film adı İ almaz (JOHN WICK), fragmanın başındaki logo ve siyah kareler atlanır, kenar payında zemin tek parça, ızgarada etiket boyu sınırlı, dar sütunda yaş rozeti afişin köşesinde, gece seansı ✱ ya da ☾",
+    "Canlı ekran: kayan duyuru yazısı, köşede saat ve gün, 'giriş başladı / başladı' durumu, AZ YER / DOLU (sayı yazılmaz), saate göre sırayla değişen ekranlar; hareket yoksa saniyede bir çizilir",
+    "Vitrin geçişleri: Kayma, Yumuşak, Perde, Yavaş yakınlaşma; fragmansız MP4 beklemeden üretilir",
+    "Sosyal medya: kırpılmayan kapak (3×2 afiş, yelpaze, büyük afiş + liste), sonda bitiş kartı, fragmanlı Reels, Vizyona girenler, En çok izlenenler, Kampanya (halk günü fiyatı tarifeden), Replik kartı; hikâyede 4'ten çok film sayfalara bölünür; hatırlatmada hedef seans vurgulanır",
+    "Menü: Kahraman menü, Hibrit pano (menüler + tekli fiyatlar), Boy merdiveni, Rafsız kartlar, Kafe listesi; Kara tahta, Retro diner, Pastel temaları; kurdele, kampanya bandı, vizyon şeridi, hesaplı avantaj notu (veri eksikse yazmaz), yeni ürün çizimleri, Ekran teması",
+    "Menü: Çoklu TV seti (mısır ve atıştırmalık · menüler · içecek ve tatlı) ve Canlı ekranda oynat (fiyat değişince en geç 1 dakikada yenilenir); A5 tezgâh listesi, '95 ₺' fiyat yazımı, uzun listede taşma yok",
+    "Tabela: yeni salon kapısı (dev numara, afiş, yaş simgeleri, saatler) ve bütün salonlar tek PDF; stiller Sade, Koyu lüks, Art Deco, Mimari yön, Güvenlik bandı, Aile; 'Ekran'daki tasarıma uy'",
+    "Tabela: çok satırlı yön tabelası, uyumlu setler (yön bulma, hizmet, salon kuralları, gişe) tek PDF, 21 yeni hazır metin, 8 yeni simge, Menü'den büfe fiyat tabelası",
+  ] },
   { v: "v5.8.3", t: "Daha büyük saatler ve görünüm düzeltmeleri", items: [
     "Vizyon programı: çok seanslı filmde saatler gerektiğinde ikinci satıra geçer; bütün yazı küçülmez, ekran dolar (TV, dikey monitör, sosyal medya)",
     "6'lı fragman ızgarası: salon ve dil tek etikette (S1 · DUBLAJ), film adı en çok iki satır; iki dilli filmlerde saatler yaklaşık iki kat büyük",

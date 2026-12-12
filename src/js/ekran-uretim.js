@@ -32,14 +32,16 @@ async function eVideo(cfg, dur, prog, cancel) {
     const enc = new VideoEncoder({ output: (ch, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) avcC = new Uint8Array(meta.decoderConfig.description); const b = new Uint8Array(ch.byteLength); ch.copyTo(b); frames.push({ data: b, ts: ch.timestamp, dur: ch.duration, key: ch.type === "key" }); }, error: e => err = e });
     enc.configure(vc);
     const fps = 30, N = Math.round(dur * fps); await S.start(); const t0 = performance.now(); let i = 0, behind = 0;
+    // v5.9 PF2: fragman yoksa beklemeden kodlanır; hiç hareket yoksa kare bir kez çizilir (15 sn'lik program videosu birkaç saniyede biter)
+    const fast = !S.films.some(f => f.vid); let still = false;
     while (i < N) {
       if (cancel.on) throw new Error("İptal edildi"); if (err) throw err;
-      const target = Math.min(N, Math.floor((performance.now() - t0) / 1000 * fps) + 1);
+      const target = fast ? N : Math.min(N, Math.floor((performance.now() - t0) / 1000 * fps) + 1);
       if (i >= target) { await sleep(4); continue; }
-      if (target - i > 2) behind++;
-      S.draw(i / fps); const f = new VideoFrame(S.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: i % 60 === 0 }); f.close(); i++;
+      if (!fast && target - i > 2) behind++;
+      if (!still) { S.draw(i / fps); if (fast && i === 0 && !S.animated && !cfg.anim) still = true; } const f = new VideoFrame(S.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: i % 60 === 0 }); f.close(); i++;
       while (enc.encodeQueueSize > 12) await sleep(2);
-      if (i % 15 === 0) prog(i / N * .9, `${Math.round(i / fps)} / ${dur} sn`);
+      if (i % 15 === 0) { prog(i / N * .9, `${Math.round(i / fps)} / ${dur} sn`); if (fast) await sleep(0); }
     }
     await enc.flush(); enc.close(); S.stop();
     let audio = null; const mus = cfg.tpl === "sosyal" && EST().soc.music;
@@ -81,10 +83,20 @@ async function eProduce(cfgs) {
   finally { EBUSY = false; }
 }
 /** canlı ekran: PC'ye bağlı ikinci monitörde video üretmeden oynatır; saatler dakikada bir yenilenir */
+let ESEQ = null;
 async function eLive() {
+  clearTimeout(ESEQ); const Q = EST().seq; if (Q && Q.on && (Q.items || []).length) return eLiveSeq(0, true);
   const cfg = eCfg(); if (!(cfg.films.length || (cfg.vz && cfg.vz.films.length))) return toast(cfg.tpl === "program" ? "Vizyon programında seans yok" : "Film seçin");
   cfg.live = true; const r = await window.db.liveOpen(cfg); toast(r.ext ? "Canlı ekran ikinci monitörde açıldı (Esc: tam ekrandan çık)" : "İkinci monitör yok; pencere bu ekranda açıldı (F11: tam ekran)", 5000);
   clearInterval(ELIVE); ELIVE = setInterval(async () => { if (!(await window.db.liveIsOpen())) return clearInterval(ELIVE); window.db.liveUpdate(eCfg({ live: true })); }, 60000);
+}
+/** v5.9 CE5: canlı ekran sırası; her adımda tek sahne açılır (önceki kapanır), saatler dakikada bir yenilenir */
+async function eLiveSeq(i, first) {
+  const Q = EST().seq, L = eSeqActive((Q && Q.items) || []); if (!Q || !Q.on || !L.length) return;
+  if (!first && !(await window.db.liveIsOpen())) return; const x = L[i % L.length], cfg = eSeqCfg(x);
+  const r = await window.db.liveOpen(cfg); if (first) toast(`Canlı ekran sırası başladı (${L.length} adım)` + (r.ext ? " · ikinci monitörde" : " · F11: tam ekran"), 5000);
+  clearInterval(ELIVE); ELIVE = setInterval(async () => { if (!(await window.db.liveIsOpen())) { clearInterval(ELIVE); clearTimeout(ESEQ); return; } window.db.liveUpdate(eSeqCfg(x)); }, 60000);
+  ESEQ = setTimeout(() => eLiveSeq(i + 1), Math.max(10, +x.sec || 60) * 1000);
 }
 /** sistem testi: bu bilgisayarda 1080p / 720p kodlama hızı */
 async function eSysTest() {
@@ -97,9 +109,11 @@ async function eSysTest() {
     await enc.flush(); enc.close(); return { fps: Math.round(90000 / (performance.now() - t0)), codec: vc.codec, hw: vc.hardwareAcceleration }; };
   try {
     const a = typeof VideoEncoder === "undefined" ? null : await run(1920, 1080), b = typeof VideoEncoder === "undefined" ? null : await run(1280, 720);
+    // v5.9 PF5: seçili tasarımın çizim hızı (60 kare, fragmanlar oynarken)
+    let sp = null; try { const c = eCfg(); if (eHas(c)) { const S = await EM.scene(c, eHost()); await S.start(); const t1 = performance.now(); for (let i = 0; i < 60; i++) S.draw(i / 30); sp = (performance.now() - t1) / 60; S.stop(); } } catch (e) { sp = null; }
     const rec = !a ? "Bu bilgisayarda video üretilemez; PNG / JPG afiş üretebilirsiniz." : a.fps >= 75 ? "1080p rahat: fragman ızgarası dahil tüm şablonlar." : a.fps >= 40 ? "1080p olur; 9'lu ızgarada 720p önerilir." : b && b.fps >= 40 ? "720p önerilir; video gerçek süresinde hazırlanır." : "Bu bilgisayar video için yavaş; afiş (PNG / JPG) ya da başka bilgisayar önerilir.";
     box.innerHTML = `<div class="sbox" style="margin-top:8px"><b>Sistem testi</b><div class="small">${esc(info.cpu || "")} · ${info.cores || "?"} çekirdek · ${info.mem || "?"} GB bellek</div>
-      <div class="small">1080p kodlama: <b>${a ? a.fps + " kare/sn" : "yok"}</b> · 720p: <b>${b ? b.fps + " kare/sn" : "yok"}</b> (gerçek zaman için 30 kare/sn + fragman çözme payı gerekir)</div><div style="margin-top:6px"><b>Öneri:</b> ${rec}</div></div>`;
+      <div class="small">1080p kodlama: <b>${a ? a.fps + " kare/sn" : "yok"}</b> · 720p: <b>${b ? b.fps + " kare/sn" : "yok"}</b> (gerçek zaman için 30 kare/sn + fragman çözme payı gerekir)</div><div style="margin-top:6px"><b>Öneri:</b> ${rec}</div>${sp != null ? `<div class="small" style="margin-top:4px">Bu tasarımın çizimi: <b>${sp.toFixed(1)} ms / kare</b> · ${sp < 20 ? "rahat (30 kare/sn için 33 ms sınır)" : sp < 33 ? "sınırda; video yavaş üretilebilir" : "ağır: daha az fragman ya da 720p deneyin"}</div>` : ""}</div>`;
     logAct("ekran", `Sistem testi: 1080p ${a ? a.fps : 0} kare/sn, 720p ${b ? b.fps : 0} kare/sn`);
   } catch (e) { box.innerHTML = `<div class="small warn">Test yapılamadı: ${esc(e.message || e)}</div>`; } finally { EBUSY = false; }
 }
@@ -132,6 +146,10 @@ function eSocBind(E, save1, pick) {
   on("#ek_stt", "onchange", t => { so.title = t.value.trim().toLocaleUpperCase("tr-TR"); }); on("#ek_sbr", "onchange", t => { so.brand = t.checked; }); on("#ek_stg", "onchange", t => { so.tags = t.value.trim(); });
   on("#ek_vzp", "onchange", t => { E.vzProg = t.value; }); on("#ek_sfi", "onchange", t => { so.film = t.value; });
   on("#ek_sko", "onchange", t => { const k = $("#ek_sfi").value; if (k) (M[k] = M[k] || {}).konu = t.value.trim(); });
+  // v5.9: kampanya, replik, bitiş
+  const kp = () => (so.kamp = so.kamp || {}); on("#ek_kpk", "onchange", t => { kp().kick = t.value.trim(); }); on("#ek_kpt", "onchange", t => { kp().title = t.value.trim(); }); on("#ek_kps", "onchange", t => { kp().sub = t.value.trim(); });
+  on("#ek_kpp", "onchange", t => { kp().price = t.value.trim(); }); on("#ek_kpx", "onchange", t => { kp().txt = t.value.trim(); }); on("#ek_ent", "onchange", t => { (so.end = so.end || {}).title = t.value.trim(); });
+  if ($("#ek_rpn")) $("#ek_rpn").onclick = () => save1(() => { so.repI = (+so.repI || 0) + 1 + Math.floor(Math.random() * 37); });
   // yakında
   bind("[data-syn]", "onchange", e => save1(() => { so.soon[+e.dataset.syn].name = e.value.trim(); }));
   bind("[data-syd]", "onchange", e => save1(() => { so.soon[+e.dataset.syd].date = e.value.trim(); }));

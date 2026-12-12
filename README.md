@@ -121,8 +121,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.8.3
-git push origin v5.8.3
+git tag v5.9.0
+git push origin v5.9.0
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -134,6 +134,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.9.0:** Ekran'da hazır tasarımlar (13 paket), temadan bağımsız süsler, yeni salon etiketi ve saat kutuları; 8 yeni tek film düzeni ve 9 yeni pano (afiş duvarı, sıradaki seanslar, gün ızgarası, lobi, salon kapısı…); canlı ekranda kayan yazı, saat, giriş durumu, AZ YER / DOLU ve ekran sırası; sosyal medyada kırpılmayan kapaklar, Reels, kampanya, replik, bitiş kartı; Menü'de kahraman, hibrit, boy merdiveni, rafsız kart ve kafe düzenleri, yeni temalar, çoklu TV seti ve canlı ekran; Tabela'da yeni salon kapısı, 6 stil, çok satırlı yön, setler ve 21 yeni hazır metin.
 - **v5.8.3:** Vizyon programında uzun saat satırları alta geçer ve yazı büyür; 6'lı fragman ızgarasında salon ve dil tek etikette, saatler büyük; açık vurgulu temalarda okunur dil yazısı; film konusu ve hatırlatma metni düzeltmeleri; Cam saat kutusu.
 - **v5.8.2:** Salon bilgisini gizleme (saatler birleşir ve büyür); Ölçü adımında TV kenar payı (%3 / %5 / %8); sosyal ve menü videosuna isteğe bağlı müzik, 12 / 15 / 30 sn; haftalık programla birlikte afiş görselleri.
 - **v5.8.0:** Excel'den vizyon sihirbazı (devam eden filmler, sütun silmeden yapıştırma, aynı film tanıma); satışı etkilemeyen taslak program ve taslaktan afiş; afişte kısa dil ve eşit saat ızgarası; eski filmlerin medyasını temizleme; yeni Menü stüdyosu (pano, büyük + küçük, fiyat listesi; PNG / PDF / MP4).

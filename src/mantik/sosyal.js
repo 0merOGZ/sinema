@@ -21,6 +21,17 @@
     gece_yarisi: { n: "Gece Yarısı & Şampanya", bg: { k: "lin", c: ["#0e1834", "#0a1228", "#050811"] }, fg: "#ffffff", mute: "#b8c1d9", band: "rgba(5,8,17,.8)", line: "rgba(226,194,117,.22)", card: "rgba(255,255,255,.06)", acc: "#e2c275", ink: "#0b132b" },
     obsidyen: { n: "Obsidyen", bg: { k: "rad", c: ["#1d1e22", "#121316", "#070709"] }, fg: "#ffffff", mute: "#a9abb2", band: "rgba(7,7,9,.82)", line: "rgba(255,255,255,.14)", card: "rgba(255,255,255,.06)", acc: "#e9e9ec", ink: "#121316" },
     zumrut: { n: "Zümrüt Salon", bg: { k: "lin", c: ["#0f3529", "#09221b", "#04100d"] }, fg: "#f5f2e7", mute: "#bcd5c8", band: "rgba(4,16,13,.8)", line: "rgba(212,175,55,.25)", card: "rgba(255,255,255,.06)", acc: "#d4af37", ink: "#09221b" },
+    // v5.9: hazır tasarımlara bağlı temalar (Sade, Modern, Şık, Retro, Yüksek okunabilirlik, Editoryal, Neon, Aile)
+    isvicre: { n: "İsviçre Siyah", bg: { k: "lin", c: ["#0a0a0b", "#0a0a0b"] }, fg: "#ffffff", mute: "#a1a1aa", band: "#141416", line: "rgba(255,255,255,.18)", card: "rgba(255,255,255,.05)", acc: "#e11d48", ink: "#ffffff", flat: true },
+    kuzey_tasi: { n: "Kuzey Taşı", bg: { k: "lin", c: ["#f3f1ec", "#ebe8e1"] }, fg: "#18181b", mute: "#52525b", band: "#faf9f6", line: "#d6d3cb", card: "#fbfaf7", acc: "#b4532a", ink: "#ffffff", light: true, flat: true },
+    grafit: { n: "Grafit", bg: { k: "lin", c: ["#1c1f24", "#111317"] }, fg: "#f2f2f2", mute: "#a8adb5", band: "rgba(14,16,19,.92)", line: "rgba(255,255,255,.14)", card: "rgba(255,255,255,.06)", acc: "#f5b301", ink: "#111317", flat: true },
+    uzay_cami: { n: "Uzay Camı", bg: { k: "rad", c: ["#16224a", "#111a33", "#0b1020"] }, fg: "#e8f0ff", mute: "#a9b8d8", band: "rgba(11,16,32,.78)", line: "rgba(160,200,255,.2)", card: "rgba(255,255,255,.08)", acc: "#38bdf8", ink: "#06121f" },
+    gala: { n: "Gala Şampanya", bg: { k: "rad", c: ["#211b10", "#14110b", "#0c0a07"] }, fg: "#f3ead7", mute: "#c9bc9f", band: "rgba(12,10,7,.9)", line: "rgba(229,201,139,.32)", card: "rgba(229,201,139,.07)", acc: "#e5c98b", ink: "#14110b", deco: "cift" },
+    kadife: { n: "Kadife Fuaye", bg: { k: "lin", c: ["#3b0d1a", "#2a0913", "#1a0710"] }, fg: "#f6e7d8", mute: "#dcbfae", band: "rgba(26,7,16,.82)", line: "rgba(201,162,39,.3)", card: "rgba(246,231,216,.07)", acc: "#c9a227", ink: "#1a0710" },
+    gece_krem: { n: "Gece & Krem", bg: { k: "lin", c: ["#0e1733", "#0b132b", "#080e21"] }, fg: "#f6f1e3", mute: "#bfc4d6", band: "rgba(8,14,33,.86)", line: "rgba(246,241,227,.2)", card: "rgba(246,241,227,.06)", acc: "#f2c14e", ink: "#0b132b", deco: "gren" },
+    mermer: { n: "Mermer & Bronz", bg: { k: "lin", c: ["#f7f3eb", "#f4efe6", "#ece5d8"] }, fg: "#2b2118", mute: "#6b5d4f", band: "#fbf8f2", line: "#dccfbb", card: "#fffcf6", acc: "#a0703a", ink: "#ffffff", light: true, deco: "gren" },
+    neon_gece: { n: "Neon Gece", bg: { k: "rad", c: ["#151528", "#0a0a12", "#050508"] }, fg: "#f5f5ff", mute: "#b3b3d6", band: "rgba(5,5,12,.84)", line: "rgba(0,229,255,.25)", card: "rgba(255,255,255,.05)", acc: "#00e5ff", acc2: "#ff2a85", ink: "#050508", deco: "neon" },
+    pastel: { n: "Pastel Aile", bg: { k: "lin", c: ["#fff7ec", "#fff4e6", "#ffe9d2"] }, fg: "#1f2937", mute: "#5b6472", band: "#fffaf3", line: "#f3d9bd", card: "#ffffff", acc: "#f97316", ink: "#ffffff", light: true, deco: "konfeti" },
   };
   /** v5.6: yazı karakteri setleri (Windows'ta hazır yazı tipleri; indirme yok). d: başlık, dw: kalınlık, st: genişlik, b: bilgi satırları */
   const TYPES = {
@@ -28,6 +39,13 @@
     sinema: { n: "Sinema", s: "dar ve kalın başlık", d: '"Bahnschrift","Arial Narrow",sans-serif', dw: 700, st: "condensed", b: '"Bahnschrift","Segoe UI",Arial,sans-serif' },
     modern: { n: "Modern", s: "temiz ve sade", d: '"Segoe UI",Arial,sans-serif', dw: 800, b: '"Segoe UI",Arial,sans-serif' },
     prestij: { n: "Prestij", s: "tırnaklı başlık: tiyatro, sanat filmi", d: 'Georgia,Cambria,"Times New Roman",serif', dw: 700, b: '"Segoe UI",Arial,sans-serif' },
+    // v5.9: yeni setler (hepsi Windows'ta hazır; yoksa sıradaki yazı tipine geçilir)
+    afis: { n: "Afiş", s: "kalın, gürültülü başlık: aksiyon, retro", d: 'Impact,"Arial Black","Bahnschrift",sans-serif', dw: 400, b: '"Bahnschrift","Segoe UI",Arial,sans-serif' },
+    editoryal: { n: "Editoryal", s: "tırnaklı başlık, temiz bilgi: şık, bülten", d: 'Georgia,"Palatino Linotype",Cambria,serif', dw: 700, b: '"Segoe UI",Arial,sans-serif', it: true },
+    teknik: { n: "Teknik", s: "dar başlık, eşit rakamlar: sade, okunaklı", d: '"Bahnschrift","Arial Narrow",sans-serif', dw: 600, st: "condensed", b: '"Bahnschrift","Segoe UI",Arial,sans-serif', tab: true },
+    sicak: { n: "Sıcak", s: "yuvarlak hatlı: aile, çocuk", d: '"Trebuchet MS",Candara,"Segoe UI",sans-serif', dw: 800, b: '"Trebuchet MS","Segoe UI",Arial,sans-serif' },
+    deco: { n: "Deco", s: "ince, geniş aralıklı başlık: Art Deco", d: '"Bahnschrift","Sitka Banner",Georgia,sans-serif', dw: 300, ls: .12, b: '"Bahnschrift","Segoe UI",Arial,sans-serif' },
+    elyazisi: { n: "El yazısı vurgu", s: "kısa başlıklar için: neon, gece", d: '"Segoe Script","Segoe Print",cursive', dw: 700, b: '"Segoe UI",Arial,sans-serif' },
   };
   /* ---------- v5.6: afişten otomatik ton ---------- */
   function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
@@ -83,6 +101,12 @@
     etkinlik: ["Tiyatro / etkinlik", "Yalnızca afiş: tarih ve saatler (bilet satışı yok)"],
     bayram: ["Bayram / kutlama", "Kutlama mesajı ve logo"],
     hatirlatma: ["Hatırlatma", "Kısa duyuru: son seanslar, son gün…"],
+    // v5.9
+    girenler: ["Vizyona girenler", "Bu hafta başlayan filmlerin afişleri (Cuma için)"],
+    enler: ["En çok izlenenler", "Son 7 günün ilk 3–5 filmi (bilet sayısı yazmaz)"],
+    kampanya: ["Kampanya / halk günü", "Tarifeden: gün ve fiyat; metin değiştirilebilir"],
+    replik: ["Replik kartı", "Seans duyurusu olmayan günler için film repliği"],
+    bitis: ["Bitiş kartı", "Kaydırmalı setin sonu: biletler gişede, telefon, adres"],
   };
   const BAYRAM = [["ramazan", "Ramazan Bayramınız kutlu olsun"], ["kurban", "Kurban Bayramınız kutlu olsun"], ["yilbasi", "Mutlu yıllar"], ["23nisan", "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı kutlu olsun"],
     ["19mayis", "19 Mayıs Atatürk'ü Anma, Gençlik ve Spor Bayramı kutlu olsun"], ["30agustos", "30 Ağustos Zafer Bayramı kutlu olsun"], ["29ekim", "29 Ekim Cumhuriyet Bayramımız kutlu olsun"], ["ozel", "Kendi metnim"]];
@@ -90,10 +114,12 @@
   /** v5.6: her türün yerleşim çeşitleri (ilki varsayılan) */
   const LAYS = {
     haftalik: [["liste", "Liste"], ["afisli", "Afişli liste"]], bugun: [["liste", "Liste"], ["afisli", "Afişli liste"]],
-    film: [["klasik", "Üst görsel"], ["sinematik", "Sinematik"], ["kart", "Yüzen kart"], ["editoryal", "Editoryal"], ["tipo", "Tipografik"]],
+    film: [["klasik", "Üst görsel"], ["sinematik", "Sinematik"], ["kart", "Yüzen kart"], ["editoryal", "Editoryal"], ["tipo", "Tipografik"], ["fragman", "Fragmanlı (Reels)"]],
     konu: [["klasik", "Üst görsel"], ["sinematik", "Sinematik"], ["kart", "Yüzen kart"], ["editoryal", "Editoryal"], ["tipo", "Tipografik"]],
     yakinda: [["izgara", "Izgara"], ["kapak", "Kapak"], ["liste", "Tarih etiketli"]],
     etkinlik: [["klasik", "Afiş + tarihler"], ["sade", "Sade duyuru"], ["tipo", "Tipografik"]],
+    girenler: [["izgara", "Afişler"]], enler: [["izgara", "Sıralı afişler"]], kampanya: [["klasik", "Büyük başlık"]], replik: [["klasik", "Tırnaklı"]], bitis: [["klasik", "Kimlik"]],
+    kapak: [["izgara", "3 × 2 afiş"], ["yelpaze", "Yelpaze"], ["buyuk", "Büyük afiş + liste"]],
     bayram: [["klasik", "Klasik"]], hatirlatma: [["klasik", "Klasik"], ["sinematik", "Sinematik"], ["kart", "Yüzen kart"], ["tipo", "Tipografik"]],
   };
   const layOf = (s, k) => { const L = LAYS[k] || [["klasik"]], v = ((s || {}).lay || {})[k]; return L.some(x => x[0] === v) ? v : L[0][0]; };
@@ -108,7 +134,7 @@
   }
   /** v5.6: hikâye güvenli alanı (üst ve alt, oran): uygulama arayüzünün kapattığı şeritler */
   const SAFE = { hikaye: [.12, .17] };
-  const SOC_DEF = () => ({ kind: "haftalik", size: "kare", fmt: "png", brand: true, film: "", title: "", soon: [], ev: { kind: "TİYATRO", title: "", sub: "", place: "", dates: [], note: "", img: null }, bay: { preset: "ramazan", msg: "", sub: "" }, rem: { title: "HATIRLATMA", text: "", film: "" }, tags: "", lay: {}, badges: [], safe: true, evs: [], dur: 12, music: null, cover: true });
+  const SOC_DEF = () => ({ kind: "haftalik", size: "kare", fmt: "png", brand: true, film: "", title: "", soon: [], ev: { kind: "TİYATRO", title: "", sub: "", place: "", dates: [], note: "", img: null }, bay: { preset: "ramazan", msg: "", sub: "" }, rem: { title: "HATIRLATMA", text: "", film: "" }, tags: "", lay: {}, badges: [], safe: true, evs: [], dur: 12, music: null, cover: true, kamp: { kick: "", title: "", sub: "", price: "", txt: "" }, repI: 0, end: { title: "" } });
   /** eksik alanları tamamlar (eski kayıtlar) */
   function normSoc(s) {
     const d = SOC_DEF(), r = s && typeof s === "object" ? s : {};   // yerinde tamamlanır (arayüz aynı nesneyi tutar)

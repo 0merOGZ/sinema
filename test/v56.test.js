@@ -17,7 +17,7 @@ test("afişten ton: gri afişte sıcak varsayılan vurgu; boş / saydam görseld
   assert.equal(SO.autoTheme(new Uint8ClampedArray(400 * 4)), null); assert.equal(SO.autoTheme(null), null);
 });
 test("yazı karakterleri: Klasik varsayılan, Sinema dar başlık (Bahnschrift)", () => {
-  assert.deepEqual(Object.keys(SO.TYPES), ["", "sinema", "modern", "prestij"]);
+  assert.deepEqual(Object.keys(SO.TYPES).slice(0, 4), ["", "sinema", "modern", "prestij"]);   // v5.9'da yeni setler sona eklendi
   assert.ok(SO.TYPES.sinema.d.startsWith('"Bahnschrift"')); assert.equal(SO.TYPES.sinema.st, "condensed");
   for (const t of Object.values(SO.TYPES)) assert.ok(t.n, "adı var");
 });

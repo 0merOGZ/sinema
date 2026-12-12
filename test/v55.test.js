@@ -6,7 +6,7 @@ const { cekirdek } = require("./yardimci");
 
 test("temalar: ilk 6 tema yerinde (v5.6'da 7 tema eklendi); açık kurumsal marka rengini kullanır", () => {
   assert.deepEqual(Object.values(SO.THEMES).map(t => t.n).slice(0, 6), ["Mor Yıldız", "Mordan Siyaha", "Altın-Siyah", "Perde", "Koyu Kırmızı", "Açık Kurumsal"]);
-  assert.equal(Object.keys(SO.THEMES).length, 13);
+  assert.equal(Object.keys(SO.THEMES).length, 23);                // v5.9: hazır tasarımlar için 10 tema eklendi
   assert.equal(SO.THEMES.acik_kurumsal.acc, null);
   for (const t of Object.values(SO.THEMES)) assert.ok(t.bg.c.length >= 2 && t.fg && t.mute && t.band, t.n);
 });
@@ -20,7 +20,7 @@ test("içerik simgeleri: en çok 3, bilinmeyenler atılır, sıra korunur", () =
 
 test("sosyal medya: 4 boyut, 8 şablon; ayarlar yerinde tamamlanır", () => {
   assert.deepEqual(Object.values(SO.SIZES).map(z => z[0] + "x" + z[1]), ["1080x1080", "1080x1350", "1080x1920", "1920x1080"]);
-  assert.deepEqual(Object.keys(SO.KINDS), ["haftalik", "bugun", "film", "yakinda", "konu", "etkinlik", "bayram", "hatirlatma"]);
+  assert.deepEqual(Object.keys(SO.KINDS), ["haftalik", "bugun", "film", "yakinda", "konu", "etkinlik", "bayram", "hatirlatma", "girenler", "enler", "kampanya", "replik", "bitis"]);
   const s = { kind: "yok", size: "dikey", ev: { title: "Oyun" } }, r = SO.normSoc(s);
   assert.equal(r, s, "aynı nesne (arayüz referansı bozulmaz)");
   assert.equal(r.kind, "haftalik"); assert.equal(r.size, "dikey"); assert.equal(r.ev.title, "Oyun"); assert.deepEqual(r.ev.dates, []); assert.equal(r.fmt, "png"); assert.equal(r.brand, true);

@@ -10,15 +10,26 @@ function mnPick(o, m) {
   const on = m.combos.filter(c => c.on && c.name.trim()), byId = id => on.find(c => c.id === id);
   if (o.kind === "ikili") { const a = byId(o.big) || on[0], b = byId(o.small) || on.find(c => c !== a); return [a, b].filter(Boolean); }
   if (o.kind === "tek") return [byId(o.one) || on[0]].filter(Boolean);
-  if (o.kind === "liste") return on;
+  if (o.kind === "kahraman") { const a = byId(o.big) || on[0], L = (o.sel || []).map(byId).filter(c => c && c !== a); return [a, ...(L.length ? L : on.filter(c => c !== a))].filter(Boolean).slice(0, 4); }
+  if (o.kind === "liste" || o.kind === "kafe") return on;
+  if (o.kind === "bento") { const L = (o.sel || []).map(byId).filter(Boolean); return (L.length ? L : on).slice(0, 6); }
   const L = (o.sel || []).map(byId).filter(Boolean); return (L.length ? L : on).slice(0, 4);
 }
 function mnSpec(job = {}) {
-  const m = MNU(), o = { ...m.out, ...job }, sz = MNM().SIZES[o.size] || MNM().SIZES.tv, T = MNM().THEMES[o.theme] || MNM().THEMES.mor;
+  const m = MNU(), o = { ...m.out, ...job }, sz = MNM().SIZES[o.size] || MNM().SIZES.tv, T = o.theme === "ekran" ? "ekran" : MNM().THEMES[o.theme] || MNM().THEMES.mor;
   const wu = x => x.img ? { ...x, img: { ...x.img, url: mnImgURL(x.img) } } : x;
   const mm = { ...m, items: m.items.map(wu), combos: m.combos.map(wu), drink: { ...m.drink, imgs: m.drink.imgs.map(d => ({ ...d, url: mnImgURL(d) })) } };
-  const combos = (job.combos || mnPick(o, m).map(c => c.id)).map(id => mm.combos.find(c => c.id === id)).filter(Boolean);
-  return { m: mm, W: sz[0], H: sz[1], kind: o.kind, T, badge: o.badge, combos, bg: m.bgImg ? mnImgURL(m.bgImg) : "", size: o.size };
+  // v5.9 MN10: çoklu TV setinde liste yalnızca seçilen kategorileri gösterir
+  if (job.cats) { mm.items = mm.items.map(x => ({ ...x, on: x.on && job.cats.includes(x.cat) })); mm.combos = mm.combos.map(c => ({ ...c, on: false })); if (job.title) mm.title = job.title; }
+  mm.out = o; const combos = (job.combos || mnPick(o, m).map(c => c.id)).map(id => mm.combos.find(c => c.id === id) || m.combos.find(c => c.id === id)).filter(Boolean);
+  return { m: mm, W: sz[0], H: sz[1], kind: o.kind, T: T === "ekran" ? mnEkranTheme() : T, badge: o.badge, combos, bg: m.bgImg ? mnImgURL(m.bgImg) : "", size: o.size, vz: o.vz ? mnVzPosters() : [] };
+}
+/** v5.9 MN12: vizyon şeridi için bu haftanın afişleri (Ekran'daki film medyası) */
+function mnVzPosters() { try { return (typeof eFilms === "function" ? eFilms() : []).filter(f => f.groups && f.groups.length && f.m && f.m.poster).slice(0, 8).map(f => medyaURL(f.m.poster)); } catch (e) { return []; } }
+/** v5.9 MN2: Ekran'da seçili temanın renkleriyle menü teması */
+function mnEkranTheme() {
+  const E = typeof EST === "function" ? EST() : {}, th = MANTIK.sosyal.THEMES[E.theme] || Object.values(MANTIK.sosyal.THEMES)[0], c = th, B = (th.bg && th.bg.c) || ["#222", "#111", "#000"], acc = c.acc || "#e11d48", light = !!th.light;
+  return { n: "Ekran teması", bg: [B[0], B[1] || B[0], B[2] || B[1] || B[0]], fg: c.fg || (light ? "#141414" : "#fff"), mute: c.mute || (light ? "#555" : "rgba(255,255,255,.75)"), acc, badge: acc, badgeInk: c.ink || (light ? "#fff" : "#111"), star: acc, shelf: light ? ["#e8e4dc", "#d6d0c4"] : ["#3a3328", "#15120d"], card: light ? "rgba(0,0,0,.04)" : "rgba(255,255,255,.06)", stars: false, light };
 }
 /** logo: Ekran'daki kimlik logosu (koyu zeminde istenirse beyaza çevrilir) */
 async function mnLogo(T) {
@@ -40,7 +51,7 @@ function drawMenu() {
       <div class="row2" style="max-width:460px"><button class="btn dark" id="mn_st">Hızlı başlangıç</button><button class="btn" id="mn_e0">Boş başla</button></div></div>`
     : C.map(([k, n]) => { const L = m.items.map((x, i) => ({ x, i })).filter(o => o.x.cat === k); return `<div class="mncat"><div class="inl"><b>${n}</b><span style="flex:1"></span><button class="btn sm" data-mna="${k}">${ic("plus")}Ürün</button></div>
       ${L.map(({ x, i }) => `<div class="mnit ${x.on ? "" : "off"}"><input type="checkbox" data-mno="${i}" ${x.on ? "checked" : ""} title="Listede göster" aria-label="${esc(x.name)} listede göster">${thumb(x.img, `data-mni="${i}"`, "Ürün görseli (PNG, saydam zemin önerilir)")}
-        <input class="mnn" data-mnn="${i}" value="${esc(x.name)}" placeholder="Ürün adı" aria-label="Ürün adı">
+        <input class="mnn" data-mnn="${i}" value="${esc(x.name)}" placeholder="Ürün adı" aria-label="Ürün adı">${x.img ? "" : `<select data-mnic="${i}" aria-label="Çizim" title="Görsel yoksa çizilen simge" style="max-width:110px">${[["", "Çizim: oto"], ["kahve", "Kahve"], ["su", "Su"], ["cikolata", "Çikolata"], ["sosisli", "Sosisli"], ["buzlu", "Buzlu içecek"]].map(([v, n]) => `<option value="${v}" ${(x.icon || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select>`}
         <span class="mnsz">${x.sizes.map((s, j) => `<span class="mnsc"><input data-mzn="${i}.${j}" value="${esc(s.n)}" placeholder="boy" aria-label="Boy" style="width:64px"><input data-mzp="${i}.${j}" type="number" min="0" step="0.5" value="${s.p || ""}" placeholder="fiyat" aria-label="${esc(x.name)} ${esc(s.n)} fiyat" style="width:74px">${x.sizes.length > 1 ? `<button data-mzx="${i}.${j}" aria-label="Boyu sil" title="Boyu sil">×</button>` : ""}</span>`).join("")}<button class="btn sm" data-mzb="${i}" title="Boy ekle (ör. Küçük / Orta / Büyük)">+ boy</button></span>
         <button class="btn sm danger" data-mnx="${i}" aria-label="Ürünü sil" title="Ürünü sil">×</button></div>`).join("") || `<div class="small muted">Ürün yok</div>`}</div>`; }).join("");
   // 2 · menüler
@@ -48,13 +59,14 @@ function drawMenu() {
   const combos = m.combos.map((c, i) => `<div class="mncb ${c.on ? "" : "off"}"><div class="inl"><input type="checkbox" data-mco="${i}" ${c.on ? "checked" : ""} aria-label="${esc(c.name)} göster" title="Çıktılarda göster">${thumb(c.img, `data-mci="${i}"`, "Menünün kendi görseli (yoksa içindeki ürünlerden oluşur)")}
       <input data-mcn="${i}" value="${esc(c.name)}" placeholder="Menü adı (ör. KÜÇÜK MENÜ)" style="flex:1" aria-label="Menü adı"><input data-mcp="${i}" type="number" min="0" step="0.5" value="${c.price || ""}" placeholder="fiyat" style="width:90px;flex:none" aria-label="${esc(c.name)} fiyat">
       <button class="btn sm" data-mcu="${i}" ${i ? "" : "disabled"} aria-label="Yukarı">↑</button><button class="btn sm danger" data-mcx="${i}" aria-label="Menüyü sil">×</button></div>
-    <div class="inl" style="margin-top:4px"><input data-mcd="${i}" value="${esc(c.desc)}" placeholder="İçerik yazısı (ör. 1 küçük mısır + 1 içecek)" aria-label="İçerik"><button class="btn sm" data-mcw="${i}" title="İçindeki ürünlerden yaz">İçerikten yaz</button></div>
+    <div class="inl" style="margin-top:4px"><input data-mcd="${i}" value="${esc(c.desc)}" placeholder="İçerik yazısı (ör. 1 küçük mısır + 1 içecek)" aria-label="İçerik"><input data-mcr="${i}" value="${esc(c.ribbon || "")}" list="mn_rbl" placeholder="Kurdele (isteğe bağlı)" maxlength="24" style="width:150px;flex:none" aria-label="Kurdele"><button class="btn sm" data-mcw="${i}" title="İçindeki ürünlerden yaz">İçerikten yaz</button></div>
     <div class="mnparts">${c.parts.map((p, j) => { const it = m.items.find(x => x.id === p.i); return it ? `<span class="mnp"><button data-mpm="${i}.${j}" aria-label="Azalt">−</button><b>${p.n}</b> ${esc(it.name)}<button data-mpp="${i}.${j}" aria-label="Artır">+</button><button data-mpx="${i}.${j}" aria-label="Çıkar">×</button></span>` : ""; }).join("")}
       <select data-mca="${i}" aria-label="Menüye ürün ekle" style="max-width:170px">${itemOpt}</select><span class="small muted">görselde gösterilir</span></div></div>`).join("");
   // 5 · çıktı seçenekleri
   const K = MNM().KINDS, sizes = MNM().sizesFor(o.kind).map(k => [k, MNM().SIZES[k][2]]);
   const selUI = o.kind === "pano" ? `<span>Menüler</span><span class="inl" style="flex-wrap:wrap">${on.map(c => `<label class="small"><input type="checkbox" data-mos="${c.id}" ${(o.sel || []).includes(c.id) ? "checked" : ""}> ${esc(c.name)}</label>`).join("") || `<span class="small">Menü yok</span>`}<span class="small muted">(en çok 4; seçilmezse ilk 4)</span></span>`
     : o.kind === "ikili" ? `<span>Büyük</span><select id="mn_big" style="max-width:220px">${on.map(c => `<option value="${c.id}" ${c.id === (mnPick(o, m)[0] || {}).id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><span>Küçük</span><select id="mn_small" style="max-width:220px">${on.map(c => `<option value="${c.id}" ${c.id === (mnPick(o, m)[1] || {}).id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`
+    : o.kind === "kahraman" ? `<span>Büyük</span><select id="mn_big" style="max-width:220px">${on.map(c => `<option value="${c.id}" ${c.id === (mnPick(o, m)[0] || {}).id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select><span>Yanında</span><span class="inl" style="flex-wrap:wrap">${on.map(c => `<label class="small"><input type="checkbox" data-mos="${c.id}" ${(o.sel || []).includes(c.id) ? "checked" : ""}> ${esc(c.name)}</label>`).join("")}</span>`
     : o.kind === "tek" ? `<span>Menü</span><select id="mn_one" style="max-width:240px">${on.map(c => `<option value="${c.id}" ${c.id === (mnPick(o, m)[0] || {}).id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>` : "";
   const fmts = [["png", "PNG"], ["jpg", "JPG"], ["pdf", "PDF"], ["mp4", "MP4 · hafif hareketli"]];
   body.innerHTML = `<div class="ekl"><div class="ekf">
@@ -63,13 +75,18 @@ function drawMenu() {
       <div class="hint">Menünün görseli seçilmezse içindeki ürünlerin görselleri yan yana dizilir (mısır önde). Ürün görseli de yoksa sade bir mısır kovası / bardak çizilir. PNG ve saydam zeminli görseller en iyi sonucu verir.</div>`) : ""}
     ${step(3, "Başlık, içecek notu ve görseller", `<div class="ekopts"><span>Başlık</span><input id="mn_t" value="${esc(m.title)}" maxlength="40" placeholder="ör. BÜFE · MENÜLER" style="max-width:260px">
       <span>Alt yazı</span><input id="mn_s" value="${esc(m.sub)}" maxlength="80" placeholder="ör. Fiyatlara KDV dahildir" style="max-width:320px">
-      <span>Para birimi</span>${seg("mn_cur", [["TL", "310 TL"], ["₺", "₺310"], ["", "310"]], m.cur)}
+      <span>Para birimi</span>${seg("mn_cur", [["TL", "310 TL"], ["₺s", "310 ₺"], ["₺", "₺310"], ["", "310"]], m.cur)}
       <span>İçecek notu</span><input id="mn_dn" value="${esc(m.drink.note)}" maxlength="90" placeholder="ör. Menülerde içecek: kola ya da dolaptan dilediğiniz içecek" style="max-width:420px">
       <span>İçecek görselleri</span><span class="inl" style="flex-wrap:wrap">${m.drink.imgs.map((d, i) => `<span class="mnthw">${thumb(d, `data-mdi="${i}"`, "Değiştir")}<button class="lnk danger" data-mdx="${i}" aria-label="Görseli kaldır">×</button></span>`).join("")}<button class="btn sm" id="mn_dadd">${ic("plus")}Görsel</button><span class="small muted">altta not şeridinde</span></span>
       <span>Zemin görseli</span><span class="inl">${m.bgImg ? `${thumb(m.bgImg, `id="mn_bg"`, "Zemin görseli")}<a class="lnk danger" id="mn_bgx">Kaldır</a>` : `<button class="btn sm" id="mn_bg">Seç…</button><span class="small muted">isteğe bağlı, soluk görünür</span>`}</span>
       <label><input type="checkbox" id="mn_lg" ${m.logo ? "checked" : ""}> Başlıkta logo (Ekran → Sinema kimliği)</label></div>`)}
     ${step(4, "Tasarım", `<div class="thsws">${Object.entries(TH).map(([k, t]) => `<button class="thsw ${o.theme === k ? "on" : ""}" data-mth="${k}" title="${esc(t.n)}"><i style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[2]})"></i><em style="background:${t.badge}"></em><span>${esc(t.n)}</span></button>`).join("")}</div>
-      <div class="ekopts" style="margin-top:10px"><span>Fiyat rozeti</span>${seg("mn_bd", Object.entries(MNM().BADGES), o.badge)}</div>`)}
+      <div class="ekopts" style="margin-top:10px"><span>Fiyat rozeti</span>${seg("mn_bd", Object.entries(MNM().BADGES), o.badge)}
+        <span>Ekran teması</span><label class="small"><input type="checkbox" id="mn_eth" ${o.theme === "ekran" ? "checked" : ""}> Ekran sekmesinde seçili temanın renkleri (Ekran ve menü aynı görünür)</label>
+        <span title="Yalnızca menüdeki ürünlerin tekli fiyatları girilmişse ve menü daha ucuzsa yazar">Avantaj notu</span><label class="small"><input type="checkbox" id="mn_adv" ${o.adv ? "checked" : ""}> "Tekli fiyatlara göre 20 TL avantaj" (hesaplanır; veri eksikse yazmaz)</label>
+        <span>Kampanya bandı</span><input id="mn_band" value="${esc(o.band || "")}" maxlength="80" placeholder="ör. Her Çarşamba büyük menüde içecek bizden" style="max-width:380px">
+        <span>Vizyon şeridi</span><label class="small"><input type="checkbox" id="mn_vz" ${o.vz ? "checked" : ""}> Altta "Şimdi vizyonda" ve küçük afişler (Ekran'daki film medyası)</label></div>
+      <datalist id="mn_rbl"><option value="EN ÇOK TERCİH EDİLEN"><option value="AİLE BOYU"><option value="YENİ"><option value="AVANTAJLI"></datalist>`)}
     ${step(5, "Çıktı", `<div class="seg" id="mn_k" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">${Object.entries(K).map(([k, [a, b]]) => `<button data-v="${k}" class="${o.kind === k ? "on" : ""}">${a}<small>${b}</small></button>`).join("")}</div>
       <div class="ekopts" style="margin-top:10px"><span>Ölçü</span>${seg("mn_sz", sizes, o.size)}${selUI}
         <span>Biçim</span>${seg("mn_fm", fmts, o.fmt)}
@@ -79,7 +96,7 @@ function drawMenu() {
   <div class="ekp"><div class="card"><div class="lbl"><span>Önizleme</span><span class="small">${esc(MNM().SIZES[o.size][2])}</span></div><div class="mnpv"><canvas id="mn_cv"></canvas></div>
     ${iss.length ? `<ul class="ekw" style="margin-top:8px">${iss.slice(0, 6).map(x => `<li class="info">${ic("info")}<span>${esc(x)}</span></li>`).join("")}${iss.length > 6 ? `<li class="info"><span>… ${iss.length - 6} eksik daha</span></li>` : ""}</ul>` : ""}
     <div class="row2 wrap" style="margin-top:10px"><button class="btn" id="mn_play">${ic("play")}${MNRUN ? "Durdur" : "Hareketi oynat"}</button><button class="btn dark" id="mn_go">${ic("download")}${o.fmt === "mp4" ? "Video üret" : "Üret"}</button>
-      ${o.kind !== "liste" && on.length > 1 ? `<button class="btn" id="mn_each">Her menü ayrı görsel</button>` : ""}<button class="btn" id="mn_all" title="Fiyat listesi (A4 PDF), menü panosu (TV PNG) ve her menü için ayrı görsel tek klasöre">Hepsini üret</button></div>
+      ${o.kind !== "liste" && on.length > 1 ? `<button class="btn" id="mn_each">Her menü ayrı görsel</button>` : ""}<button class="btn" id="mn_set3" title="Yan yana 2–3 televizyon için uyumlu dosyalar: mısır ve atıştırmalık · menüler · içecek ve tatlı">Çoklu TV seti</button><button class="btn" id="mn_live">${ic("monitor")}Canlı ekranda oynat</button><button class="btn" id="mn_all" title="Fiyat listesi (A4 PDF), menü panosu (TV PNG) ve her menü için ayrı görsel tek klasöre">Hepsini üret</button></div>
     <div id="mn_prog"></div>
     <div class="hint">Fiyat değişince ürün ve menü fiyatlarını güncelleyip "Hepsini üret"e basın: fiyat listesi, TV panosu ve her menünün görseli tarihli tek klasöre yeniden üretilir.</div></div></div></div>`;
   mnBind(); mnPreview();
@@ -158,6 +175,19 @@ function mnBind() {
   $("#mn_go").onclick = () => mnProduce([{}]);
   if ($("#mn_each")) $("#mn_each").onclick = () => mnProduce(mnPick({ ...o, kind: "pano", sel: [] }, m).map(c => ({ kind: "tek", combos: [c.id], label: c.name })));
   $("#mn_all").onclick = () => mnAll();
+  // v5.9
+  bind("[data-mnic]", "onchange", e => sv(() => { I(e.dataset.mnic).icon = e.value; }));
+  bind("[data-mcr]", "onchange", e => sv(() => { Cb(e.dataset.mcr).ribbon = e.value.trim().toLocaleUpperCase("tr-TR"); }));
+  if ($("#mn_eth")) $("#mn_eth").onchange = e => sv(() => { o.theme = e.target.checked ? "ekran" : "mor"; });
+  if ($("#mn_adv")) $("#mn_adv").onchange = e => sv(() => { o.adv = e.target.checked; });
+  if ($("#mn_vz")) $("#mn_vz").onchange = e => sv(() => { o.vz = e.target.checked; });
+  tx("#mn_band", v => { o.band = v; });
+  $("#mn_set3").onclick = () => { const img = o.fmt === "jpg" ? "jpg" : "png", on2 = m.combos.filter(c => c.on && c.name.trim()), J = [];
+    J.push({ kind: "liste", size: "tv", fmt: img, label: "TV1_Misir_atistirmalik", cats: ["misir", "atistirma"], title: "MISIR & ATIŞTIRMALIK" });
+    if (on2.length) J.push({ kind: on2.length > 4 ? "bento" : "pano", size: "tv", fmt: img, label: "TV2_Menuler", combos: on2.slice(0, 6).map(c => c.id) });
+    J.push({ kind: "liste", size: "tv", fmt: img, label: "TV3_Icecek_tatli", cats: ["icecek", "tatli", "diger"], title: "İÇECEK & TATLI" });
+    mnProduce(J, { sub: `Menu_TV_seti_${today()}` }); };
+  $("#mn_live").onclick = mnLive;
 }
 /** toplu fiyat değişikliği: önizleyip uygular */
 function mnBulkDlg() {
@@ -213,6 +243,13 @@ async function mnProduce(jobs, { sub = "", fmtOf } = {}) {
     toast("Hazır: " + files[files.length - 1].split(/[\\/]/).pop(), 5000);
   } catch (e) { if (box) box.innerHTML = `<div class="small warn" style="margin-top:6px" role="alert">${esc(errText(e, "video"))}</div>`; if (!cancel.on) { toast("Üretilemedi: " + errText(e, "video"), 8000); try { window.db.logError("menu", e.stack || String(e)); } catch (x) {} } }
   finally { MNBUSY = false; }
+}
+/** v5.9 MN17: menü canlı ekranı (ikinci monitörde video üretmeden oynar; fiyat değişince en geç 1 dk içinde yenilenir) */
+let MNLIVE = null;
+async function mnLive() {
+  const spec = async () => { const sp = mnSpec(); sp.logoUrl = await mnLogo(sp.T); return { menu: sp, live: true }; };
+  const r = await window.db.liveOpen(await spec()); toast(r.ext ? "Menü ikinci monitörde açıldı (Esc: tam ekrandan çık)" : "İkinci monitör yok; pencere bu ekranda açıldı (F11: tam ekran)", 5000);
+  clearInterval(MNLIVE); MNLIVE = setInterval(async () => { if (!(await window.db.liveIsOpen())) return clearInterval(MNLIVE); window.db.liveUpdate(await spec()); }, 60000);
 }
 /** fiyat değişince bütün çıktılar: fiyat listesi A4 PDF, TV panosu, büyük + küçük, her menü ayrı (seçili biçim video ise panolar MP4) */
 function mnAll() {
