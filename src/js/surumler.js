@@ -1,5 +1,10 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.9.1", t: "Her şablon televizyon ve sosyal medya için", items: [
+    "Her Ekran şablonu sosyal medya için: Ölçü → Kullanım: Sosyal medya; Kare 1:1, Dikey 4:5, Hikâye 9:16, Yatay 16:9 boyutları, hikâye güvenli alanı ve paylaşım metni (.txt)",
+    "Sosyal medya şablonları televizyon için: Ölçü → Kullanım: Televizyon; dik televizyon için 90° sağa / sola döndürülmüş 1920 × 1080 dosya, TV kenar payı (%3 / %5 / %8) ve MP4 · eski TV (1280 × 720)",
+    "Uyarı: televizyonların açmadığı video boyutları (1920 × 1080 üstü, ör. 4:5 ve 9:16) için 'File is invalid' uyarısı ve çözüm önerisi"
+  ] },
   { v: "v5.9.0", t: "Tasarım sistemi: Ekran, Menü ve Tabela", items: [
     "Ekran → Hazır tasarımlar: Gişe klasik, Modern, Sade, Şık, Süslü, Retro, Yüksek okunabilirlik, Neon, Editoryal, Aile, Detaylı, A4 kurumsal, Kış; tek tıkla tema, yazı, süs, salon etiketi ve saat kutusu birlikte gelir",
     "Temadan bağımsız süsler (çift çerçeve, Art Deco, ışın, ampul, film şeridi, neon, spot, kâğıt greni, konfeti, kar), 7 salon etiketi ve 11 saat kutusu biçimi, yeni temalar ve yazı setleri; Türkçe deneme satırı",

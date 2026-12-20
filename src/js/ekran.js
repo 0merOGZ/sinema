@@ -68,7 +68,15 @@ function eFilms(all) {
   return out;
 }
 const E_MEDIA = () => EST().media || (EST().media = {});
-const eKind = E => E.tpl === "dikey" || (["vitrin", "program", "duvar", "pano"].includes(E.tpl) && E.vdir === "dikey") ? "dikey" : "yatay";
+/* v5.9.1: her şablon hem televizyon hem sosyal medya için —
+   Ekran şablonu "Kullanım: Sosyal medya" ile sosyal boyutta (kare, 4:5, 9:16, 16:9) üretilir;
+   sosyal medya şablonu "Kullanım: Televizyon" ile döndürülür, kenar payı alır, eski TV MP4'ü seçilebilir */
+const eSocUse = E => E.tpl !== "sosyal" && E.use === "sosyal";
+const eSzOf = E => MANTIK.sosyal.SIZES[E.ssz] ? E.ssz : "kare";
+const eSocTV = E => E.tpl === "sosyal" && E.soc.use === "tv";
+/** çıktı çözünürlüğü (önizleme dışında): sosyal boyutlar 1080 tabanlı, eski TV MP4'ü 720p */
+const eOutRes = E => E.tpl === "sosyal" ? (E.soc.fmt === "mp4eski" ? "720" : "1080") : E.fmt === "mp4eski" ? "720" : eSocUse(E) ? "1080" : E.res;
+const eKind = E => eSocUse(E) ? (MANTIK.sosyal.isPortrait(eSzOf(E)) || eSzOf(E) === "kare" ? "dikey" : "yatay") : E.tpl === "dikey" || (["vitrin", "program", "duvar", "pano"].includes(E.tpl) && E.vdir === "dikey") ? "dikey" : "yatay";
 const TSN = () => MANTIK.tasarim;
 /** v5.9 D3: ekranda görünen ad (kısa ad + büyük harf kuralı; film başına ya da genel) */
 function eNu(name, key) { const m = E_MEDIA()[key || eMediaKey(name)] || {}; return TSN().caps(m.disp || name, m.caps || EST().caps || "", false); }
@@ -106,6 +114,8 @@ function eCfg(over = {}) {
     ticker: E.ticker || "", clockOn: E.clock !== false, dayInfo: eDayInfo(), trans: E.trans || "kay",
     board: E.board || "siradaki", pano: ePanoCfg(E, all), noHall: !!E.noHall, info: { ...TSN().INFO_DEF, ...(E.info || {}) }, comp: E.tpl === "dikey" || E.tpl === "yatay" || E.tpl === "vitrin" ? E.comp || "blok" : "blok", type: E.type || "", dur: +E.dur || 30, ...(E.tpl === "sosyal" ? eSocCfg(E, all) : {}), ...over };
   if (c.vz && c.vz.films) c.vz = { ...c.vz, films: c.vz.films.map(f => ({ ...f, nu: eNu(f.name) })) };
+  // v5.9.1: sosyal medya boyutu — televizyon ayarları (oran, kenar payı, döndürme) kullanılmaz
+  if (eSocUse(E)) Object.assign(c, { ssz: eSzOf(E), sSafe: E.sSafe !== false, rot: "", safe: 0, ratio: "169", vdir: eKind(E), res: over.res || eOutRes(E) });
   return E.noHall ? eHideHalls(c) : c;
 }
 /* ---------- v5.9 CE5: canlı ekran sırası (bir TV'de birkaç şablon / kayıtlı tasarım sırayla; isteğe bağlı saat aralığı) ---------- */
@@ -215,8 +225,9 @@ function eSocCfg(E, all) {
   else if (k === "yakinda") films = so.soon.filter(x => x.name).slice(0, 6).map(x => { const kk = fkey(x.name), m = M[kk] || {}; return { key: kk, name: x.name, date: x.date || "", poster: medyaURL(m.poster), focus: m.focus ?? 30, fx: m.fx ?? 50 }; });
   const ev = so.ev, f0 = films[0];
   if (vz && (k === "haftalik" || k === "bugun") && MANTIK.sosyal.layOf(so, k) === "afisli") films = vz.films.map(x => { const kk = fkey(x.name), m = M[kk] || {}; return m.poster ? { key: kk, name: x.name, poster: medyaURL(m.poster), focus: m.focus ?? 30, fx: m.fx ?? 50, zoom: m.zoom ?? 100 } : null; }).filter(Boolean);
-  return { res: "1080", rot: "", safe: 0, films, vz: vz ? eFootVz(E, vz) : null, brand: { ...eBrand(), on: !!so.brand, pos: "alt" }, anim: so.fmt === "mp4",
-    soc: { kind: k, size: so.size, lay: so.lay || {}, badges: so.badges || [], safe: so.safe !== false, title: so.title || "", konu: f0 && k === "konu" ? (M[f0.key] || {}).konu || "" : "", rem: so.rem, bay: { msg: eBayText(so.bay), sub: so.bay.sub || "" },
+  const tv = so.use === "tv";   // v5.9.1: televizyon için: dik ekranda döndürülmüş dosya, kenar payı, eski TV MP4'ü
+  return { res: eOutRes(E), rot: tv && MANTIK.sosyal.isPortrait(so.size) ? so.rot || "" : "", safe: tv ? +so.tvSafe || 0 : 0, films, vz: vz ? eFootVz(E, vz) : null, brand: { ...eBrand(), on: !!so.brand, pos: "alt" }, anim: String(so.fmt).startsWith("mp4"),
+    soc: { kind: k, size: so.size, lay: so.lay || {}, badges: so.badges || [], safe: !tv && so.safe !== false, use: so.use, title: so.title || "", konu: f0 && k === "konu" ? (M[f0.key] || {}).konu || "" : "", rem: so.rem, bay: { msg: eBayText(so.bay), sub: so.bay.sub || "" },
       ev: { ...ev, img: undefined, dates: ev.dates.filter(d => d.d || d.t).map(d => ({ text: d.d ? new Date(d.d + "T12:00").toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }) : "", times: eSortT(String(d.t || "").split(/[\s,;/]+/)) })) },
       img: k === "etkinlik" && ev.img ? medyaURL(ev.img) : "", kamp: eKampData(so.kamp), rep: eRepData(so), end: { title: (so.end || {}).title || "", phone: ST().brand.phone || "", addr: ST().brand.address || "", cinema: [ST().brand.cinema, ST().brand.branch].filter(Boolean).join(" · ") } } };
 }
@@ -235,9 +246,35 @@ function eKampData(K = {}) {
 function eRepData(so) { const P = typeof quotePool === "function" ? quotePool() : (typeof REPLIKLER !== "undefined" ? REPLIKLER : []); if (!P.length) return { q: "", film: "" }; const r = P[Math.abs(+so.repI || 0) % P.length]; return { q: r[0], film: r[1] }; }
 /** paylaşım metni (otomatik paylaşım yok: kullanıcı kopyalar) */
 function eCaption(cfg) {
+  if (cfg.tpl !== "sosyal") return eCaptionE(cfg);
   const B = ST().brand, so = EST().soc, vz = cfg.vz, c = cfg.soc || {};
   return MANTIK.sosyal.caption({ kind: so.kind, brand: B.cinema || "", sub: vz ? vz.sub : "", films: vz ? vz.films : [], lateNote: vz ? vz.note : "",
     film: cfg.films[0], konu: c.konu, soon: cfg.films, ev: c.ev, bay: { ...c.bay, tag: so.bay.preset === "yilbasi" ? "#yeniyıl" : "" }, rem: c.rem, info: vz ? vz.info : eFootVz(EST(), { note: "" }).info, tags: so.tags });
+}
+/** v5.9.1: Ekran şablonunun sosyal medya paylaşım metni (program → haftalık, tek film → film, çok film → film listesi) */
+function eCaptionE(cfg) {
+  const B = ST().brand, so = EST().soc, vz = cfg.vz, info = eFootVz(EST(), { note: "" }).info, base = { brand: B.cinema || "", tags: so.tags, info };
+  if (vz) return MANTIK.sosyal.caption({ ...base, kind: "haftalik", sub: vz.sub, films: vz.films, lateNote: vz.note, info: vz.info || info });
+  const L = (cfg.films || []).filter(f => f && f.name);
+  if (L.length === 1) return MANTIK.sosyal.caption({ ...base, kind: "konu", film: { ...L[0], meta: L[0].info9 || "" } });
+  return MANTIK.sosyal.caption({ ...base, kind: "haftalik", sub: "", films: L, lateNote: cfg.lateNote || "" });
+}
+/** v5.9.1: televizyon / sosyal medya kullanım seçimi ve ölçü seçenekleri */
+function eUseOpts(E, seg) {
+  const S = MANTIK.sosyal, sz = Object.entries(S.SIZES).map(([v, [w, hh, n, u]]) => [v, `${n} · ${u}`]);
+  if (E.tpl === "sosyal") { const so = E.soc, tv = so.use === "tv", port = S.isPortrait(so.size), z = S.SIZES[so.size] || [1080, 1080], rot = tv && port && so.rot;
+    return `<span title="Sosyal medya için telefon ölçüsü; televizyon için döndürme, kenar payı ve eski TV videosu">Kullanım</span>${seg("ek_suse", [["sosyal", "Sosyal medya"], ["tv", "Televizyon"]], so.use || "sosyal")}
+      <span>Boyut</span>${seg("ek_ssz", sz, so.size)}
+      ${!tv && so.size === "hikaye" ? `<label><input type="checkbox" id="ek_ssf" ${so.safe !== false ? "checked" : ""}> Hikâye güvenli alanı: üst ve alt şeride yazı koyma (önizlemede kesik çizgi)</label>` : ""}
+      ${tv && port ? `<span title="Dikey video açmayan televizyonlar için: dosya yatay kaydedilir, televizyon dik durduğu için görüntü dik görünür">Döndür</span>${seg("ek_srot", [["", "Yok (dikey dosya)"], ["cw", "90° sağa"], ["ccw", "90° sola"]], so.rot || "")}` : ""}
+      ${tv ? `<span title="Eski televizyonlar görüntünün kenarını keser; içerik içeri alınır">TV kenar payı</span>${seg("ek_stvs", [[0, "Yok"], [3, "%3"], [5, "%5"], [8, "%8"]], +so.tvSafe || 0)}
+      <span class="small" style="grid-column:1/-1">Televizyonlar en çok 1920 × 1080 video açar. Dik duran televizyon için <b>Hikâye 9:16</b> + <b>90° döndür</b> seçin: dosya ${rot ? `${z[1]} × ${z[0]}${so.fmt === "mp4eski" ? " (eski TV: 1280 × 720)" : ""}` : "yatay"} kaydedilir, görüntü ekranda dik görünür. Yatay televizyon için <b>Yatay 16:9</b>.</span>` : ""}`; }
+  const use = eSocUse(E) ? "sosyal" : "tv";
+  let h = `<span title="Televizyon: ekran oranı, kenar payı, döndürme. Sosyal medya: kare, 4:5, hikâye ya da yatay; paylaşım metniyle">Kullanım</span>${seg("ek_use", [["tv", "Televizyon"], ["sosyal", "Sosyal medya"]], use)}`;
+  if (use === "sosyal") h += `<span>Boyut</span>${seg("ek_esz", sz, eSzOf(E))}
+      ${eSzOf(E) === "hikaye" ? `<label><input type="checkbox" id="ek_essf" ${E.sSafe !== false ? "checked" : ""}> Hikâye güvenli alanı: üst ve alt şeride yazı koyma (önizlemede kesik çizgi)</label>` : ""}
+      <span class="small" style="grid-column:1/-1">Sosyal medya boyutunda televizyon ayarları (oran, kenar payı, döndürme) kullanılmaz; paylaşım metni sağda hazırlanır.</span>`;
+  return h;
 }
 /** sosyal medya seçenekleri */
 function eSocOpts(E, seg, F) {
@@ -325,6 +362,7 @@ function drawEkran() {
   eMigrate(); const E = EST(), F = eFilms(), P = eProgram(), sel = new Set(E.films || []), multi = E.tpl === "izgara" || E.tpl === "vitrin" || E.tpl === "duvar", B = E.brand, kind = eKind(E), soc = E.tpl === "sosyal", TH = MANTIK.sosyal.THEMES, th = E.theme === "oto" ? null : TH[E.theme];
   const seg = (id, opts, cur) => `<div class="seg mini" id="${id}">${opts.map(([k, l]) => `<button data-v="${k}" class="${String(cur) === String(k) ? "on" : ""}">${l}</button>`).join("")}</div>`;
   const fonts = EM.FONTS.filter(n => n === "Segoe UI" || EM.fontOK(n)), card1 = E.tpl === "dikey" || E.tpl === "yatay" || E.tpl === "vitrin", sk = E.soc.kind, video = !soc && E.fmt.startsWith("mp4");
+  const socU = eSocUse(E), socTV = eSocTV(E), sFmt = String(E.soc.fmt || "png");
   const step = (n, t, body, extra = "") => `<div class="card ekstep"><div class="lbl"><span><b class="ekno">${n}</b>${t}</span>${extra}</div>${body}</div>`;
   // 3 · yerleşim seçenekleri (küçük önizlemeli kartlar)
   const layOpts = soc ? (MANTIK.sosyal.LAYS[sk] || []) : card1 ? [["blok", "Bloklar"], ...Object.entries(EM.COMPS).filter(([k]) => !(kind === "dikey" && (k === "bolunmus" || k === "diyagonal")))] : [];
@@ -351,8 +389,7 @@ function drawEkran() {
        ${soc ? eSocOpts(E, seg, F) : ""}
        ${!soc || ["haftalik", "bugun", "film", "hatirlatma"].includes(sk) ? `<span title="Müşteri ekranında salon numarası gerekmiyorsa: bütün salonların saatleri dile göre tek listede birleşir, yazı büyür">Salon bilgisi</span>${seg("ek_nh", [["", "Göster"], ["1", "Gizle · saatler büyür"]], E.noHall ? "1" : "")}` : ""}
        ${multi || E.tpl === "program" || soc ? "" : `<span class="small" style="grid-column:1/-1">Film, aşağıdaki Filmler · afiş ve fragman kartından seçilir.</span>`}</div>`)}
-   ${step(2, "Ölçü", `<div class="ekopts">${soc ? `<span>Boyut</span>${seg("ek_ssz", Object.entries(MANTIK.sosyal.SIZES).map(([v, [w, hh, n, u]]) => [v, `${n} · ${u}`]), E.soc.size)}
-       ${E.soc.size === "hikaye" ? `<label><input type="checkbox" id="ek_ssf" ${E.soc.safe !== false ? "checked" : ""}> Hikâye güvenli alanı: üst ve alt şeride yazı koyma (önizlemede kesik çizgi)</label>` : ""}`
+   ${step(2, "Ölçü", `<div class="ekopts">${eUseOpts(E, seg)}${soc || socU ? ""
      : `${eSummary(E)}${["vitrin", "program", "duvar", "pano"].includes(E.tpl) ? `<span>Yön</span>${seg("ek_vd", [["yatay", "Yatay (TV)"], ["dikey", "Dikey (monitör)"]], E.vdir || "yatay")}` : ""}
        <span title="Eski televizyonlar görüntünün kenarını keser (taşma); içerik içeri alınır, arka plan tam ekran kalır">TV kenar payı</span><span class="inl" style="flex-wrap:wrap">${seg("ek_safe", [[0, "Yok"], [3, "%3"], [5, "%5"], [8, "%8"]], +E.safe || 0)}<span class="small">Televizyon kenarı kesiyorsa %5 deneyin (önizlemede kesik çizgi)</span></span>
        <span title="Ekranın kendi oranı: kenarlarda boşluk kalmasın">Ekran oranı</span>${seg("ek_rat", [["169", "16:9"], ["1610", "16:10"], ["43", "4:3"], ...(E.tpl === "pano" ? [["a4", "A4"]] : []), ["ozel", "Özel"]], E.ratio || "169")}
@@ -372,13 +409,13 @@ function drawEkran() {
        <span>Kayıtlı tasarım</span><span class="inl" style="flex-wrap:wrap">${designs.length ? `<select id="ek_dsel" style="max-width:200px"><option value="">Seçin…</option>${designs.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join("")}</select><a class="lnk danger" id="ek_dx" hidden>Sil</a>` : ""}<button class="btn sm" id="ek_dsv">Bu tasarımı kaydet…</button></span></div>
      ${(() => { const T = MANTIK.sosyal.TYPES[E.type || ""] || {}, ff = T.d || `"${E.font || "Segoe UI"}",sans-serif`; return `<div class="ektrk" style="font-family:${esc(ff)};font-weight:${T.dw || 800};${T.st ? "font-stretch:" + T.st + ";" : ""}${T.it ? "font-style:italic;" : ""}" title="Türkçe harf denemesi: ince tırnaklı yazı tiplerinde büyük Ğ ve İ'nin işareti kaybolabilir">Iğdır · İSTANBUL · ŞOFÖR · ÇİÇEK · DEĞİŞİKLİK</div>`; })()}
      <div class="small" style="margin-top:6px">${esc((MANTIK.sosyal.TYPES[E.type || ""] || {}).s || "")}${E.type ? "" : " · yazı tipi Gelişmiş'ten"}. Kayıtlı tasarım tema, yazı karakteri, süs, salon etiketi, saat kutusu, başlık biçimi, bilgi satırı, yerleşim ve alt notu saklar.</div>`)}
-   ${step(5, "Çıktı", `<div class="ekopts">${soc ? `<span>Biçim</span>${seg("ek_sfm", [["png", "PNG"], ["jpg", "JPG"], ["pdf", "PDF"], ["mp4", "MP4 · hareketli"]], E.soc.fmt)}
-       ${E.soc.fmt === "mp4" ? `<span>Süre</span>${seg("ek_sdu", [[12, "12 sn"], [15, "15 sn"], [30, "30 sn"]], E.soc.dur || 12)}
+   ${step(5, "Çıktı", `<div class="ekopts">${soc ? `<span>Biçim</span>${seg("ek_sfm", socTV ? [["png", "PNG"], ["jpg", "JPG"], ["mp4", "MP4 · uyumlu"], ["mp4eski", "MP4 · eski TV"]] : [["png", "PNG"], ["jpg", "JPG"], ["pdf", "PDF"], ["mp4", "MP4 · hareketli"]], sFmt)}
+       ${sFmt.startsWith("mp4") ? `<span>Süre</span>${seg("ek_sdu", [[12, "12 sn"], [15, "15 sn"], [30, "30 sn"]], E.soc.dur || 12)}
        <span title="İsteğe bağlı: videonun arkasında çalar; süreye göre kesilir ya da başa döner, başta ve sonda yumuşak geçiş">Arka plan müziği</span><span class="inl" style="flex-wrap:wrap">${E.soc.music ? `<b class="small">${esc(E.soc.music.orig || E.soc.music.name)}</b><button class="btn sm" id="ek_smu">Değiştir…</button><button class="btn sm" id="ek_smp">${ic("play")}Dinle</button><a class="lnk danger" id="ek_smx">Kaldır</a>` : `<button class="btn sm" id="ek_smu">MP3 seç…</button><span class="small">yok · sessiz video</span>`}</span>
-       <span class="small" style="grid-column:1/-1">Hikâye / Reels: afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir. Müziğin kullanım hakkı sizde olmalı (telifli şarkı paylaşımda sessize alınabilir).</span>` : ""}
+       <span class="small" style="grid-column:1/-1">${socTV ? "Afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir. Televizyon sesi kapalıysa müzik duyulmaz." : "Hikâye / Reels: afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir. Müziğin kullanım hakkı sizde olmalı (telifli şarkı paylaşımda sessize alınabilir)."}</span>` : ""}
        <label><input type="checkbox" id="ek_sbr" ${E.soc.brand ? "checked" : ""}> Altta sinema kimliği bandı (logo ve sinema adı)</label>
-       <span>Ek etiketler</span><input id="ek_stg" value="${esc(E.soc.tags || "")}" placeholder="ör. #istanbul #hafta sonu" maxlength="120" style="max-width:300px">`
-     : `<span>Biçim</span>${seg("ek_fmt", Object.entries(EFMT).map(([k, [a]]) => [k, a]), E.fmt)}
+       ${socTV ? "" : `<span>Ek etiketler</span><input id="ek_stg" value="${esc(E.soc.tags || "")}" placeholder="ör. #istanbul #hafta sonu" maxlength="120" style="max-width:300px">`}`
+     : `<span>Biçim</span>${seg("ek_fmt", Object.entries(EFMT).filter(([k]) => !(socU && k === "mp4eski")).map(([k, [a]]) => [k, a]), E.fmt)}
        ${E.tpl === "vitrin" ? "" : `<span>Süre</span>${seg("ek_dur", [[15, "15 sn"], [30, "30 sn"], [60, "60 sn"], [120, "2 dk"]], E.dur)}`}
        ${(E.tpl === "dikey" || E.tpl === "yatay") && video ? `<label><input type="checkbox" id="ek_au" ${E.audio ? "checked" : ""}> Fragman sesi</label>` : ""}`}
        <span>Kayıt yeri</span><span class="inl" style="flex-wrap:wrap"><b class="small" id="ek_od">${esc(E.outDir || "Masaüstü")}</b><button class="btn sm" id="ek_odc">Klasör seç (USB)…</button>${E.outDir ? `<button class="btn sm" id="ek_odr">Masaüstü</button>` : ""}</span></div>
@@ -428,11 +465,11 @@ function drawEkran() {
   </div>
   <div class="ekp">
    <div class="card"><div class="lbl"><span>Önizleme</span><span class="small" id="ek_dim"></span></div><div class="ekpv" id="ek_pv"></div><div id="ek_warn"></div>
-     <div class="row2 wrap" style="margin-top:10px">${soc ? `<button class="btn dark" id="ek_go">${ic("download")}${E.soc.fmt === "mp4" ? "Video üret" : "Görsel üret"}</button><button class="btn" id="ek_s4">Dört boyutta üret</button>${sk === "haftalik" ? `<button class="btn" id="ek_car" title="Aynı boyutta: (isteğe bağlı kapak) + bu program görseli + her film için afiş görseli; Instagram kaydırmalı gönderi">Program + afişler</button><label class="small" style="align-self:center"><input type="checkbox" id="ek_cov" ${E.soc.cover !== false ? "checked" : ""}> başta kapak</label>${E.soc.cover !== false ? `<select id="ek_kly" aria-label="Kapak düzeni" style="max-width:170px">${[["izgara", "3 × 2 afiş"], ["yelpaze", "Yelpaze"], ["buyuk", "Büyük afiş + liste"]].map(([v, n]) => `<option value="${v}" ${(E.soc.lay || {}).kapak === v ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}<label class="small" style="align-self:center"><input type="checkbox" id="ek_cend" ${E.soc.endCard ? "checked" : ""}> sonda bitiş kartı</label>` : ""}`
+     <div class="row2 wrap" style="margin-top:10px">${soc ? `<button class="btn dark" id="ek_go">${ic("download")}${sFmt.startsWith("mp4") ? "Video üret" : "Görsel üret"}</button>${socTV ? "" : `<button class="btn" id="ek_s4">Dört boyutta üret</button>`}${sk === "haftalik" && !socTV ? `<button class="btn" id="ek_car" title="Aynı boyutta: (isteğe bağlı kapak) + bu program görseli + her film için afiş görseli; Instagram kaydırmalı gönderi">Program + afişler</button><label class="small" style="align-self:center"><input type="checkbox" id="ek_cov" ${E.soc.cover !== false ? "checked" : ""}> başta kapak</label>${E.soc.cover !== false ? `<select id="ek_kly" aria-label="Kapak düzeni" style="max-width:170px">${[["izgara", "3 × 2 afiş"], ["yelpaze", "Yelpaze"], ["buyuk", "Büyük afiş + liste"]].map(([v, n]) => `<option value="${v}" ${(E.soc.lay || {}).kapak === v ? "selected" : ""}>${n}</option>`).join("")}</select>` : ""}<label class="small" style="align-self:center"><input type="checkbox" id="ek_cend" ${E.soc.endCard ? "checked" : ""}> sonda bitiş kartı</label>` : ""}`
        : `<button class="btn" id="ek_play">${ic("play")}Önizlemeyi oynat</button><button class="btn dark" id="ek_go">${ic("download")}${E.fmt.startsWith("mp4") ? "Video üret" : "Afiş üret"}</button>
-       ${E.tpl === "dikey" || E.tpl === "yatay" ? `<button class="btn" id="ek_all">Tüm filmler için üret</button>` : ""}<button class="btn" id="ek_live">${ic("monitor")}Canlı ekranda oynat</button>`}</div>${soc ? "" : eSeqHTML(E)}
+       ${E.tpl === "dikey" || E.tpl === "yatay" ? `<button class="btn" id="ek_all">Tüm filmler için üret</button>` : ""}${socU ? "" : `<button class="btn" id="ek_live">${ic("monitor")}Canlı ekranda oynat</button>`}`}</div>${soc || socU ? "" : eSeqHTML(E)}
      <div id="ek_prog"></div></div>
-   ${soc ? `<div class="card"><div class="lbl"><span>Paylaşım metni</span><button class="btn sm" id="ek_cpy">Kopyala</button></div><textarea id="ek_cap" rows="8" aria-label="Paylaşım metni" style="width:100%;font-size:13px"></textarea>
+   ${(soc && !socTV) || socU ? `<div class="card"><div class="lbl"><span>Paylaşım metni</span><button class="btn sm" id="ek_cpy">Kopyala</button></div><textarea id="ek_cap" rows="8" aria-label="Paylaşım metni" style="width:100%;font-size:13px"></textarea>
      <div class="hint">Metin ve etiketler seçimlere göre hazırlanır; değiştirebilirsiniz. Otomatik paylaşım yapılmaz: görseli ve metni kendiniz yüklersiniz. "Görsel üret" metni de aynı klasöre .txt olarak kaydeder.</div></div>` : ""}
   </div></div>`;
   eMediaCheck(F);
@@ -444,6 +481,9 @@ function drawEkran() {
   pick("#ek_fmt", v => { E.fmt = v; }); pick("#ek_res", v => { E.res = v; }); pick("#ek_look", v => { E.look = v; }); pick("#ek_pf", v => { E.posterFit = v; }); pick("#ek_tf", v => { E.trailerFit = v; });
   pick("#ek_rot", v => { E.rot = v; }); pick("#ek_rat", v => { E.ratio = v; if (v === "ozel" && !E.cw) { E.cw = kind === "dikey" ? 1200 : 1920; E.ch = kind === "dikey" ? 1920 : 1200; } }); pick("#ek_safe", v => { E.safe = +v; }); pick("#ek_nh", v => { E.noHall = !!v; });
   pick("#ek_bpos", v => { B.pos = v; }); pick("#ek_vzm", v => { E.vzDay = v; });
+  // v5.9.1: kullanım (televizyon / sosyal medya) ve sosyal boyut
+  pick("#ek_use", v => { E.use = v === "sosyal" ? "sosyal" : "tv"; if (E.use === "sosyal") { if (!MANTIK.sosyal.SIZES[E.ssz]) E.ssz = eKind({ ...E, use: "tv" }) === "dikey" ? "hikaye" : "kare"; if (E.fmt === "mp4eski") E.fmt = "mp4"; } });
+  pick("#ek_esz", v => { E.ssz = v; }); if ($("#ek_essf")) $("#ek_essf").onchange = e => save1(() => { E.sSafe = e.target.checked; });
   // v5.5: tema, program görünümü, alt not
   bind("[data-eth]", "onclick", e => save1(() => { E.theme = e.dataset.eth; }));
   pick("#ek_type", v => { E.type = v; });
@@ -719,7 +759,13 @@ function eWarn(cfg, S) {
     if ((k === "film" || k === "konu") && !cfg.films.length) W.push(["warn", "Programda film yok."]); else if ((k === "film" || k === "konu" || k === "hatirlatma") && nf.length) W.push(["info", `Afişi yok: ${nf.map(f => f.name).join(", ")} (Filmler kartından afiş seçin)`]);
     if (k === "yakinda" && !cfg.films.length) W.push(["info", "Beklenen filmleri ekleyin."]); if (k === "yakinda" && cfg.films.length && nf.length && nf.length < cfg.films.length) W.push(["info", `Afişi yok: ${nf.map(f => f.name).join(", ")}`]);
     if (k === "konu" && !cfg.soc.konu) W.push(["info", "Konu metni boş."]); if (k === "etkinlik" && !cfg.soc.ev.title) W.push(["info", "Etkinliğin adını yazın."]); if (k === "etkinlik" && !cfg.soc.ev.dates.length) W.push(["info", "Tarih ve saat ekleyin."]);
-    if (S.minFont && S.minFont < 22) W.push(["info", `Bazı yazılar küçük kaldı (${Math.round(S.minFont)} px); telefonda zor okunabilir. Daha az film ya da "Dikey 4:5" deneyin.`]);
+    const tv = cfg.soc.use === "tv", od = EM.dims({ ...cfg, res: eOutRes(E) }), port = MANTIK.sosyal.isPortrait(cfg.soc.size);
+    if (!tv && S.minFont && S.minFont < 22) W.push(["info", `Bazı yazılar küçük kaldı (${Math.round(S.minFont)} px); telefonda zor okunabilir. Daha az film ya da "Dikey 4:5" deneyin.`]);
+    // v5.9.1: televizyon uyumu (video oynatıcıları en çok 1920 × 1080 açar)
+    if (String(E.soc.fmt).startsWith("mp4") && !MANTIK.sosyal.tvFits(od.W, od.H)) W.push(tv ? ["warn", `Video ${od.W} × ${od.H}: televizyonlar en çok 1920 × 1080 açar; "File is invalid" hatası verebilir. ${port ? "Döndür: 90° sağa / sola seçin." : "Yatay 16:9 seçin."}`]
+      : ["info", `Video ${od.W} × ${od.H}: telefonda sorun yok; televizyonda açılmaz. Televizyonda göstermek için Kullanım: Televizyon seçin.`]);
+    if (tv && port && od.H > od.W) W.push(["info", "Dosya dikey kaydediliyor: yalnızca dikey videoyu açabilen ekranlar için. Dik duran televizyonda 90° döndürün."]);
+    if (tv && !cfg.safe) W.push(["info", "Kenar payı yok: eski televizyon görüntünün kenarını kesebilir. Kenarlar kesiliyorsa TV kenar payı %5 seçin."]);
     box.innerHTML = W.length ? `<ul class="ekw">${W.map(([kk, t]) => `<li class="${kk}">${ic(kk === "warn" ? "warn" : "info")}<span>${esc(t)}</span></li>`).join("")}</ul>` : ""; return; }
   const R = S.rects;
   if (R && cfg.tpl !== "izgara") {
@@ -734,6 +780,11 @@ function eWarn(cfg, S) {
   if (cfg.tpl === "izgara" && S.empty > 0) W.push(["info", `${S.empty} hücre boş: ${cfg.empty === "ortala" ? "filmler ortalandı" : cfg.empty === "logo" ? "logo ile dolduruldu" : "boş kutu görünür"}.`]);
   const noP = cfg.films.filter(f => !f.poster), noT = cfg.films.filter(f => !f.trailer && (cfg.tpl !== "izgara" || cfg.cell === "fragman"));
   if (noP.length) W.push(["warn", `Afişi yok: ${noP.map(f => f.name).join(", ")}`]); if (noT.length && cfg.tpl !== "vitrin") W.push(["info", `Fragmanı yok (yerine afiş gösterilir): ${noT.map(f => f.name).join(", ")}`]);
+  // v5.9.1: sosyal medya boyutunda televizyon uyarıları (okuma mesafesi, kenar payı) yerine telefon / TV uyumu
+  if (eSocUse(E)) { const od = EM.dims({ ...cfg, res: eOutRes(E) });
+    if (S.minFont && S.minFont < 22) W.push(["info", `Bazı yazılar küçük kaldı (${Math.round(S.minFont)} px); telefonda zor okunabilir. Daha az film ya da daha büyük boyut deneyin.`]);
+    if (E.fmt.startsWith("mp4") && !MANTIK.sosyal.tvFits(od.W, od.H)) W.push(["info", `Video ${od.W} × ${od.H}: telefonda sorun yok; televizyonda açılmaz (Kullanım: Televizyon).`]);
+    box.innerHTML = W.length ? `<ul class="ekw">${W.map(([k, t]) => `<li class="${k}">${ic(k === "warn" ? "warn" : "info")}<span>${esc(t)}</span></li>`).join("")}</ul>` : ""; return; }
   // v5.9 D14: ekran boyu ve izleme mesafesi ayardan; saatler ayrıca ölçülür. D13: öneriler tek tıkla uygulanır
   const tvIn = +E.tvIn || 55, dist = +E.dist || 4, pxmm = tvIn * 22.14 / Math.max(d.bw, d.bh), mmOf = px => px * .72 * pxmm;
   if (S.minTime) { const mm = mmOf(S.minTime), m = mm / 8, low = m < dist, fix = !low ? "" : !cfg.noHall && cfg.films.some(f => (f.groups || []).some(g => g.hall)) ? "nohall" : cfg.tpl === "izgara" && cfg.grid > 4 ? "grid4" : cfg.tpl === "yatay" && (cfg.comp || "blok") !== "blok" ? "saatyan" : cfg.tpl === "izgara" ? "duvar" : "";
@@ -784,12 +835,12 @@ function eCarousel() {
 async function ePreview(live) {
   if (EPV) { EPV.stopped = true; if (EPV.S) EPV.S.stop(); EPV = null; }
   // v5.9 PF4: önizleme yarı çözünürlükte çizilir (yazı ölçüleri ve uyarılar aynı); dosya tam çözünürlükte üretilir
-  const box = $("#ek_pv"); if (!box) return; const cfg = eCfg({ guides: true, res: "pv" }); if (cfg.tpl === "sosyal" && $("#ek_cap")) $("#ek_cap").value = eCaption(cfg);
+  const box = $("#ek_pv"); if (!box) return; const cfg = eCfg({ guides: true, res: "pv" }); if ($("#ek_cap")) $("#ek_cap").value = eCaption(cfg);
   if (!eHas(cfg)) { box.innerHTML = `<div class="small c" style="padding:30px">${cfg.tpl === "program" ? "Vizyon sekmesinde program oluşturun ve seans girin." : "Film seçin ve afiş / fragman ekleyin."}</div>`; $("#ek_warn").innerHTML = ""; return; }
   const me = EPV = { live, stopped: false }; box.innerHTML = `<div class="small c" style="padding:30px">Hazırlanıyor…</div>`;
   const S = me.S = await EM.scene(cfg, eHost()); if (me.stopped) return S.stop();
   const d = S.dims, cv = S.canvas; box.innerHTML = ""; box.appendChild(cv); cv.style.cssText = `width:100%;max-height:min(68vh,640px);object-fit:contain;background:#000;display:block;aspect-ratio:${d.W}/${d.H}`;
-  const fd = EM.dims({ ...cfg, res: EST().fmt === "mp4eski" ? "720" : EST().res }); $("#ek_dim").textContent = `${fd.W} × ${fd.H}${cfg.rot ? " (döndürülmüş)" : ""}`;
+  const fd = EM.dims({ ...cfg, res: eOutRes(EST()) }); $("#ek_dim").textContent = `${fd.W} × ${fd.H}${cfg.rot ? " (döndürülmüş)" : ""}`;
   const b = $("#ek_play"); if (b) b.innerHTML = live ? `${ic("x")}Durdur` : `${ic("play")}Önizlemeyi oynat`;
   eDrag(cv, S, cfg, me);
   if (!live) { await S.seek(.25); if (!me.stopped) { S.draw(3); eWarn(cfg, S); } return; }

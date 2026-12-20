@@ -58,6 +58,7 @@ const EM = (() => {
   /** temel çizim boyutu (1080p sınıfı): oran ve yön */
   function base(cfg) {
     if (cfg.tpl === "sosyal") { const z = SOS().SIZES[(cfg.soc || {}).size] || [1080, 1080]; return [z[0], z[1]]; }
+    if (cfg.ssz && SOS().SIZES[cfg.ssz]) { const z = SOS().SIZES[cfg.ssz]; return [z[0], z[1]]; }   // v5.9.1: Ekran şablonu sosyal medya boyutunda
     const port = cfg.tpl === "dikey" || (["vitrin", "program", "duvar", "pano"].includes(cfg.tpl) && cfg.vdir === "dikey");
     let a = 1920, b = cfg.ratio === "1610" ? 1200 : 1080; if (cfg.ratio === "43") a = 1440; if (cfg.ratio === "a4") { a = 1754; b = 1240; }
     if (cfg.ratio === "ozel") { const x = Math.round(+cfg.cw || 0), y = Math.round(+cfg.ch || 0); if (x >= 320 && y >= 320) { a = Math.min(2160, Math.max(x, y)); b = Math.max(320, Math.min(x, y) * a / Math.max(x, y)); } }
@@ -943,13 +944,13 @@ const EM = (() => {
       BGDONE = false; SP = bleed ? { x: bw * m, y: bh * m } : { x: 0, y: 0 }; paintBg(g, cfg, bw, bh); BGDONE = !!m && !bleed && cfg.tpl !== "vitrin";
       if (m && !bleed) { g.translate(bw * m, bh * m); g.scale(1 - 2 * m, 1 - 2 * m); }
       // v5.6: hikâyede güvenli alan (üst ve alt şeritlere yazı konmaz; görseller tam alana taşabilir)
-      const so = cfg.soc || {}, SF = cfg.tpl === "sosyal" && so.safe !== false && SOS().SAFE && SOS().SAFE[so.size], st = SF ? Math.round(bh * SF[0]) : 0, sb = SF ? Math.round(bh * SF[1]) : 0;
+      const so = cfg.soc || {}, SF = SOS().SAFE && (cfg.tpl === "sosyal" ? so.safe !== false && SOS().SAFE[so.size] : cfg.ssz && cfg.sSafe !== false && SOS().SAFE[cfg.ssz]), st = SF ? Math.round(bh * SF[0]) : 0, sb = SF ? Math.round(bh * SF[1]) : 0;
       S.t = t; S.full = { fy: -st, fh: bh }; if (st) g.translate(0, st);
       let H = bh - st - sb; if (B.on) { const band = Math.round(bh * (bh > bw ? .055 : .085)); if (B.pos === "ust") { brandBand(g, S, bw, band); g.translate(0, band); S.full.fy -= band; } else { g.save(); g.translate(0, H - band); brandBand(g, S, bw, band); g.restore(); } H -= band; }
       // v5.9 CE3: kayan duyuru şeridi (pano ve sosyal dışında; ekranın en çok %6'sı, içerik üstünde yer açılır)
       const tick = cfg.ticker && cfg.tpl !== "pano" && cfg.tpl !== "sosyal" ? Math.round(Math.min(bw, bh) * .055) : 0; H -= tick;
       g.save(); g.beginPath(); g.rect(0, 0, bw, H); g.clip();
-      if (cfg.tpl === "dikey") card(g, S, S.films[0] || {}, bw, H, true); else if (cfg.tpl === "duvar") duvar(g, S, bw, H); else if (cfg.tpl === "pano") { if (typeof EPANO !== "undefined") EPANO.draw(g, S, bw, H); } else if (cfg.tpl === "izgara") izgara(g, S, bw, H); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t, bw, H); } else if (cfg.tpl === "program" || (cfg.tpl === "sosyal" && cfg.vz)) program(g, S, bw, H); else if (cfg.tpl === "sosyal") { if (typeof ESOS !== "undefined") ESOS.draw(g, S, bw, H); } else card(g, S, S.films[0] || {}, bw, H, false);
+      if (cfg.tpl === "dikey") card(g, S, S.films[0] || {}, bw, H, cfg.ssz ? bh >= bw : true); else if (cfg.tpl === "duvar") duvar(g, S, bw, H); else if (cfg.tpl === "pano") { if (typeof EPANO !== "undefined") EPANO.draw(g, S, bw, H); } else if (cfg.tpl === "izgara") izgara(g, S, bw, H); else if (cfg.tpl === "vitrin") { vitrinPlay(S, t); vitrin(g, S, t, bw, H); } else if (cfg.tpl === "program" || (cfg.tpl === "sosyal" && cfg.vz)) program(g, S, bw, H); else if (cfg.tpl === "sosyal") { if (typeof ESOS !== "undefined") ESOS.draw(g, S, bw, H); } else card(g, S, S.films[0] || {}, bw, H, cfg.ssz ? bh >= bw : false);
       g.restore();
       if (tick) tickerBar(g, cfg, bw, H, tick, t || 0);
       if (cfg.live && cfg.clockOn && cfg.tpl !== "pano" && cfg.tpl !== "sosyal") clockPill(g, cfg, bw, bh);

@@ -25,7 +25,7 @@ async function eAudio(url, dur, fadeIn = 0) {
   return { sampleRate: 48000, channels: 2, asc, bitrate: 128000, samples: out };
 }
 async function eVideo(cfg, dur, prog, cancel) {
-  const S = await EM.scene(cfg, eHost()), d = S.dims, old = cfg.res === "720" && EST().fmt === "mp4eski";
+  const S = await EM.scene(cfg, eHost()), d = S.dims, old = cfg.res === "720" && (cfg.tpl === "sosyal" ? EST().soc.fmt : EST().fmt) === "mp4eski";
   try {
     const vc = await pickCodec(d.W, d.H, old); if (!vc) throw new Error("Bu bilgisayarda H.264 kodlayıcı bulunamadı");
     const frames = []; let avcC = null, err = null;
@@ -67,7 +67,9 @@ async function eProduce(cfgs) {
   EBUSY = true; const cancel = { on: false }, box = $("#ek_prog"), files = [];
   const prog = (k, msg, n) => { if (!box) return; box.innerHTML = `<div class="ekbar" role="progressbar" aria-valuenow="${Math.round(k * 100)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.round(k * 100)}%"></i></div><div class="inl small" style="margin-top:6px"><span>${n || ""} ${esc(msg || "")}</span><span style="flex:1"></span><button class="btn sm" id="ek_cx">İptal</button></div>`; const c = $("#ek_cx"); if (c) c.onclick = () => { cancel.on = true; }; };
   try {
-    if (socl && cfgs[0].seq == null || socl && cfgs[0].seq === 0) { const cap = ($("#ek_cap") || {}).value || eCaption(cfgs[0]), w = await window.db.outWrite(EST().outDir || "", eSocName(cfgs[0]) + "_metin.txt", new TextEncoder().encode("\ufeff" + cap.replace(/\n/g, "\r\n")), false);
+    // paylaşım metni: sosyal medya şablonu (televizyon kullanımı hariç) ya da sosyal medya boyutundaki Ekran şablonu (v5.9.1)
+    const capOn = socl ? EST().soc.use !== "tv" && (cfgs[0].seq == null || cfgs[0].seq === 0) : !!cfgs[0].ssz;
+    if (capOn) { const cap = ($("#ek_cap") || {}).value || eCaption(cfgs[0]), w = await window.db.outWrite(EST().outDir || "", (socl ? eSocName(cfgs[0]) : eName(cfgs[0], "x").replace(/\.x$/, "")) + "_metin.txt", new TextEncoder().encode("\ufeff" + cap.replace(/\n/g, "\r\n")), false);
       if (!w.ok) throw new Error(`Dosya yazılamadı (${w.err}). Seçilen klasör / USB bellek takılı ve yazılabilir mi, yer var mı kontrol edin.`); files.push(w.file); }
     for (let i = 0; i < cfgs.length; i++) { const cfg = cfgs[i], tag = cfgs.length > 1 ? `(${i + 1}/${cfgs.length}) ${(cfg.films[0] || {}).name || ""}:` : "";
       prog(0, "hazırlanıyor", tag);
@@ -138,7 +140,10 @@ async function ePdf(r, label) {
 /** v5.5: sosyal medya seçeneklerinin olayları */
 function eSocBind(E, save1, pick) {
   const so = E.soc, M = E_MEDIA(), on = (sel, ev, fn) => { const el = $(sel); if (el) el[ev] = e => save1(() => fn(e.target)); };
-  pick("#ek_sk", v => { so.kind = v; }); pick("#ek_ssz", v => { so.size = v; }); pick("#ek_sfm", v => { so.fmt = v; }); pick("#ek_sdu", v => { so.dur = +v; });
+  pick("#ek_sk", v => { so.kind = v; }); pick("#ek_ssz", v => { so.size = v; }); pick("#ek_sfm", v => { so.fmt = v; });
+  // v5.9.1: televizyon kullanımı
+  pick("#ek_suse", v => { so.use = v === "tv" ? "tv" : "sosyal"; if (so.use === "tv") { if (so.fmt === "pdf") so.fmt = "png"; if (so.size === "dikey" || so.size === "kare") so.size = "hikaye"; if (MANTIK.sosyal.isPortrait(so.size) && !so.rot) so.rot = "cw"; } else if (so.fmt === "mp4eski") so.fmt = "mp4"; });
+  pick("#ek_srot", v => { so.rot = v; }); pick("#ek_stvs", v => { so.tvSafe = +v; }); pick("#ek_sdu", v => { so.dur = +v; });
   // v5.8.2: arka plan müziği (isteğe bağlı)
   if ($("#ek_smu")) $("#ek_smu").onclick = async () => { const r = await window.db.mediaChoose("muzik", "sosyal"); if (!r) return; if (!r.ok) return toast("Müzik alınamadı: " + errText(r.err, "disa"), 6000); save1(() => { so.music = { name: r.name, size: r.size, orig: r.orig }; }); };
   if ($("#ek_smx")) $("#ek_smx").onclick = () => { if (EAUD) { EAUD.pause(); EAUD = null; } save1(() => { so.music = null; }); };

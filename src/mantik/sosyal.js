@@ -134,18 +134,25 @@
   }
   /** v5.6: hikâye güvenli alanı (üst ve alt, oran): uygulama arayüzünün kapattığı şeritler */
   const SAFE = { hikaye: [.12, .17] };
-  const SOC_DEF = () => ({ kind: "haftalik", size: "kare", fmt: "png", brand: true, film: "", title: "", soon: [], ev: { kind: "TİYATRO", title: "", sub: "", place: "", dates: [], note: "", img: null }, bay: { preset: "ramazan", msg: "", sub: "" }, rem: { title: "HATIRLATMA", text: "", film: "" }, tags: "", lay: {}, badges: [], safe: true, evs: [], dur: 12, music: null, cover: true, kamp: { kick: "", title: "", sub: "", price: "", txt: "" }, repI: 0, end: { title: "" } });
+  const SOC_DEF = () => ({ kind: "haftalik", size: "kare", fmt: "png", brand: true, film: "", title: "", soon: [], ev: { kind: "TİYATRO", title: "", sub: "", place: "", dates: [], note: "", img: null }, bay: { preset: "ramazan", msg: "", sub: "" }, rem: { title: "HATIRLATMA", text: "", film: "" }, tags: "", lay: {}, badges: [], safe: true, evs: [], dur: 12, music: null, cover: true, use: "sosyal", rot: "", tvSafe: 0, kamp: { kick: "", title: "", sub: "", price: "", txt: "" }, repI: 0, end: { title: "" } });
   /** eksik alanları tamamlar (eski kayıtlar) */
   function normSoc(s) {
     const d = SOC_DEF(), r = s && typeof s === "object" ? s : {};   // yerinde tamamlanır (arayüz aynı nesneyi tutar)
     for (const k of Object.keys(d)) if (r[k] === undefined) r[k] = d[k];
     for (const k of ["ev", "bay", "rem"]) { if (!r[k] || typeof r[k] !== "object") r[k] = d[k]; else for (const j of Object.keys(d[k])) if (r[k][j] === undefined) r[k][j] = d[k][j]; }
-    if (!KINDS[r.kind]) r.kind = "haftalik"; if (!SIZES[r.size]) r.size = "kare"; if (!["png", "jpg", "pdf", "mp4"].includes(r.fmt)) r.fmt = "png";
+    if (!KINDS[r.kind]) r.kind = "haftalik"; if (!SIZES[r.size]) r.size = "kare"; if (!["png", "jpg", "pdf", "mp4", "mp4eski"].includes(r.fmt)) r.fmt = "png";
+    // v5.9.1: televizyon kullanımı (döndürme, kenar payı, eski TV MP4)
+    if (r.use !== "tv") r.use = "sosyal"; if (!["", "cw", "ccw"].includes(r.rot)) r.rot = ""; if (![0, 3, 5, 8].includes(+r.tvSafe)) r.tvSafe = 0; r.tvSafe = +r.tvSafe;
+    if (r.use === "sosyal" && r.fmt === "mp4eski") r.fmt = "mp4"; if (r.use === "tv" && r.fmt === "pdf") r.fmt = "png";
     if (!Array.isArray(r.soon)) r.soon = []; if (!Array.isArray(r.ev.dates)) r.ev.dates = [];
     if (!r.lay || typeof r.lay !== "object") r.lay = {}; if (!Array.isArray(r.badges)) r.badges = []; r.badges = r.badges.filter(k => BADGES[k]); if (!Array.isArray(r.evs)) r.evs = [];
     if (![12, 15, 30].includes(+r.dur)) r.dur = 12; if (r.music && !r.music.name) r.music = null;
     return r;
   }
+  /** v5.9.1: televizyonların video oynatıcısı en çok 1920 × 1080 açar (dik ekran için dosya döndürülür) */
+  const tvFits = (w, h) => w > 0 && h > 0 && w <= 1920 && h <= 1080;
+  /** v5.9.1: boyut dikey mi (dik televizyonda döndürme gerekir) */
+  const isPortrait = size => { const z = SIZES[size]; return !!z && z[1] > z[0]; };
   /** "Avatar: Ateş ve Kül" → "#AvatarAteşVeKül" (Türkçe harfler korunur) */
   function hashtag(s) {
     const w = String(s || "").replace(/['’]/g, "").split(/[^0-9A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû]+/).filter(Boolean);
@@ -194,5 +201,5 @@
   }
   /** dosya adı parçası */
   const slug = s => String(s || "").replace(/[^0-9A-Za-zÇĞİÖŞÜçğıöşü]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
-  return { title, THEMES, TYPES, GENEL, CW, CW_KEYS, cwList, SIZES, KINDS, BAYRAM, EVK, LAYS, layOf, BADGES, badgesOf, SAFE, SOC_DEF, normSoc, hashtag, footNote, caption, slug, autoTheme, contrast, hex, hsl };
+  return { title, THEMES, TYPES, GENEL, CW, CW_KEYS, cwList, SIZES, KINDS, tvFits, isPortrait, BAYRAM, EVK, LAYS, layOf, BADGES, badgesOf, SAFE, SOC_DEF, normSoc, hashtag, footNote, caption, slug, autoTheme, contrast, hex, hsl };
 });
