@@ -85,7 +85,7 @@ function eInfo9(f) {
   const I = { ...TSN().INFO_DEF, ...(EST().info || {}) }, out = [];
   if (I.orig && f.orig) out.push(f.orig);
   if (I.fmt && f.format) out.push(String(f.format).toLocaleUpperCase("tr-TR")); if (I.dur && f.dur) out.push(f.dur + " dk"); if (I.genre && f.genre) out.push(f.genre);
-  if (I.week && f.week) out.push(+f.week === 1 ? "YENİ" : f.week + ". hafta");
+  if (I.week) { const nw = eNewOf(f.name, f.week); if (nw) out.push("YENİ"); else if (+f.week > 1) out.push(f.week + ". hafta"); }
   if (I.exit && f.dur) { const t = (f.groups || []).flatMap(g => g.times || [])[0]; const e = t && TSN().exitTime(t, f.dur, +ST().preShow || 0, eMolaMin(t)); if (e) out.push(`${t} → ${e}`); }
   if (I.feat) { const hs = new Set((f.groups || []).map(g => g.hall)); const ft = ST().halls.filter(h => hs.has(h.name)).flatMap(h => eHallFeat(h)); if (ft.length) out.push([...new Set(ft)].join(" · ")); }
   return out.join(" · ");
@@ -95,13 +95,15 @@ const eMolaMin = t => { try { return typeof hasMola === "function" && hasMola(t)
 /** salon özellikleri (koltuk türlerinden: VIP, çift koltuk…) */
 const eHallFeat = h => { const T = seatTypes(), out = []; for (const k of ["vip", "bed", "dis"]) if ((h[k] || []).length && T[k]) out.push(T[k].name); if ((h.pairs || []).length && T.pair) out.push(T.pair.name); return out; };
 /** filmin vizyon haftası (satıştaki / seçilen vizyon programından) */
+/** v5.9.2: YENİ rozeti; film başına elle seçilebilir (Filmler kartı → YENİ rozeti). "yok": hiç gösterme, "yeni": 7 gün göster, boş: vizyon haftası 1 ise */
+function eNewOf(name, week) { const m = E_MEDIA()[eMediaKey(name || "")] || {}; if (m.nw === "yok") return false; if (m.nw === "yeni" && (!m.nwTo || m.nwTo >= today())) return true; return +week === 1; }
 function eWeekOf(id) { try { const p = eFsrcProg() || MV.progFor(VZD().progs, today()); const x = p && (p.films || []).find(y => y.f === id); return x ? +x.week || 0 : 0; } catch (e) { return 0; } }
 function eBrand() {
   const E = EST(), B = E.brand || {}, b = ST().brand;
   return { on: !!B.on, pos: B.pos || "alt", name: [b.cinema, b.branch].filter(Boolean).join(" · "), sub: B.sub || "", logo: B.logo ? medyaURL(B.logo) : (typeof LOGO !== "undefined" && LOGO) || D.meta.logo || "", white: B.white !== false };
 }
 const eCfgFilm = f => ({ key: f.key, name: f.name, nu: eNu(f.name, f.key), age: f.age, cw: f.cw || [], dur: f.dur, groups: f.groups, poster: medyaURL(f.m.poster), trailer: medyaURL(f.m.trailer), crop: f.m.crop, focus: f.m.focus ?? 30, fx: f.m.fx ?? 50, zoom: f.m.zoom ?? 100, format: f.format || "", lang: f.lang || "",
-  isNew: +f.week === 1, info9: eInfo9(f), genre: f.genre || "", orig: f.orig || "", tIn: f.m.tIn ?? null, tOut: f.m.tOut ?? null, tAuto: (f.m.info || {}).tAuto ?? null, cover: f.m.cover ?? (f.m.info || {}).cover ?? null });
+  isNew: eNewOf(f.name, f.week), info9: eInfo9(f), genre: f.genre || "", orig: f.orig || "", tIn: f.m.tIn ?? null, tOut: f.m.tOut ?? null, tAuto: (f.m.info || {}).tAuto ?? null, cover: f.m.cover ?? (f.m.info || {}).cover ?? null });
 function eCfg(over = {}) {
   eMigrate(); const E = EST(), all = eFilms(), sel = (E.films || []).map(k => all.find(f => f.key === k)).filter(Boolean);
   const pool = E.tpl === "program" ? [] : E.tpl === "pano" ? all.filter(f => f.groups.length || f.m.poster) : E.tpl === "izgara" || E.tpl === "vitrin" || E.tpl === "duvar" ? (sel.length ? sel : all.filter(f => E.tpl === "duvar" ? f.m.poster || f.groups.length : f.m.trailer || f.m.poster)) : [all.find(f => f.key === E.one) || all.find(f => f.m.trailer || f.m.poster) || all[0]].filter(Boolean);
@@ -213,18 +215,18 @@ const eBayText = b => b.msg || ((MANTIK.sosyal.BAYRAM.find(x => x[0] === b.prese
 /** sosyal medya şablonunun çizim verisi */
 function eSocCfg(E, all) {
   const so = E.soc, M = E_MEDIA(), byKey = k => all.find(f => f.key === k), week = (E.src === "ext" && !(E.ext && E.ext.vizyon)) ? null : vzPoster({ ...E, vzDay: "hafta" });
-  const weekOf = f => { const v = week && week.films.find(x => fkey(x.name) === f.key); return v ? v.groups : f.groups.map(g => ({ ...g, late: [] })); };
+  const weekOf = f => { const v = week && week.films.find(x => eMediaKey(x.name) === f.key); return v ? v.groups : f.groups.map(g => ({ ...g, late: [] })); };
   const full = f => f && { ...eCfgFilm(f), meta: [f.format, f.dur ? f.dur + " dk" : "", f.lang].filter(Boolean).join(" · "), groups: weekOf(f) };
   let films = [], vz = null; const k = so.kind;
   if (k === "haftalik") vz = week && week.films.length ? { ...week, title: so.title || week.title } : eTodayPoster(all, so.title || "VİZYON PROGRAMI");
   else if (k === "bugun") vz = eTodayPoster(all, so.title || "BUGÜN");
   else if (k === "film" || k === "konu") { const f = byKey(so.film) || all.find(x => x.m.poster) || all[0]; if (f) films = [full(f)]; }
   else if (k === "hatirlatma" && so.rem.film) { const f = byKey(so.rem.film); if (f) films = [{ ...full(f), groups: f.groups.map(g => ({ ...g, late: [] })) }]; }
-  else if (k === "girenler") films = all.filter(f => +f.week === 1 && f.m.poster).slice(0, 6).map(full);
+  else if (k === "girenler") films = all.filter(f => eNewOf(f.name, f.week) && f.m.poster).slice(0, 6).map(full);
   else if (k === "enler") films = eTopFilms(all, 5).map(full);
   else if (k === "yakinda") films = so.soon.filter(x => x.name).slice(0, 6).map(x => { const kk = fkey(x.name), m = M[kk] || {}; return { key: kk, name: x.name, date: x.date || "", poster: medyaURL(m.poster), focus: m.focus ?? 30, fx: m.fx ?? 50 }; });
   const ev = so.ev, f0 = films[0];
-  if (vz && (k === "haftalik" || k === "bugun") && MANTIK.sosyal.layOf(so, k) === "afisli") films = vz.films.map(x => { const kk = fkey(x.name), m = M[kk] || {}; return m.poster ? { key: kk, name: x.name, poster: medyaURL(m.poster), focus: m.focus ?? 30, fx: m.fx ?? 50, zoom: m.zoom ?? 100 } : null; }).filter(Boolean);
+  if (vz && (k === "haftalik" || k === "bugun") && MANTIK.sosyal.layOf(so, k) === "afisli") films = vz.films.map(x => { const kk = eMediaKey(x.name), m = M[kk] || {}; return m.poster ? { key: kk, name: x.name, poster: medyaURL(m.poster), focus: m.focus ?? 30, fx: m.fx ?? 50, zoom: m.zoom ?? 100 } : null; }).filter(Boolean);
   const tv = so.use === "tv";   // v5.9.1: televizyon için: dik ekranda döndürülmüş dosya, kenar payı, eski TV MP4'ü
   return { res: eOutRes(E), rot: tv && MANTIK.sosyal.isPortrait(so.size) ? so.rot || "" : "", safe: tv ? +so.tvSafe || 0 : 0, films, vz: vz ? eFootVz(E, vz) : null, brand: { ...eBrand(), on: !!so.brand, pos: "alt" }, anim: String(so.fmt).startsWith("mp4"),
     soc: { kind: k, size: so.size, lay: so.lay || {}, badges: so.badges || [], safe: !tv && so.safe !== false, use: so.use, title: so.title || "", konu: f0 && k === "konu" ? (M[f0.key] || {}).konu || "" : "", rem: so.rem, bay: { msg: eBayText(so.bay), sub: so.bay.sub || "" },
@@ -410,7 +412,7 @@ function drawEkran() {
      ${(() => { const T = MANTIK.sosyal.TYPES[E.type || ""] || {}, ff = T.d || `"${E.font || "Segoe UI"}",sans-serif`; return `<div class="ektrk" style="font-family:${esc(ff)};font-weight:${T.dw || 800};${T.st ? "font-stretch:" + T.st + ";" : ""}${T.it ? "font-style:italic;" : ""}" title="Türkçe harf denemesi: ince tırnaklı yazı tiplerinde büyük Ğ ve İ'nin işareti kaybolabilir">Iğdır · İSTANBUL · ŞOFÖR · ÇİÇEK · DEĞİŞİKLİK</div>`; })()}
      <div class="small" style="margin-top:6px">${esc((MANTIK.sosyal.TYPES[E.type || ""] || {}).s || "")}${E.type ? "" : " · yazı tipi Gelişmiş'ten"}. Kayıtlı tasarım tema, yazı karakteri, süs, salon etiketi, saat kutusu, başlık biçimi, bilgi satırı, yerleşim ve alt notu saklar.</div>`)}
    ${step(5, "Çıktı", `<div class="ekopts">${soc ? `<span>Biçim</span>${seg("ek_sfm", socTV ? [["png", "PNG"], ["jpg", "JPG"], ["mp4", "MP4 · uyumlu"], ["mp4eski", "MP4 · eski TV"]] : [["png", "PNG"], ["jpg", "JPG"], ["pdf", "PDF"], ["mp4", "MP4 · hareketli"]], sFmt)}
-       ${sFmt.startsWith("mp4") ? `<span>Süre</span>${seg("ek_sdu", [[12, "12 sn"], [15, "15 sn"], [30, "30 sn"]], E.soc.dur || 12)}
+       ${sFmt.startsWith("mp4") ? `<span>Süre</span>${seg("ek_sdu", [[12, "12 sn"], [15, "15 sn"], [30, "30 sn"], [60, "60 sn"], [120, "2 dk"]], E.soc.dur || 12)}
        <span title="İsteğe bağlı: videonun arkasında çalar; süreye göre kesilir ya da başa döner, başta ve sonda yumuşak geçiş">Arka plan müziği</span><span class="inl" style="flex-wrap:wrap">${E.soc.music ? `<b class="small">${esc(E.soc.music.orig || E.soc.music.name)}</b><button class="btn sm" id="ek_smu">Değiştir…</button><button class="btn sm" id="ek_smp">${ic("play")}Dinle</button><a class="lnk danger" id="ek_smx">Kaldır</a>` : `<button class="btn sm" id="ek_smu">MP3 seç…</button><span class="small">yok · sessiz video</span>`}</span>
        <span class="small" style="grid-column:1/-1">${socTV ? "Afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir. Televizyon sesi kapalıysa müzik duyulmaz." : "Hikâye / Reels: afiş yavaşça yakınlaşır, başlık belirir, saatler sırayla gelir. Müziğin kullanım hakkı sizde olmalı (telifli şarkı paylaşımda sessize alınabilir)."}</span>` : ""}
        <label><input type="checkbox" id="ek_sbr" ${E.soc.brand ? "checked" : ""}> Altta sinema kimliği bandı (logo ve sinema adı)</label>
@@ -632,6 +634,7 @@ function eFilm9HTML(E, f) {
   const m = f.m, k = esc(f.key), inf = m.info || {};
   return `<div class="ekm ekf9"><span class="small">Ekranda ad</span><input data-edn="${k}" value="${esc(m.disp || "")}" placeholder="${esc(f.name)}" maxlength="40" style="width:170px" aria-label="Ekranda görünen kısa ad">
     <select data-ecp="${k}" aria-label="Büyük harf" style="max-width:150px">${[["", "Genel ayar"], ["tr", "Türkçe (İ)"], ["en", "Yabancı (I)"], ["asis", "Yazıldığı gibi"]].map(([v, n]) => `<option value="${v}" ${(m.caps || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select><b class="small">${esc(eNu(f.name, f.key))}</b>
+    <select data-enw="${k}" aria-label="YENİ rozeti" title="Filmin yanındaki YENİ rozeti. Otomatik: vizyon programındaki hafta 1 ise gösterilir (Vizyon → film → hafta)" style="max-width:190px">${[["", "YENİ: otomatik" + (f.week ? (+f.week === 1 ? " (1. hafta)" : " (" + f.week + ". hafta, yok)") : "")], ["yeni", "YENİ göster (7 gün)"], ["yok", "YENİ gösterme"]].map(([v, n]) => `<option value="${v}" ${(m.nw === "yeni" && m.nwTo && m.nwTo < today() ? "" : m.nw || "") === v ? "selected" : ""}>${n}</option>`).join("")}</select>
     <input data-egn="${k}" value="${esc(m.genre || "")}" placeholder="${esc(f.genre || "Tür")}" maxlength="30" style="width:120px" aria-label="Tür (ör. Bilim kurgu)"><input data-eog="${k}" value="${esc(m.orig || "")}" placeholder="Orijinal ad" maxlength="50" style="width:150px" aria-label="Orijinal ad">
     ${m.trailer ? `<span class="small" style="margin-left:8px">Fragman</span><label class="small">başla <input type="number" data-eti="${k}" value="${m.tIn ?? ""}" placeholder="${inf.tAuto ?? (E.skip ?? 6)}" min="0" max="900" step=".5" style="width:62px"> sn</label>
       <label class="small">bitir <input type="number" data-eto="${k}" value="${m.tOut ?? ""}" placeholder="son" min="0" max="900" step=".5" style="width:62px"></label>
@@ -670,6 +673,7 @@ function eBind9(E, save1, pick, F) {
   if ($("#ek_bld")) $("#ek_bld").onchange = e => save1(() => { E.bleed = e.target.checked; });
   const num = v => v === "" ? null : Math.max(0, Math.round(+v * 2) / 2);
   bind("[data-edn]", "onchange", e => save1(() => { (M[e.dataset.edn] = M[e.dataset.edn] || {}).disp = e.value.trim().slice(0, 40); }));
+  bind("[data-enw]", "onchange", e => save1(() => { const x = M[e.dataset.enw] = M[e.dataset.enw] || {}; x.nw = e.value; if (e.value === "yeni") x.nwTo = addDays(today(), 7); else delete x.nwTo; }));   // v5.9.2
   bind("[data-egn]", "onchange", e => save1(() => { (M[e.dataset.egn] = M[e.dataset.egn] || {}).genre = e.value.trim().slice(0, 30); }));   // v5.9 TS9
   bind("[data-eog]", "onchange", e => save1(() => { (M[e.dataset.eog] = M[e.dataset.eog] || {}).orig = e.value.trim().slice(0, 50); }));
   bind("[data-ecp]", "onchange", e => save1(() => { (M[e.dataset.ecp] = M[e.dataset.ecp] || {}).caps = e.value; }));

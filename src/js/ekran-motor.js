@@ -845,32 +845,57 @@ const EM = (() => {
     const hasFoot = !!(P.note || P.info), fn = hasFoot ? Math.round(H * (port ? .03 : .045)) : 0, top = hh + pad * .8, bot = H - pad * .6 - fn, bh = bot - top, Fs = P.films || [];
     if (!Fs.length) { text(g, P.empty || "Programda seans yok", W / 2, top + bh / 2, { size: H * .05, weight: 700, color: c.mute, align: "center", base: "middle" }); foot(); return; }
     // genişlik ihtiyacı (birim yazı boyu 1 için)
-    g.font = `800 100px ${FONT}`; const tw = t => g.measureText(t).width / 100, per = tb === "duz" ? .5 : .86;
-    // v5.8.3: saatler satırlara bölünebilir (wk = satır başına en çok saat); çok seanslı film bütün yazıyı küçültmesin
-    const lines = (r, wk) => { const a = [...r.times.map(t => [t, false]), ...r.late.map(t => [t + "*", true])], o = []; for (let i = 0; i < a.length; i += wk) o.push(a.slice(i, i + wk)); return o.length ? o : [[]]; };
-    const needW = (f, wk) => Math.max(...f.groups.map(r => (r.short || r.hall ? 2.9 : .2) + Math.max(...lines(r, wk).map(L => L.reduce((a, [t]) => a + tw(t) * .8 + per, 0))) + (r.lang ? tw(langS(r.lang)) * .45 + .6 : 0)), 6) + (kart ? .8 : 0);
-    const nRows = (f, wk) => f.groups.reduce((a, r) => a + lines(r, wk).length, 0);
-    const units = (f, wk) => 1.12 + (f.meta ? .62 : 0) + nRows(f, wk) * 1.08 + (kart ? .9 : .5), maxN = Math.max(...Fs.flatMap(f => f.groups.map(r => r.times.length + r.late.length)), 1);
+    // genişlikler çizimden önce bir kez ölçülür (çizim sırasında yazı tipi değişir); saat kutusu timeChip ile aynı hesap
+    const WC = new Map(), LC = new Map(), T0 = TBX; TBX = tb; const bx = boxed(); g.font = tfont(100); if ("letterSpacing" in g) g.letterSpacing = "0px";
+    for (const f of Fs) for (const r of f.groups) for (const t of [...r.times, ...r.late.map(t => t + "*")]) if (!WC.has(t)) WC.set(t, tmeas(g, tdisp(t)) / 100);
+    TBX = T0; g.font = `700 100px ${FONT}`; for (const f of Fs) for (const r of f.groups) if (r.lang && !LC.has(r.lang)) LC.set(r.lang, g.measureText(langS(r.lang)).width / 100);
+    // v5.9.2: saatler sütun genişliğine göre satırlara dizilir (her film kendi genişliğine sığdığı kadar; sağda boşluk kalmaz).
+    // Satırlar dengelenir (10 saat → 4 + 3 + 3 değil, sığıyorsa 5 + 5). Yazı boyu: bütün program yüksekliğe ve genişliğe sığana kadar en büyük değer
+    const items = r => [...r.times.map(t => [t, false]), ...r.late.map(t => [t + "*", true])], wOf = ([t]) => (WC.get(t) || 2.4) * .8 + (bx ? .8 * .68 + .3 : .5);
+    const tagU = r => r.short || r.hall ? 2.9 : .2, langU = r => r.lang ? (LC.get(r.lang) || 2) * .36 + .25 : 0;
+    /** r: saat grubu, av: kullanılabilir genişlik (birim). Döner: satırlar ya da null (tek saat bile sığmıyor) */
+    const pack = (r, av) => { const a = items(r), room = av - tagU(r); if (!a.length) return [[]];
+      const sum = L => L.reduce((q, x) => q + wOf(x), 0), cut = k => { const o = []; for (let q = 0; q < a.length; q += k) o.push(a.slice(q, q + k)); return o; }, fits = o => o.every(L => sum(L) <= room);
+      // her satırda eşit sayıda saat (son satır eksik kalabilir): sığan en büyük k, sonra aynı satır sayısıyla dengelenir (10 → 5 + 5, 7 → 4 + 3)
+      for (let k = a.length; k >= Math.min(2, a.length); k--) { const o = cut(k); if (!fits(o)) continue;   // k ≥ 2: satırda tek saat kalmasın (yazı biraz küçülür ama sütun dolar)
+        const b = cut(Math.ceil(a.length / o.length)), R = b.length === o.length && fits(b) ? b : o;
+        if (langU(r) && sum(R[R.length - 1]) + langU(r) > room && R[R.length - 1].length > 1) R.push([R[R.length - 1].pop()]);   // dil yazısı son satıra sığsın
+        return R; }
+      return null; };
+    // v5.9.2: afişli listede bütün afişler aynı boyda (TWU × THU birim); kısa bloklar afiş boyuna uzar, uzun bloklarda afiş üstte kalır
+    const TWU = 2.6, THU = 3.9, avOf = (cw, u) => cw / u - (thumbs ? TWU + .45 : 0) - (kart ? .8 : 0);
+    const blockU = (f, nr) => { const t = 1.12 + (f.meta ? .62 : 0) + nr * 1.08; return thumbs ? Math.max(t, THU) : t; };
+    const packF = (f, av) => { const P2 = f.groups.map(r => pack(r, av)); return P2.some(x => !x) ? null : P2; };
+    const unitsP = (f, P2) => blockU(f, P2.reduce((a, L) => a + L.length, 0)) + (kart ? .9 : .5);
     let best = null;
     const story = soc && (S.cfg.soc || {}).size === "hikaye", thumbs = soc && SOS().layOf && SOS().layOf(S.cfg.soc, (S.cfg.soc || {}).kind) === "afisli" ? S.films : null;
-    for (const wk of [99, 5, 4, 3].filter((k, i) => !i || k < maxN)) for (let cols = 1; cols <= (story ? 1 : port ? 2 : 3); cols++) {
-      if (cols > Fs.length) break; const units1 = f => units(f, wk), tot = Fs.reduce((a, f) => a + units1(f), 0), cl = [[]]; let acc2 = 0;
-      Fs.forEach(f => { const u = units1(f); if (cl.length < cols && acc2 > 0 && acc2 + u / 2 > tot / cols * cl.length) cl.push([]); cl[cl.length - 1].push(f); acc2 += u; });
-      const gap = pad * 1.2, cw = (W - 2 * pad - (cl.length - 1) * gap) / cl.length, mu = Math.max(...cl.map(L => L.reduce((a, f) => a + units1(f), 0)));
-      const u = Math.min(bh / mu, cw / Math.max(...Fs.map(f => needW(f, wk))) * (thumbs ? .8 : 1), H * (port ? (soc ? (story ? .05 : .06) : .045) : (soc ? .1 : .075)));
-      if (!best || u > best.u * (wk < 99 && best.wk === 99 ? 1.12 : 1.02)) best = { u, cl, cw, gap, mu, wk };   // bölmek ancak belirgin kazanç varsa
+    const cap = H * (port ? (soc ? (story ? .05 : .06) : .045) : (soc ? .1 : .075));
+    for (let cols = 1; cols <= (story ? 1 : port ? 2 : 3); cols++) {
+      if (cols > Fs.length) break; const gap = pad * 1.2, cw = (W - 2 * pad - (cols - 1) * gap) / cols;
+      /** u yazı boyunda yerleşim: sütunlara dengeli dağıtım ve en uzun sütunun yüksekliği; sığmıyorsa null */
+      const lay = u => { const av = avOf(cw, u); if (av < 6) return null; const PP = Fs.map(f => packF(f, av)); if (PP.some(x => !x)) return null;
+        const U = Fs.map((f, k) => unitsP(f, PP[k])), tot = U.reduce((a, b) => a + b, 0), cl = [[]], cu = [0]; let acc2 = 0;
+        Fs.forEach((f, k) => { if (cl.length < cols && acc2 > 0 && acc2 + U[k] / 2 > tot / cols * cl.length) { cl.push([]); cu.push(0); } cl[cl.length - 1].push(f); cu[cu.length - 1] += U[k]; acc2 += U[k]; });
+        const mu = Math.max(...cu); return mu * u <= bh ? { u, cl, cw, gap, mu } : null; };
+      let lo = Math.min(2, cap), hi = cap, ok = lay(hi);
+      if (!ok) { for (let it = 0; it < 22; it++) { const m = (lo + hi) / 2, r = lay(m); if (r) { ok = r; lo = m; } else hi = m; } if (!ok) ok = lay(lo); }
+      if (ok && (!best || ok.u > best.u * 1.02)) best = ok;
     }
-    const { u, cl, cw: colW, gap, mu, wk } = best, oy = soc ? Math.max(0, (bh - mu * u) / 2) : 0;
+    if (!best) { const cw = W - 2 * pad, u = Math.max(4, Math.min(bh / Fs.reduce((a, f) => a + 4, 0), cap)); best = { u, cl: [Fs], cw, gap: 0, mu: bh / u }; }
+    const { u, cl, cw: colW, gap, mu } = best, avD = avOf(colW, u), oy = soc ? Math.max(0, (bh - mu * u) / 2) : 0;
     cl.forEach((L, ci) => {
       const X0 = pad + ci * (colW + gap); let y = top + oy;
       if (ci && !kart) { g.fillStyle = c.line; g.fillRect(X0 - gap / 2 - 1, top, 2, bh); }
       L.forEach((f, fi) => {
         let x0 = X0, cw = colW; const fa = S.t != null && S.cfg.anim ? clamp((S.t - .4 - (ci * L.length + fi) * .3) / .5, 0, 1) : 1; g.globalAlpha = fa;
         const th = thumbs && (thumbs.find(x => x.img && upper(x.name) === upper(f.name)) || {}).img;
-        if (kart) { const ch = u * (1.12 + (f.meta ? .62 : 0) + nRows(f, wk) * 1.08 + .5); rrect(g, X0, y, colW, ch, u * .3); g.fillStyle = c.card; g.fill(); g.lineWidth = Math.max(1, u * .03); g.strokeStyle = c.line; g.stroke();
+        const PK = packF(f, avD) || f.groups.map(r => [items(r)]), nR = PK.reduce((a, L) => a + L.length, 0);
+        if (kart) { const ch = u * (blockU(f, nR) + .5); rrect(g, X0, y, colW, ch, u * .3); g.fillStyle = c.card; g.fill(); g.lineWidth = Math.max(1, u * .03); g.strokeStyle = c.line; g.stroke();
           g.fillStyle = acc; rrect(g, X0, y + u * .3, Math.max(3, u * .1), ch - u * .6, u * .05); g.fill(); x0 = X0 + u * .4; cw = colW - u * .8; y += u * .25; }
         else if (fi) { g.fillStyle = c.line; g.fillRect(x0, y - u * .26, cw, Math.max(1, u * .03)); }
-        if (th) { const bhh = u * (1.12 + (f.meta ? .62 : 0) + nRows(f, wk) * 1.08) - u * .3, tw = Math.min(bhh * 2 / 3, cw * .24); g.save(); rrect(g, x0, y, tw, bhh, u * .14); g.clip(); drawFit(g, th, x0, y, tw, bhh, "doldur", 30); g.restore(); x0 += tw + u * .45; cw -= tw + u * .45; }
+        const y0 = y; if (thumbs) { const tw = TWU * u, thh = THU * u; if (th) { g.save(); rrect(g, x0, y, tw, thh, u * .14); g.clip(); drawFit(g, th, x0, y, tw, thh, "doldur", 30); g.restore(); }
+          else { rrect(g, x0, y, tw, thh, u * .14); g.fillStyle = c.card; g.fill(); g.lineWidth = Math.max(1, u * .03); g.strokeStyle = c.line; g.stroke(); text(g, NU(f).slice(0, 1), x0 + tw / 2, y + thh / 2, { size: tw * .5, weight: 900, color: c.mute, align: "center", base: "middle", disp: true }); }   // afişi yok: boş çerçeve, hiza bozulmasın
+          x0 += tw + u * .45; cw -= tw + u * .45; }
         const ar = f.age || nCw(f) ? u * .46 : 0, bw = badgeW(f, ar), nw = f.isNew ? u * 2.1 : 0;
         const ns = text(g, NU(f), x0, y + u * .5, { size: u * 1.0 * K, weight: 900, color: c.fg, base: "middle", maxW: cw - bw * 1.1 - nw - u * .3, disp: true });
         setF(g, 900, ns, true); let ex = x0 + Math.min(g.measureText(NU(f)).width, cw - bw * 1.1 - nw) + u * .3;
@@ -878,8 +903,8 @@ const EM = (() => {
         if (ar) badgeRow(g, f, Math.min(ex, x0 + cw - bw), y + u * .5, ar);
         y += u * 1.12;
         if (f.meta) { text(g, tdispMeta(f.meta), x0, y + u * .26, { size: u * .46, weight: 500, color: c.mute, base: "middle", maxW: cw }); y += u * .62; }
-        for (const r of f.groups) {
-          const th = u * .82, hn = String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), tgw = hn ? u * 2.5 : 0, Ls = lines(r, wk), cy = y + u * .5 + (Ls.length - 1) * u * .54;
+        for (const [gi, r] of f.groups.entries()) {
+          const th = u * .82, hn = String(r.short || r.hall || "").toLocaleUpperCase("tr-TR"), tgw = hn ? u * 2.5 : 0, Ls = PK[gi], cy = y + u * .5 + (Ls.length - 1) * u * .54;
           if (hn) { tagDraw(g, x0, cy - th / 2, tgw, th, Math.min(8, th * .14), acc, c);
             text(g, hn, x0 + tgw * (TAGS === "ok" ? .42 : .5), cy, { size: th * .5, weight: 900, color: tagInk(c), align: "center", base: "middle", maxW: tgw * .7 }); }
           const tx0 = x0 + (tgw ? tgw + u * .4 : 0), sz = u * .8; let tx = tx0, ly = y + u * .5;
@@ -887,6 +912,7 @@ const EM = (() => {
           if (r.lang) text(g, langS(r.lang), tx + u * .1, ly, { size: u * .36, weight: 700, color: c.mute, base: "middle", maxW: Math.max(u, x0 + cw - tx) });
           y += u * 1.08 * Ls.length;
         }
+        if (thumbs) y = Math.max(y, y0 + THU * u);
         y += kart ? u * .65 : u * .5; g.globalAlpha = 1;
       });
     });

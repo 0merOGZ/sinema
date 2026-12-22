@@ -1,5 +1,13 @@
 /* ===== Sürüm geçmişi (Hakkında penceresinde gösterilir) ===== */
 const SURUMLER = [
+  { v: "v5.9.2", t: "Daha büyük program saatleri, YENİ rozeti ve fragman sesi", items: [
+    "Vizyon programı: saatler sütun genişliğine göre dizilir, sağda boşluk kalmaz ve yazı büyür; her satırda eşit sayıda saat (10 saat → 5 + 5), satırda tek saat kalmaz",
+    "YENİ rozeti film başına seçilir (Ekran → Filmler): otomatik (vizyon haftası 1), 7 gün göster ya da hiç gösterme",
+    "Sosyal medya afişli listesinde bütün afişler aynı boyda; afişi olmayan filmde boş çerçeve, film adı biraz farklı yazılsa da afiş bulunur",
+    "Fragmanlı videolar artık hızlanmıyor: bilgisayar yetişemediğinde fragman gerçek hızında kalır (önceden dikey 1080 × 1920'de %17 hızlı akıyordu)",
+    "Fragman sesi görüntüyle aynı: ses, fragmanın başındaki atlanan kısımdan sonra, görüntünün başladığı yerden başlar (önceden 6 sn önde gidiyordu)",
+    "Sosyal medya videosunda 60 sn ve 2 dk süre seçenekleri (film konusu gibi uzun içerikler için)"
+  ] },
   { v: "v5.9.1", t: "Her şablon televizyon ve sosyal medya için", items: [
     "Her Ekran şablonu sosyal medya için: Ölçü → Kullanım: Sosyal medya; Kare 1:1, Dikey 4:5, Hikâye 9:16, Yatay 16:9 boyutları, hikâye güvenli alanı ve paylaşım metni (.txt)",
     "Sosyal medya şablonları televizyon için: Ölçü → Kullanım: Televizyon; dik televizyon için 90° sağa / sola döndürülmüş 1920 × 1080 dosya, TV kenar payı (%3 / %5 / %8) ve MP4 · eski TV (1280 × 720)",

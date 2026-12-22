@@ -121,8 +121,8 @@ npm run build:genel        # ozel/ olsa bile genel şablonla (paylaşım için)
 2. Etiketi gönderin:
 
 ```powershell
-git tag v5.9.1
-git push origin v5.9.1
+git tag v5.9.2
+git push origin v5.9.2
 ```
 
 GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelleme paketini derleyip Releases sayfasına ekler. Kurulu programlar Ayarlar → Güncelleme → "Yeni sürüm var mı?" ile güncelleme paketini bulur ve kurar. Çalışma zamanı (Electron) değişen büyük sürümlerde program tam paketi önerir; yeni klasöre ayıklanıp ilk açılışta "kayıtlarıyla devam et" seçilir.
@@ -134,6 +134,7 @@ GitHub Actions testleri çalıştırır, genel şablonla tam paketi ve güncelle
 
 ## Sürüm geçmişi
 
+- **v5.9.2:** Vizyon programında saatler sütun genişliğine göre dizilir ve büyür (sağda boşluk kalmaz); YENİ rozeti film başına seçilir; sosyal medya afişli listesinde afişler aynı boyda; fragmanlı videolar gerçek hızında ve ses görüntüyle aynı; sosyal medya videosunda 60 sn ve 2 dk.
 - **v5.9.1:** Her şablon hem televizyon hem sosyal medya için: Ekran şablonlarında sosyal medya boyutları (1:1, 4:5, 9:16, 16:9) ve paylaşım metni; sosyal medya şablonlarında televizyon kullanımı (dik TV için döndürülmüş 1920 × 1080, kenar payı, eski TV MP4); TV'nin açmadığı video boyutu uyarısı.
 - **v5.9.0:** Ekran'da hazır tasarımlar (13 paket), temadan bağımsız süsler, yeni salon etiketi ve saat kutuları; 8 yeni tek film düzeni ve 9 yeni pano (afiş duvarı, sıradaki seanslar, gün ızgarası, lobi, salon kapısı…); canlı ekranda kayan yazı, saat, giriş durumu, AZ YER / DOLU ve ekran sırası; sosyal medyada kırpılmayan kapaklar, Reels, kampanya, replik, bitiş kartı; Menü'de kahraman, hibrit, boy merdiveni, rafsız kart ve kafe düzenleri, yeni temalar, çoklu TV seti ve canlı ekran; Tabela'da yeni salon kapısı, 6 stil, çok satırlı yön, setler ve 21 yeni hazır metin.
 - **v5.8.3:** Vizyon programında uzun saat satırları alta geçer ve yazı büyür; 6'lı fragman ızgarasında salon ve dil tek etikette, saatler büyük; açık vurgulu temalarda okunur dil yazısı; film konusu ve hatırlatma metni düzeltmeleri; Cam saat kutusu.

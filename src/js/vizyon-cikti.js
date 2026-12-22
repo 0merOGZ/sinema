@@ -39,7 +39,7 @@ function vzPoster(E) {
   if (!p) return null;
   const day = E.vzDay === "gun" ? (E.vzD && MV.covers(p, E.vzD) ? E.vzD : MV.covers(p, t) ? t : p.a) : null, hi = id => { const i = halls.findIndex(h => h.id === id); return i < 0 ? 999 : i; };
   const L = MV.posterRows(p, day, vzBH()).map(x => { const f = fb(x.f), langs = [...new Set(x.groups.map(g => g.lang || f.lang).filter(Boolean))];
-    return { name: f.name || "", age: f.age || "", cw: MANTIK.sosyal.cwList(f.cw), isNew: +x.week === 1, meta: [f.format, f.dur ? f.dur + " dk" : "", langs.join(" / ")].filter(Boolean).join(" · "),
+    return { name: f.name || "", age: f.age || "", cw: MANTIK.sosyal.cwList(f.cw), isNew: typeof eNewOf === "function" ? eNewOf(f.name, x.week) : +x.week === 1, meta: [f.format, f.dur ? f.dur + " dk" : "", langs.join(" / ")].filter(Boolean).join(" · "),
       groups: x.groups.sort((a, b) => hi(a.hall) - hi(b.hall)).map(g => { const h = hb(g.hall); return { hall: h ? h.name : "", short: h ? hallShort(h.name) : "", lang: langs.length > 1 ? g.lang : "", times: g.times, late: g.late }; }) }; });
   const late = vzLateDays(p);
   return { id: p.id, title: "VİZYON PROGRAMI", sub: (day ? longDate(day) : vzRangeText(p)).toLocaleUpperCase("tr-TR"), films: L,

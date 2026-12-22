@@ -11,15 +11,16 @@ async function pickCodec(W, H, old) {
 }
 /** fragman sesini 48 kHz stereo AAC'ye çevirir (süreye göre döngü) */
 let EAUD = null;
-async function eAudio(url, dur, fadeIn = 0) {
+async function eAudio(url, dur, fadeIn = 0, from = 0, to = 0) {   // v5.9.2: from / to (sn): fragman sesi görüntüyle aynı yerden başlar ve aynı aralıkta döner
   const buf = await (await fetch(url)).arrayBuffer(), ab = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(buf);
   const cfg = { codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 }; if (!(await AudioEncoder.isConfigSupported(cfg)).supported) return null;
   const out = []; let asc = null, err = null;
   const enc = new AudioEncoder({ output: (ch, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) asc = new Uint8Array(meta.decoderConfig.description); const b = new Uint8Array(ch.byteLength); ch.copyTo(b); out.push({ data: b, ts: ch.timestamp }); }, error: e => err = e });
   enc.configure(cfg);
   const total = Math.round(dur * 48000), L = ab.getChannelData(0), R = ab.numberOfChannels > 1 ? ab.getChannelData(1) : L, n = ab.length, blk = 4800;
+  const sr = ab.sampleRate || 48000, a0 = Math.min(n - 1, Math.max(0, Math.round(from * sr))), b0 = to > from ? Math.min(n, Math.round(to * sr)) : n, span = Math.max(1, b0 - a0), rk = sr / 48000;
   for (let p = 0; p < total; p += blk) { const len = Math.min(blk, total - p), d = new Float32Array(len * 2);
-    for (let i = 0; i < len; i++) { const s = (p + i) % n, fade = Math.min(1, (total - p - i) / (fadeIn ? 72000 : 24000), fadeIn ? (p + i) / (fadeIn * 48000) : 1); d[i] = L[s] * fade; d[len + i] = R[s] * fade; }
+    for (let i = 0; i < len; i++) { const s = a0 + Math.floor((p + i) * rk) % span, fade = Math.min(1, (total - p - i) / (fadeIn ? 72000 : 24000), fadeIn ? (p + i) / (fadeIn * 48000) : 1); d[i] = L[s] * fade; d[len + i] = R[s] * fade; }
     const a = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: len, numberOfChannels: 2, timestamp: Math.round(p / 48 * 1000), data: d }); enc.encode(a); a.close(); }
   await enc.flush(); enc.close(); if (err || !asc) return null;
   return { sampleRate: 48000, channels: 2, asc, bitrate: 128000, samples: out };
@@ -31,24 +32,43 @@ async function eVideo(cfg, dur, prog, cancel) {
     const frames = []; let avcC = null, err = null;
     const enc = new VideoEncoder({ output: (ch, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) avcC = new Uint8Array(meta.decoderConfig.description); const b = new Uint8Array(ch.byteLength); ch.copyTo(b); frames.push({ data: b, ts: ch.timestamp, dur: ch.duration, key: ch.type === "key" }); }, error: e => err = e });
     enc.configure(vc);
-    const fps = 30, N = Math.round(dur * fps); await S.start(); const t0 = performance.now(); let i = 0, behind = 0;
+    const fps = 30, N = Math.round(dur * fps), FD = Math.round(1e6 / fps); await S.start();
+    // v5.9.2: fragman başlatıldıktan sonra bir an takılır (~0,3 sn); kayıt fragman gerçekten akmaya başlayınca başlar
+    { const v = (S.films.find(x => x.vid) || {}).vid; if (v) { const c0 = v.currentTime, w0 = performance.now(); while (performance.now() - w0 < 2000 && v.currentTime < c0 + .15) await sleep(10); } }
+    const t0 = performance.now(); let i = 0, behind = 0;
     // v5.9 PF2: fragman yoksa beklemeden kodlanır; hiç hareket yoksa kare bir kez çizilir (15 sn'lik program videosu birkaç saniyede biter)
-    const fast = !S.films.some(f => f.vid); let still = false;
-    while (i < N) {
+    const fast = !S.films.some(f => f.vid); let still = false, n = 0, m0 = null;
+    const put = (k, key) => { const f = new VideoFrame(S.canvas, { timestamp: Math.round(k * 1e6 / fps), duration: FD }); enc.encode(f, { keyFrame: key }); f.close(); n++; };
+    if (fast) while (i < N) {
       if (cancel.on) throw new Error("İptal edildi"); if (err) throw err;
-      const target = fast ? N : Math.min(N, Math.floor((performance.now() - t0) / 1000 * fps) + 1);
-      if (i >= target) { await sleep(4); continue; }
-      if (!fast && target - i > 2) behind++;
-      if (!still) { S.draw(i / fps); if (fast && i === 0 && !S.animated && !cfg.anim) still = true; } const f = new VideoFrame(S.canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: i % 60 === 0 }); f.close(); i++;
+      if (!still) { S.draw(i / fps); if (i === 0 && !S.animated && !cfg.anim) still = true; } put(i, i % 60 === 0); i++;
       while (enc.encodeQueueSize > 12) await sleep(2);
-      if (i % 15 === 0) { prog(i / N * .9, `${Math.round(i / fps)} / ${dur} sn`); if (fast) await sleep(0); }
+      if (i % 15 === 0) { prog(i / N * .9, `${Math.round(i / fps)} / ${dur} sn`); await sleep(0); }
     }
+    else {
+      // v5.9.2: fragman gerçek zamanda oynar; kare, çizildiği andaki zaman diliminin damgasını alır. Bilgisayar yetişemezse kare atlanır
+      // (önceki kare biraz uzun kalır) ama fragman hızlanmaz ve ses görüntüyle aynı kalır
+      let last = -1, lastKey = -60; const v0 = (S.films.find(x => x.vid) || {}).vid, offs = [];
+      while (true) {
+        if (cancel.on) throw new Error("İptal edildi"); if (err) throw err;
+        const k = Math.floor((performance.now() - t0) / 1000 * fps); if (k >= N) break;
+        if (k <= last) { await sleep(3); continue; }
+        if (k - last > 1) behind += k - last - 1;
+        S.draw(k / fps); if (v0 && offs.length < 45) { offs.push(v0.currentTime - k / fps); if (offs.length === 45) m0 = [...offs].sort((x, y) => x - y)[22]; }   // ses: fragmanın kayıttaki gerçek yeri (ilk 1,5 sn'nin ortancası)
+        put(k, k - lastKey >= 60 || last < 0); if (k - lastKey >= 60 || last < 0) lastKey = k; last = k;
+        while (enc.encodeQueueSize > 12) await sleep(2);
+        if (n % 15 === 0) prog(k / N * .9, `${Math.round(k / fps)} / ${dur} sn`);
+      }
+      if (m0 == null && offs.length) m0 = [...offs].sort((x, y) => x - y)[offs.length >> 1];
+      if (last < N - 1) { S.draw((N - 1) / fps); put(N - 1, false); }   // video tam süre olsun
+    }
+    const A0 = (() => { const f = S.films.find(x => x.vid); if (!f) return null; const v = f.vid, a0 = f.t0 ? f.t0() : 0, a = m0 != null && Math.abs(m0 - a0) < 3 ? Math.max(0, m0) : a0, b = +f.tOut || 0; return { a, b: b > a ? b : 0, d: v.duration || 0 }; })();
     await enc.flush(); enc.close(); S.stop();
     let audio = null; const mus = cfg.tpl === "sosyal" && EST().soc.music;
     if (mus) { prog(.93, "müzik ekleniyor"); try { audio = await eAudio(medyaURL(mus), dur, .8); } catch (e) { audio = null; } if (!audio) toast("Müzik eklenemedi; video sessiz kaydedildi", 5000); }
-    else if (EST().audio && (cfg.tpl === "dikey" || cfg.tpl === "yatay") && cfg.films[0] && cfg.films[0].trailer) { prog(.93, "ses hazırlanıyor"); try { audio = await eAudio(cfg.films[0].trailer, dur); } catch (e) { audio = null; } }
+    else if (EST().audio && (cfg.tpl === "dikey" || cfg.tpl === "yatay") && cfg.films[0] && cfg.films[0].trailer) { prog(.93, "ses hazırlanıyor"); try { audio = await eAudio(cfg.films[0].trailer, dur, 0, A0 ? A0.a : 0, A0 ? A0.b : 0); } catch (e) { audio = null; } }
     prog(.97, "dosya yazılıyor");
-    return { data: MANTIK.mp4.mux({ width: d.W, height: d.H, video: frames, avcC, audio }), slow: behind > N * .1, codec: vc.codec, hw: vc.hardwareAcceleration, d };
+    return { data: MANTIK.mp4.mux({ width: d.W, height: d.H, video: frames, avcC, audio }), slow: behind > N * .15, codec: vc.codec, hw: vc.hardwareAcceleration, d };
   } finally { S.stop(); }
 }
 async function eImage(cfg, fmt) {

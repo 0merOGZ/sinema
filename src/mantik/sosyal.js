@@ -146,7 +146,7 @@
     if (r.use === "sosyal" && r.fmt === "mp4eski") r.fmt = "mp4"; if (r.use === "tv" && r.fmt === "pdf") r.fmt = "png";
     if (!Array.isArray(r.soon)) r.soon = []; if (!Array.isArray(r.ev.dates)) r.ev.dates = [];
     if (!r.lay || typeof r.lay !== "object") r.lay = {}; if (!Array.isArray(r.badges)) r.badges = []; r.badges = r.badges.filter(k => BADGES[k]); if (!Array.isArray(r.evs)) r.evs = [];
-    if (![12, 15, 30].includes(+r.dur)) r.dur = 12; if (r.music && !r.music.name) r.music = null;
+    if (![12, 15, 30, 60, 120].includes(+r.dur)) r.dur = 12;   // v5.9.2: 60 sn ve 2 dk (film konusu, uzun hikâye) if (r.music && !r.music.name) r.music = null;
     return r;
   }
   /** v5.9.1: televizyonların video oynatıcısı en çok 1920 × 1080 açar (dik ekran için dosya döndürülür) */
